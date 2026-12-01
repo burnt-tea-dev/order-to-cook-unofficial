@@ -577,6 +577,50 @@ function chairClapFixture(configurePlayer = () => {}) {
   return { ...env, ...fixture, service, step, swing };
 }
 
+test('mounting, sounding the horn and dismounting play the OTC rider clips on the same controllers', () => {
+  const env = makeEnvironment(), player = new FakePlayer(env.dimension);
+  const bike = env.dimension.spawnEntity('ordertocook:motorcycle', player.location);
+  bike.getVelocity = () => ({ x: 0, y: 0, z: 0 });
+  const service = readyService(env);
+  const pressHorn = () => {
+    for (const fn of env.world.afterEvents.playerButtonInput.subscriptions) {
+      fn({ player, button: 'Jump', newButtonState: 'Pressed' });
+    }
+  };
+  assert.equal(service.onEntityInteract(player, bike), true);
+  assert.equal(player.riding, bike);
+  const started = player.animations.length;
+  service.tick();
+  assert.equal(player.animations.length, started);
+  pressHorn();
+  const horn = player.animations.length;
+  pressHorn();
+  assert.equal(player.animations.length, horn);
+  env.system.currentTick += 12;
+  pressHorn();
+  env.system.currentTick += 21;
+  service.tick();
+  bike.getComponent('minecraft:rideable').ejectRider(player);
+  env.system.currentTick += 5;
+  service.tick();
+  const controller = 'ordertocook_motorcycle_rider';
+  const baseClips = player.animations.filter(anim => anim.options.controller === controller);
+  assert.deepEqual(baseClips.map(anim => anim.name), [
+    'drive_idle', 'drive_didi', 'drive_didi_repeat', 'drive_idle', 'drive_stop',
+  ].map(clip => 'animation.ordertocook.player.' + clip));
+  assert.match(baseClips[0].options.stopExpression, /^!query\.is_riding_any_entity_of_type/);
+  assert.match(baseClips.at(-1).options.stopExpression, /^query\.is_riding_any_entity_of_type/);
+  for (const part of ['', '.look', '.right_arm', '.left_arm']) {
+    const requests = player.animations.filter(anim => anim.options.controller === controller + part);
+    assert.deepEqual(requests.map(request => request.name), baseClips.map(anim =>
+      anim.name.endsWith('drive_stop') ? anim.name : anim.name + part));
+  }
+  assert.equal(env.dimension.sounds.filter(sound => sound === 'ordertocook:horn').length, 2);
+  env.system.currentTick += 5;
+  service.tick();
+  assert.equal(player.animations.filter(anim => anim.name.endsWith('drive_stop')).length, 4);
+});
+
 test('chair attack starts one three-second clap and sounds at original ticks 0, 12 and 20', () => {
   const env = chairClapFixture(), volumes = [];
   const playSound = env.dimension.playSound.bind(env.dimension);
