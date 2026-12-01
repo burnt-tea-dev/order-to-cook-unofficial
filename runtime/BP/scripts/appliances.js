@@ -527,11 +527,12 @@ export function createApplianceService(ctx) {
     for (const suffix of ['', '_first_person']) {
       try {
         player.playAnimation(`animation.ordertocook.player.${stop ? 'handwash_stop' : 'handwash' + suffix}`, {
-          controller: WASH_ANIMATION_CONTROLLER + suffix, blendOutTime: 0.1
+          controller: WASH_ANIMATION_CONTROLLER + suffix, blendOutTime: 0.1,
+          stopExpression: stop ? 'query.all_animations_finished' : 'query.state_time >= 4'
         });
       } catch {
         // Each cosmetic request is independent; neither can change plate delivery.
-        // The clips are finite even if a disconnected Player rejects the stop.
+        // The controller's time limit also applies if the player disconnects.
       }
     }
   }

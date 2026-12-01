@@ -86,7 +86,10 @@ test('generated stove selects the six unmodified Java textures without global an
     const components = frame === 0 ? block.components : block.permutations.find(
       p => p.condition === `q.block_state('ordertocook:fire_frame') == ${frame}`).components;
     assert.equal(components['minecraft:light_emission'], undefined);
-    for (const material of Object.values(components['minecraft:material_instances'])) {
+    const { ordertocook_stove_progress: progress, ...bodyMaterials } = components['minecraft:material_instances'];
+    assert.equal(terrain[progress.texture].textures, 'textures/ordertocook/block/stove_progress');
+    assert.ok(Object.keys(bodyMaterials).length > 0);
+    for (const material of Object.values(bodyMaterials)) {
       assert.equal(terrain[material.texture].textures, `textures/ordertocook/block/${textures[frame]}`);
     }
     assert.deepEqual(readFileSync(new URL(`runtime/RP/textures/ordertocook/block/${textures[frame]}.png`, root)),

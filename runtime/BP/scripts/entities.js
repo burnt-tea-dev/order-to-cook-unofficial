@@ -10,6 +10,7 @@ const NS = "ordertocook:";
 const CUSTOMER = `${NS}customer`;
 const CUSTOMER_SKIN_PROFILES = new Map(EASTER_EGG_CUSTOMERS.map((profile, index) => [profile[2].replaceAll("-", ""), index + 1]));
 const MOTORCYCLE = `${NS}motorcycle`;
+const RIDING_MOTORCYCLE = `query.is_riding_any_entity_of_type('${MOTORCYCLE}')`;
 const CONTROLLER = `${NS}controller`;
 const SEAT = `${NS}seat`;
 const CHAIR = `${NS}chair`;
@@ -699,19 +700,28 @@ export function createEntityService(ctx) {
 
   function trackMotorcycleRider(player) {
     const bike = player.getComponent("minecraft:riding")?.entityRidingOn;
-    if (bike?.typeId !== MOTORCYCLE) {
-      motorcycleRiders.delete(player.id);
-      property(player, "drive_action", 0);
-      return undefined;
-    }
+    if (bike?.typeId !== MOTORCYCLE) return undefined;
     let session = motorcycleRiders.get(player.id);
     if (session?.bike.id !== bike.id || session.player !== player) {
-      session = { player, bike, phase: 0, firstHorn: -100, hornUntil: -1,
-        hornMode: 2, lightFrom: Infinity, lightUntil: -1 };
+      session = { player, bike, lastClip: undefined, firstHorn: -100, hornUntil: -1,
+        hornClip: "drive_didi", lightFrom: Infinity, lightUntil: -1 };
       motorcycleRiders.set(player.id, session);
-      property(player, "drive_action", 0);
     }
     return session;
+  }
+
+  function playMotorcyclePose(player, clip) {
+    const stopping = clip === "drive_stop";
+    const stopExpression = stopping ? `${RIDING_MOTORCYCLE} || query.all_animations_finished` : `!${RIDING_MOTORCYCLE}`;
+    for (const part of ["", ".look", ".right_arm", ".left_arm"]) {
+      try {
+        player.playAnimation(`animation.ordertocook.player.${clip}${stopping ? "" : part}`, {
+          controller: "ordertocook_motorcycle_rider" + part,
+          blendOutTime: 0.1,
+          stopExpression,
+        });
+      } catch { /* The cosmetic pose cannot affect the ride or horn. */ }
+    }
   }
 
   function updateMotorcyclePresentation(session) {
@@ -719,18 +729,19 @@ export function createEntityService(ctx) {
     if (!player.isValid || !bike.isValid ||
         player.getComponent("minecraft:riding")?.entityRidingOn?.id !== bike.id) {
       motorcycleRiders.delete(player.id);
-      if (player.isValid) property(player, "drive_action", 0);
+      if (player.isValid) playMotorcyclePose(player, "drive_stop");
       return;
     }
     // Read the actual vehicle, not the rider's freely turning head/body yaw.
     const velocity = bike.getVelocity(), yaw = bike.getRotation().y * Math.PI / 180;
     const forwardSpeed = -Math.sin(yaw) * velocity.x + Math.cos(yaw) * velocity.z;
     const now = gameSystem.currentTick;
-    const mode = forwardSpeed < -0.01 ? 1 :
-      now >= session.lightFrom && now < session.lightUntil ? 4 :
-      now < session.hornUntil ? session.hornMode : 0;
-    const action = mode + session.phase * 8;
-    if (currentProperty(player, "drive_action", -1) !== action) property(player, "drive_action", action);
+    const clip = forwardSpeed < -0.01 ? "drive_back" :
+      now >= session.lightFrom && now < session.lightUntil ? "drive_didi_light" :
+      now < session.hornUntil ? session.hornClip : "drive_idle";
+    if (session.lastClip === clip) return;
+    session.lastClip = clip;
+    playMotorcyclePose(player, clip);
   }
 
   function motorcycleGesture(bike, kind) {
@@ -739,11 +750,11 @@ export function createEntityService(ctx) {
       const session = trackMotorcycleRider(player);
       if (!session) continue;
       const now = gameSystem.currentTick;
-      session.phase ^= 1; // Repeated same gestures must restart the client clip.
+      session.lastClip = undefined; // Repeated same gestures request a fresh clip.
       if (kind === "horn") {
         const repeat = now < session.hornUntil || now - session.firstHorn <= 27;
         if (!repeat) session.firstHorn = now;
-        session.hornMode = repeat ? 3 : 2;
+        session.hornClip = repeat ? "drive_didi_repeat" : "drive_didi";
         session.hornUntil = now + (repeat ? 21 : 27);
         gameSystem.runTimeout(() => {
           if (motorcycleRiders.get(player.id) === session) updateMotorcyclePresentation(session);
@@ -773,7 +784,9 @@ export function createEntityService(ctx) {
     for (const suffix of ['', '_first_person']) {
       try {
         player.playAnimation(`animation.ordertocook.player.${stop ? 'chair_clap_stop' : 'chair_clap' + suffix}`, {
-          controller: 'ordertocook_chair_clap' + suffix, blendOutTime: 0.1
+          controller: 'ordertocook_chair_clap' + suffix, blendOutTime: 0.1,
+          stopExpression: stop ? 'query.all_animations_finished' :
+            "!query.is_riding_any_entity_of_type('ordertocook:seat') || query.all_animations_finished"
         });
       } catch { /* Each view is cosmetic; rejection cannot change seating or orders. */ }
     }
@@ -798,7 +811,8 @@ export function createEntityService(ctx) {
     if (!session?.player.isValid) return;
     try {
       session.player.playAnimation('animation.ordertocook.player.chair_idle_stop', {
-        controller: 'ordertocook_chair_idle', blendOutTime: 0.1
+        controller: 'ordertocook_chair_idle', blendOutTime: 0.1,
+        stopExpression: 'query.all_animations_finished'
       });
     } catch { /* Cosmetic only. */ }
   }

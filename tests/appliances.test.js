@@ -140,6 +140,11 @@ test('looking away cancels sink washing without deleting the dirty plate', () =>
   service.onInteract(player, block); player.viewedBlock = block; service.onInteract(player, block); service.tick(); advance(service, env, 40);
   player.viewedBlock = undefined; advance(service, env, 100);
   assert.equal(env.ctx.getStation(block).appliance.plates, 1); assert.equal(player.container.emptySlotsCount, 36);
+  assert.deepEqual(player.animations.map(animation => animation.name), [
+    'handwash', 'handwash_first_person', 'handwash_stop', 'handwash_stop',
+  ].map(clip => 'animation.ordertocook.player.' + clip));
+  assert.deepEqual(player.animations.slice(0, 2).map(animation => animation.options.controller),
+    player.animations.slice(2).map(animation => animation.options.controller));
 });
 
 test('native fridge entry rechecks permission and revocation clears visual viewers without moving cargo', () => {
