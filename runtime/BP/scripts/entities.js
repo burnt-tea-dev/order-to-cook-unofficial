@@ -1033,8 +1033,11 @@ export function createEntityService(ctx) {
       if (!anchor || anchor.dimensionId !== seat.dimension.id) return;
       const block = seat.dimension.getBlock(anchor.location);
       if (!block) return;
-      if (block.typeId !== CHAIR) removeSeat(seat);
-      else clearSeat(seat);
+      if (block.typeId === CHAIR) clearSeat(seat);
+      else {
+        removeSeat(seat);
+        return true;
+      }
     } catch { /* A later entity load checks an unavailable seat again. */ }
   }
 
@@ -1047,8 +1050,7 @@ export function createEntityService(ctx) {
       const chair = entity.dimension.getBlock(anchor.location);
       if (!chair) return;
       if (chair.typeId !== CHAIR) {
-        if (riding) cleanLoadedSeat(riding);
-        else releaseCustomerChair(entity);
+        if (!riding || !cleanLoadedSeat(riding)) releaseCustomerChair(entity);
         return;
       }
       if (riding) {
