@@ -50,6 +50,8 @@ test('wall jumps and unloaded time cannot refresh the machine; paused native tic
 test('the same saved progress resumes after reload without consuming offline wall time', async () => {
   const env = await fixture(); env.restaurant.savedExtra = { kept: 'metadata' }; env.store.saveRestaurant(env.restaurant);
   env.nativeTicks(7);
+  assert.equal(env.world.getDynamicProperty(MACHINE_TICKS + env.restaurant.id), undefined);
+  env.hooks.machineTiming.forget(env.restaurant.id);
   const restored = await fixture([...env.properties]);
   assert.equal(restored.remaining(), 13); assert.deepEqual(restored.restaurant.savedExtra, { kept: 'metadata' });
   const sequence = restored.restaurant.orderSequence;
@@ -115,7 +117,10 @@ test('walk-in attempts use active native ticks, reset on reload and obey the con
 
 test('deleting a restaurant removes its owned counter; corrupt progress is preserved and reported', async () => {
   const env = await fixture(), key = MACHINE_TICKS + env.restaurant.id;
-  env.nativeTicks(); assert.equal(env.world.getDynamicProperty(key), 1);
+  env.restaurant.config.refreshMs = 10000000;
+  env.nativeTicks(19); assert.equal(env.world.getDynamicProperty(key), undefined);
+  env.nativeTicks(); assert.equal(env.world.getDynamicProperty(key), 20);
+  env.hooks.machineTiming.forget(env.restaurant.id);
   env.world.setDynamicProperty(key, 'unreadable');
   assert.throws(() => env.nativeTicks(), /Invalid saved machine progress/);
   assert.equal(env.world.getDynamicProperty(key), 'unreadable');

@@ -8,12 +8,34 @@ const refreshInterval = restaurant => ticks(restaurant.config?.refreshMs ?? DEFA
 
 export function createMachineTiming(ctx) {
   const arrivals = new Map();
+  const clocks = new Map();
+
+  function clock(id) {
+    let current = clocks.get(id);
+    if (!current) {
+      const saved = ctx.world.getDynamicProperty(MACHINE_TICKS + id);
+      if (saved !== undefined && (!Number.isSafeInteger(saved) || saved < 0)) throw Error('Invalid saved machine progress; preserved');
+      current = { ticks: saved ?? 0, saved: saved ?? 0 };
+      clocks.set(id, current);
+    }
+    return current;
+  }
 
   function total(restaurant) {
-    const value = ctx.world.getDynamicProperty(MACHINE_TICKS + restaurant.id);
-    if (value === undefined) return 0;
-    if (!Number.isSafeInteger(value) || value < 0) throw Error('Invalid saved machine progress; preserved');
-    return value;
+    return clock(restaurant.id).ticks;
+  }
+
+  function flush(id, current) {
+    if (current.saved === current.ticks) return;
+    ctx.world.setDynamicProperty(MACHINE_TICKS + id, current.ticks);
+    current.saved = current.ticks;
+  }
+
+  function forget(id) {
+    const current = clocks.get(id);
+    if (current) flush(id, current);
+    clocks.delete(id);
+    arrivals.delete(id);
   }
 
   function adopt(restaurant, time) {
@@ -47,7 +69,9 @@ export function createMachineTiming(ctx) {
     // The origin and the new offers commit in the same restaurant save. A
     // failed save leaves progress due, rather than losing a refresh interval.
     // An explicit refresh during initialization must not finish the warmup.
-    restaurant.machineRefreshOrigin = Math.max(total(restaurant), restaurant.machineRefreshOrigin);
+    const current = clock(restaurant.id);
+    flush(restaurant.id, current);
+    restaurant.machineRefreshOrigin = Math.max(current.ticks, restaurant.machineRefreshOrigin);
     delete restaurant.nextRefreshAt;
     delete restaurant.nextWalkInAt;
   }
@@ -61,18 +85,18 @@ export function createMachineTiming(ctx) {
       arrivals.set(restaurant.id, arrival);
     }
     if (restaurant.removing) return;
-    const elapsed = total(restaurant);
+    const current = clock(restaurant.id);
+    const elapsed = current.ticks;
     if (elapsed < restaurant.machineRefreshOrigin) {
       // Java returns on the twentieth initialization tick too. Neither order
       // progress nor walkInTimer advances until the next block callback.
-      ctx.world.setDynamicProperty(MACHINE_TICKS + restaurant.id, elapsed + 1);
+      current.ticks++;
+      if (current.ticks - current.saved >= 20) flush(restaurant.id, current);
       return;
     }
     if (!restaurant.active) return;
-    // This callback exists only while the native block is simulated. Persist
-    // a small number, as dining already does, not the full menu/order record.
-    const advanced = elapsed + 1;
-    ctx.world.setDynamicProperty(MACHINE_TICKS + restaurant.id, advanced);
+    const advanced = ++current.ticks;
+    if (advanced - current.saved >= 20) flush(restaurant.id, current);
     let changed = false;
     if (advanced - restaurant.machineRefreshOrigin >= refreshInterval(restaurant)) changed = ctx.refresh(restaurant, block);
     if (arrival.remaining > 0) arrival.remaining--;
@@ -88,5 +112,5 @@ export function createMachineTiming(ctx) {
     if (changed) ctx.saveRestaurant(restaurant);
   }
 
-  return { adopt, placed, remaining, refreshed, tick, forget: id => arrivals.delete(id) };
+  return { adopt, placed, remaining, refreshed, tick, forget };
 }
