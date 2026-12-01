@@ -48,6 +48,15 @@ export async function textInput(player, title, label, initial = '') {
   const result = await showForm(player, form);
   return result ? String(result.formValues?.[0] || '').trim() : undefined;
 }
+export async function settingsInput(player, title, fields) {
+  const form = new ModalFormData().title(title).submitButton('儲存設定');
+  for (const { label, value, hint } of fields) {
+    if (typeof value === 'boolean') form.toggle(label, { defaultValue: value });
+    else form.textField(label, hint ?? '', { defaultValue: String(value), tooltip: hint });
+  }
+  const result = await showForm(player, form);
+  return result?.formValues;
+}
 export function safely(player, action) {
   Promise.resolve().then(action).catch(error => {
     console.warn(`[OrderToCook] Operation failed: ${error?.stack || error}`);

@@ -76,7 +76,15 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 
 0.1.43 來源候選補上餐廳命名收費：目前無自訂名稱免費，有名稱時每次確認（包含同名及清除）收 1 單位目前實物貨幣；清除後下次命名恢復免費。僅店主或本移植既有管理員覆寫可操作，普通員工不可改名。新舊 JSON／portable 的名稱區別、保存失敗退款及不可保證的原生交易界線見 [命名修復驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.43-alpha.1/RESTAURANT_RENAME.md)。此段不代表已發布版本或原生／客戶端驗收。
 
-0.1.42 接上 Java 全域 `deliveryRate`，預設 `0.3`，僅接受 `0..1` 有限 JSON 數字。沿用 Server／創造模式／`otc_admin` 的 `ordertocook:config` 入口；Java 已核對的是啟動時讀取全域設定檔，不是假設兩端有相同 GUI。零讓未來打單機候選全為堂食，一讓其全為外送；普通到店單仍是堂食。首次開業、管理員刷新及原生 tick 生成都在 canonical 身分檢查後套目前全域值。新機器與 portable 還原直接繼承；舊存檔、部分餐廳傳播或日後保存回退留下的舊 config 在下次生成時覆蓋，不復活舊物件。設定本身不重抽／重定型既有候選、已接、已備妥或已完成單，不改 proof、期限、承載物。缺值／無效欄位安全使用預設且不重寫文件，損壞文件保留並停止初始化。
+0.1.42 接上 Java 全域 `deliveryRate`，預設 `0.3`，僅接受 `0..1` 有限 JSON 數字。沿用 Server／創造模式／`otc_admin` 的 `ordertocook:config` 事件入口。零讓未來打單機候選全為堂食，一讓其全為外送；普通到店單仍是堂食。首次開業、管理員刷新及原生 tick 生成都在 canonical 身分檢查後套目前全域值。新機器與 portable 還原直接繼承；舊存檔、部分餐廳傳播或日後保存回退留下的舊 config 在下次生成時覆蓋，不復活舊物件。設定本身不重抽／重定型既有候選、已接、已備妥或已完成單，不改 proof、期限、承載物。缺值／無效欄位安全使用預設且不重寫文件，損壞文件保留並停止初始化。
+
+### 全域設定表單
+
+Java 從設定檔讀取 `ModConfig`。Bedrock 管理員可執行 `/ordertocook:config`，選擇一類後用原生表單編輯 38 個已接入的欄位。開發模式只對主機管理員開放。多人同時修改時，若同一欄已變更，先開的表單須重新開啟。表單與舊 `scriptevent` 共用原有世界設定，既有的 `currencyItem`、`refreshSeconds` 和 `upgradeNutrition` 仍可用。新增的欄位也可用 Java 欄位名由伺服器事件寫入。
+
+新值交給現有訂單、餐廳、顧客及小費邏輯。更改到店間隔後，已開始的倒數會跑完，之後用新間隔。保留既有刷新間隔與升級門檻的輸入範圍。基岩版的貨幣獎勵可能要逐疊發放，因此新增的基本獎勵、急單額外獎勵及小費上限為 100，外送倍率上限為 10。Java 預設都在範圍內。
+
+`normalCustomerRate` 在釘選的 Java 原始碼沒有玩法讀取端。VanillaEraFaresChron、SDMShop／SDM Economy 和 Touhou Little Maid 的四個 Java 整合欄位尚未接入 Bedrock。這五個欄位沒有可操作的表單控制。顧客皮膚的資源包用法見 [自訂顧客皮膚](CUSTOMER_SKINS.md#custom-skins)。
 
 全域已提交、餐廳保存後續失敗時，仍以已提交值控制未來生成，不聲稱所有記錄一起原子提交。寫入後例外／讀回失敗可能保留新存檔但舊即時值，重載後才生效；.40 不確定原生結果界線與 .41 count-only 不遷移餐廳規則不變。未開放其他機率欄位，未改 core 取樣、機車或 NPC 生成，也未完成原生／客戶端驗收。[固定來源、紅綠測試及限制](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.42-alpha.1/DELIVERY_RATE.md)。
 

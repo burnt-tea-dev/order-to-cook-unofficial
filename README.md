@@ -194,6 +194,7 @@
 
 | 指令 | 用途 | 權限 |
 | --- | --- | --- |
+| `/ordertocook:config` | 開啟本世界的餐廳設定。選類別後可修改及儲存，也可直接關閉表單取消。 | 具 `Admin` 權限的玩家。開發模式限 `Host`。 |
 | `/ordertocook:rank` | 以文字顯示目前維度的餐廳統計，最多 30 間。 | `Host`，須開啟開發模式。 |
 | `/ordertocook:neworder` | 刷新最近打單機的候選訂單。 | 具 `Host` 權限的玩家，須開啟開發模式。 |
 | `/ordertocook:newnpc [caidan]` | 在最近打單機的空椅召喚到店顧客。填 `caidan` 可指定彩蛋顧客。 | 具 `Host` 權限的玩家，須開啟開發模式。 |
@@ -201,6 +202,8 @@
 | `/ordertocook:custommenu <hand\|inventory> <營養值>` | 設定主手或整個物品欄的菜單營養值。物品留在原處。 | 具 `Admin` 權限的玩家。 |
 
 `custommenu` 沿用 1 到 10000 的整數範圍和 150 種食品設定的上限。指令允許的玩家與 Java 的差異，以及排行的資料限制，見 [Java 同等性紀錄](docs/PARITY.md#原生管理指令)。
+
+餐廳設定分為打單機與到店顧客、訂單種類、貨幣與報酬、顧客外觀與小費、包裝與開發模式。表單用目前的世界設定填值，新世界用 Java 預設值。原有 `/scriptevent ordertocook:config` 指令仍可使用。支援範圍見 [全域設定表單](docs/PARITY.md#全域設定表單)，加裝圖片見 [自訂顧客皮膚](docs/CUSTOMER_SKINS.md#custom-skins)。
 
 已接入目錄或供應介面的食品會自動識別。管理員若要覆寫其他已安裝食品的明確營養值，仍可使用原指令：
 

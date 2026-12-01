@@ -19,6 +19,7 @@ function failure(message) { return { status: CustomCommandStatus.Failure, messag
  *   rank: (origin: Origin) => string, newOrder: (player: Player) => string,
  *   newNpc: (player: Player, easterEgg: boolean) => string, removeNpc: (player: Player) => string,
  *   customMenu: (player: Player, mode: 'hand'|'inventory', nutrition: number) => string,
+ *   openSettings: (player: Player) => void,
  *   notify: (player: Player, message: string) => void }} actions
  */
 export function registerCommands(registry, actions) {
@@ -59,6 +60,15 @@ export function registerCommands(registry, actions) {
 
   registry.registerCommand({ name: 'ordertocook:rank', description: '顯示餐廳統計', permissionLevel: CommandPermissionLevel.Host },
     origin => unavailable(true) ?? { status: CustomCommandStatus.Success, message: actions.rank(origin) });
+  registry.registerCommand({ name: 'ordertocook:config', description: '開啟本世界餐廳設定', permissionLevel: CommandPermissionLevel.Admin },
+    origin => {
+      const blocked = unavailable(false);
+      if (blocked) return blocked;
+      const player = /** @type {Player} */ (origin.sourceEntity);
+      if (player?.typeId !== 'minecraft:player') return failure('這條指令只能由玩家執行。');
+      system.run(() => actions.openSettings(player));
+      return { status: CustomCommandStatus.Success };
+    });
   registerPlayerCommand({ name: 'ordertocook:neworder', description: '刷新最近打單機' }, () => undefined, actions.newOrder);
   registerPlayerCommand({ name: 'ordertocook:removenpc', description: '移除附近顧客' }, () => undefined, actions.removeNpc);
 

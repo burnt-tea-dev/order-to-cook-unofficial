@@ -17,6 +17,17 @@ const savedSnapshots = new Map();
 const savedManifests = new Map();
 let ready = false;
 let stationChanged = _station => {};
+let restaurantSettings;
+
+export function setRestaurantSettings(overrides) {
+  if (!Object.keys(overrides).length) return;
+  restaurantSettings = overrides;
+  for (const restaurant of restaurantsById.values()) applyRestaurantSettings(restaurant);
+}
+
+function applyRestaurantSettings(restaurant) {
+  if (restaurantSettings) Object.assign(restaurant.config ??= {}, restaurantSettings);
+}
 
 export function locationId(dimensionId, location) {
   return `${dimensionId.replace('minecraft:', '')}_${Math.floor(location.x)}_${Math.floor(location.y)}_${Math.floor(location.z)}`;
@@ -96,7 +107,11 @@ function splitUtf8(json) {
 function restoreSnapshot(key, records, id) {
   const snapshot = savedSnapshots.get(key);
   if (snapshot === undefined) records.delete(id);
-  else records.set(id, JSON.parse(snapshot));
+  else {
+    const value = JSON.parse(snapshot);
+    if (records === restaurantsById) applyRestaurantSettings(value);
+    records.set(id, value);
+  }
 }
 
 function clearBuffer(key, manifest) {
@@ -188,6 +203,7 @@ export function getRestaurant(id) { return restaurantsById.get(id); }
 export function restaurants() { return [...restaurantsById.values()]; }
 export function saveRestaurant(value) {
   return persist(REST, restaurantsById, value, () => {
+    applyRestaurantSettings(value);
     const live = value.orders.filter(order => ['offered', 'accepted', 'packed'].includes(order.status));
     const history = value.orders.filter(order => !['offered', 'accepted', 'packed'].includes(order.status)).slice(-12);
     value.orders = [...history, ...live];
