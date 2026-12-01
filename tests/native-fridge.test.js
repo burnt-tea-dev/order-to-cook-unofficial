@@ -157,6 +157,20 @@ test('a saved helper that has not loaded blocks access and is never replaced by 
   assert.equal(f.service.getStorage(f.station).emptySlotsCount, 77); assert.equal(f.dimension.spawnCount, 1);
 });
 
+test('legacy migration finds cargo by its station anchor when the saved helper ID is missing', () => {
+  const f = setup({ legacy: true }), entries = seedLegacy(f);
+  delete f.station.storageId;
+
+  const inventory = f.service.getStorage(f.station);
+  for (const [slot, item] of entries) assert.equal(fingerprint(inventory.getItem(slot)), fingerprint(item));
+  assert.deepEqual(allCargo(f), entries.map(([, item]) => fingerprint(item)).sort());
+  assert.equal(f.station.storageId, undefined);
+  assert.equal(f.helper.isValid, false);
+  assert.equal(f.dimension.spawnCount, 1);
+  assert.equal(f.dimension.drops.length, 0);
+  assert.equal(f.service.getStorage(f.station), inventory);
+});
+
 test('a foreign or incorrectly anchored helper cannot be migrated through a saved refrigerator reference', () => {
   for (const mismatch of ['station', 'dimension', 'location', 'type']) {
     const f = setup({ legacy: true }), entries = seedLegacy(f);

@@ -286,11 +286,11 @@ export function createApplianceService(ctx) {
   const fuelTicks = { ...FUEL_TICKS, ...(ctx.fuelTicks ?? {}) };
   const nativeFridge = createNativeFridgeStorage({
     loadedBlock: loadedStation, saveStation: ctx.saveStation,
-    placeUpper: placeFridgeUpper, findLegacy: station => ensureStorage(station, false),
+    placeUpper: placeFridgeUpper, findLegacy: findLegacyStorage,
   });
   const nativeStove = createNativeStoveStorage({
     loadedBlock: loadedStation, saveStation: ctx.saveStation,
-    findLegacy: station => ensureStorage(station, false), fingerprint: itemFingerprint,
+    findLegacy: findLegacyStorage, fingerprint: itemFingerprint,
   });
   for (const station of ctx.stations?.() ?? []) trackStation(station);
 
@@ -366,7 +366,7 @@ export function createApplianceService(ctx) {
     }
   }
 
-  function ensureStorage(station, create = true) {
+  function findLegacyStorage(station) {
     let entity = findEntity(station.storageId);
     const block = loadedStation(station);
     if (!block) return undefined;
@@ -376,26 +376,12 @@ export function createApplianceService(ctx) {
       entity = candidates.find(candidate => candidate.getDynamicProperty(`${NS}station_id`) === station.id);
       if (entity) { station.storageId = entity.id; ctx.saveStation(station); }
     }
-    // A missing saved entity may be in the middle of a chunk load. Never replace
-    // saved cargo with an empty inventory just because getEntity returned undefined.
-    if (!entity && create && !station.storageId) {
-      entity = block.dimension.spawnEntity(STORAGE, center(station.location, 0.1));
-      entity.setDynamicProperty(`${NS}station_id`, station.id);
-      entity.setDynamicProperty(`${NS}storage_anchor`, JSON.stringify({
-        stationId: station.id, dimensionId: station.dimensionId, location: station.location, typeId: station.typeId,
-      }));
-      entity.addTag(`${NS}appliance_storage`);
-      loadedLegacyStorage.set(entity.id, entity);
-      station.storageId = entity.id;
-      ctx.saveStation(station);
-    }
     return entity;
   }
 
   function getStorage(station) {
     if (station.typeId === FRIDGE) return nativeFridge.ensure(station);
     if (station.typeId === STOVE) return nativeStove.ensure(station);
-    return ensureStorage(station)?.getComponent("minecraft:inventory")?.container;
   }
 
   function setState(block, state, value) {
