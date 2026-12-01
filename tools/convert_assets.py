@@ -2299,10 +2299,12 @@ def make_dining_plate():
     write_json(RP / "models/blocks/dining_plate_empty.geo.json",
                geometry(empty, [{"name": "root", "pivot": [0, 0, 0],
                                   "cubes": [{"origin": [-.5, 0, -.5], "size": [1, 1, 1], "uv": [0, 0]}]}]))
-    variants = [{"condition": f"q.block_state('{NS}:stage') == {stage}",
-                 "components": {"minecraft:geometry": f"geometry.{NS}.dining_plate_{stage}",
-                                **({"minecraft:tick": {"interval_range": [1, 1], "looping": False}} if stage % 4 == 0 else {})}}
-                for stage in range(1, 41)]
+    meal_tick = {"minecraft:tick": {"interval_range": [1, 1], "looping": True}, f"{NS}:meal_tick": {}}
+    variants = [{"condition": f"q.block_state('{NS}:stage') == 0", "components": meal_tick}]
+    variants.extend({"condition": f"q.block_state('{NS}:stage') == {stage}",
+                     "components": {"minecraft:geometry": f"geometry.{NS}.dining_plate_{stage}",
+                                    **(meal_tick if stage % 4 != 0 else {})}}
+                    for stage in range(1, 41))
     block_definition('dining_plate_block', empty,
                      {"*": {"texture": f"{NS}_dining_plate", "render_method": "alpha_test"}},
                      states={"stage": list(range(41))}, variants=variants,
@@ -2315,8 +2317,6 @@ def make_dining_plate():
     definition['format_version'] = NATIVE_CONTAINER_VERSION
     component = definition['minecraft:block']['components']
     component['minecraft:geometry'] = {'identifier': empty, 'bone_visibility': {'root': False}}
-    component[f'{NS}:meal_tick'] = {}
-    component['minecraft:tick'] = {'interval_range': [1, 1], 'looping': True}
     component['minecraft:destructible_by_mining'] = {'seconds_to_destroy': 0.1}
     component['minecraft:destruction_particles']['particle_count'] = 0
     write_json(path, definition)

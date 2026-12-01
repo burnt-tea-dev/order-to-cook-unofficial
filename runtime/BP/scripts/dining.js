@@ -70,6 +70,7 @@ export function createDiningService(ctx) {
   const gameWorld = ctx.world;
   const lastStages = new Map();
   const blockMeals = new Set();
+  const foodClocks = new Map();
   let lastSweepAt = -Infinity;
   let lookupTick;
   let mealIndexes = new WeakMap();
@@ -84,12 +85,22 @@ export function createDiningService(ctx) {
   }
 
   function foodTicks(meal, now) {
+    if (foodClocks.has(meal.token)) return foodClocks.get(meal.token);
     const saved = gameWorld.getDynamicProperty(FOOD_CLOCK + meal.token);
-    if (typeof saved === 'number') return saved;
+    if (typeof saved === 'number') {
+      foodClocks.set(meal.token, saved);
+      return saved;
+    }
     // Old saves contain wall timestamps only. Adopt their visible progress
-    // once; every subsequent native block tick persists the real counter.
+    // once when a loaded block can represent the saved meal.
     return meal.clock === 'loaded' ? 0 : Math.min(FOOD_TICKS,
       Math.max(0, Math.floor((now - (meal.foodStartedAt ?? meal.startedAt)) / 50)));
+  }
+
+  function adoptFoodClock(meal, ticks) {
+    if (foodClocks.has(meal.token)) return;
+    if (meal.clock !== 'loaded') gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, ticks);
+    foodClocks.set(meal.token, ticks);
   }
 
   function canonical(restaurant) { return ctx.getRestaurant(restaurant.id) === restaurant; }
@@ -194,7 +205,10 @@ export function createDiningService(ctx) {
       try { block.setType('minecraft:air'); } catch { complete = false; }
     }
     blockMeals.delete(meal.token);
-    if (complete) gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, undefined);
+    if (complete) {
+      gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, undefined);
+      foodClocks.delete(meal.token);
+    }
     return complete;
   }
 
@@ -205,9 +219,7 @@ export function createDiningService(ctx) {
     if (!block.isAir && block.typeId !== DINING_BLOCK) return;
     if (block.isAir) block.setType(DINING_BLOCK);
     const ticks = foodTicks(meal, now);
-    if (gameWorld.getDynamicProperty(FOOD_CLOCK + meal.token) === undefined) {
-      gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, ticks);
-    }
+    adoptFoodClock(meal, ticks);
     const stage = mealStage(meal, ticks);
     const facing = ['south', 'west', 'north', 'east'][((Math.round((Number(meal.rotationY) || 0) / 90) % 4) + 4) % 4];
     if (block.permutation.getState(STAGE) !== stage % 16 || block.permutation.getState(`${STAGE}_high`) !== Math.floor(stage / 16) ||
@@ -268,15 +280,22 @@ export function createDiningService(ctx) {
     return ctx.settleMealBonus(restaurant, meal, now) !== false;
   }
 
-  /** Native block callbacks stop with the region. Saving a small numeric
-   * counter avoids rewriting the full restaurant record on every game tick.
+  /** Native callbacks stop when the region unloads. Save at the stage boundary
+   * so reloading the world resumes from the last visible milestone.
    */
   function tickFood(block, now = Date.now()) {
     const linked = atBlock(block, false);
     if (!linked || linked.restaurant.removing || block.typeId !== DINING_BLOCK) return;
     const { restaurant, meal } = linked;
     const ticks = foodTicks(meal, now);
-    if (ticks < FOOD_TICKS) gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, ticks + 1);
+    adoptFoodClock(meal, ticks);
+    if (ticks < FOOD_TICKS) {
+      const advanced = ticks + 1;
+      if (mealStage(meal, advanced) !== mealStage(meal, ticks)) {
+        gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, advanced);
+      }
+      foodClocks.set(meal.token, advanced);
+    }
     if (ticks + 1 >= FOOD_TICKS && meal.status !== 'dirty') {
       meal.status = 'dirty'; ctx.saveRestaurant(restaurant);
     }
@@ -464,8 +483,7 @@ export function createDiningService(ctx) {
         // Customer reaction and food consumption have independent Java clocks.
         meal.foodStartedAt ??= meal.startedAt;
         // Adopting an old reaction must not restart the independent food.
-        const ticks = foodTicks(meal, now);
-        if (meal.status !== 'claiming') gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, ticks);
+        if (meal.status !== 'claiming') adoptFoodClock(meal, foodTicks(meal, now));
         Object.assign(meal, timing, { reactionPending: true });
         delete meal.bonusPlayerId;
       }

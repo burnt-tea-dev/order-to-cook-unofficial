@@ -142,7 +142,7 @@ test('early pickup interrupts the first nearby eating customer, not the plate or
   env.hooks.dining.claim(env.player, env.restaurant, second.meal, at);
   assert.equal(env.meal.action, 7); assert.equal(env.meal.bonusPlayerId, undefined);
   assert.equal(second.meal.action, 5); assert.equal(second.meal.bonusPlayerId, env.player.id);
-  assert.equal(env.meal.foodStartedAt, foodStart); assert.equal(env.world.getDynamicProperty('ordertocook:food_tick:' + env.meal.token), 0);
+  assert.equal(env.meal.foodStartedAt, foodStart); assert.equal(env.world.getDynamicProperty('ordertocook:food_tick:' + env.meal.token), undefined);
   const before = balance(env.player);
   finish(env, second.meal);
   assert.equal(balance(env.player), before + 6);

@@ -565,7 +565,11 @@ test('native food callbacks, not wall time or restaurant scans, own the saved 10
   const env = fixture(); env.meal.clock = 'loaded'; env.meal.reactionPending = true;
   env.service.tick(NOW); const block = nativePlate(env);
   env.service.tick(NOW + 600000); assert.equal(nativeStage(env), 0);
-  for (let i = 0; i < 15; i++) env.service.tickFood(block, NOW + 600000);
+  const clock = 'ordertocook:food_tick:' + env.meal.token;
+  for (let i = 0; i < 14; i++) env.service.tickFood(block, NOW + 600000);
+  assert.equal(env.world.getDynamicProperty(clock), undefined);
+  env.service.tickFood(block, NOW + 600000);
+  assert.equal(env.world.getDynamicProperty(clock), 15);
   assert.equal(nativeStage(env), 29);
   const restarted = createDiningService(env.ctx); restarted.tick(NOW + 1200000);
   assert.equal(nativeStage(env), 29);
@@ -574,6 +578,6 @@ test('native food callbacks, not wall time or restaurant scans, own the saved 10
   assert.equal(env.meal.reactionPending, true);
   restarted.finishReaction('r', env.order.id);
   assert.equal(restarted.claim(env.player, env.restaurant, env.meal).early, false);
-  assert.equal(env.world.getDynamicProperty('ordertocook:food_tick:' + env.meal.token), undefined);
+  assert.equal(env.world.getDynamicProperty(clock), undefined);
   assert.equal(dirtyCount(env.player), 1); assert.equal(env.restaurant.pendingDishes.length, 0);
 });
