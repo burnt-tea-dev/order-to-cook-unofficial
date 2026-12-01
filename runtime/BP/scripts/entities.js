@@ -23,7 +23,9 @@ const DYES = Object.freeze({ "minecraft:white_dye": 0, "minecraft:red_dye": 1, "
 const ACTION_TICKS = Object.freeze({ 1: 12, 2: 12, 3: 40, 4: 60, 5: 120, 6: 110, 7: 10 });
 const COMPLETION_ACTIONS = new Set([3, 4, 5, 6, 7]);
 const EATING_ACTIONS = new Set([5, 6, 7]);
-function needsCustomer(order) { return !!order && (LIVE_ORDER.has(order.status) || (order.status === "offered" && !!order.walkIn)); }
+function needsCustomer(order) {
+  return !!order && !order.customerRemoved && (LIVE_ORDER.has(order.status) || (order.status === "offered" && !!order.walkIn));
+}
 
 function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2; }
 function horizontalDist2(a, b) { return (a.x - b.x) ** 2 + (a.z - b.z) ** 2; }
@@ -664,6 +666,27 @@ export function createEntityService(ctx) {
     }
   }
 
+  function removeNearbyCustomers(player) {
+    const { x, y, z } = player.location;
+    const location = { x: Math.floor(x) - 12, y: Math.floor(y) - 12, z: Math.floor(z) - 12 };
+    const customers = player.dimension.getEntities({ type: CUSTOMER, location, volume: { x: 25, y: 25, z: 25 } });
+    let removed = 0;
+    for (const customer of customers) {
+      if (!customer.isValid) continue;
+      const { restaurantId, orderId } = customerOrder(customer);
+      const restaurant = ctx.getRestaurant(restaurantId);
+      const order = restaurant?.orders.find(entry => entry.id === orderId);
+      if (needsCustomer(order)) {
+        order.customerRemoved = true;
+        ctx.saveRestaurant(restaurant);
+      }
+      playEffects(customer.dimension, customerUnsuccessfulEffects(customer.location), MolangVariableMap);
+      removeCustomer(customer);
+      removed++;
+    }
+    return removed;
+  }
+
   function nearbyBike(player) {
     const riding = player.getComponent("minecraft:riding")?.entityRidingOn;
     if (riding?.typeId === MOTORCYCLE) return riding;
@@ -1284,7 +1307,7 @@ export function createEntityService(ctx) {
   }
 
   return {
-    init, tick, spawnCustomer, resolveDeliveryDestination, finishCustomer, resumeCustomerMeal, interruptCustomerMeal, cleanupOrder, getCustomerSeat, spawnMotorcycle, openMotorcycle,
+    init, tick, spawnCustomer, removeNearbyCustomers, resolveDeliveryDestination, finishCustomer, resumeCustomerMeal, interruptCustomerMeal, cleanupOrder, getCustomerSeat, spawnMotorcycle, openMotorcycle,
     onItemUse, onEntityInteract, onBlockInteract, onBlockBreak, sitOnChair, clapOnChair,
   };
 }

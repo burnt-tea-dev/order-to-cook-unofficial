@@ -40,6 +40,9 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   env.world.players.push(player);
   const native = { world: env.world, system: env.system, ItemStack: FakeItem, MolangVariableMap: FakeMolangVariableMap,
     ItemTypes: { get: id => id.startsWith('minecraft:') || id.startsWith('ordertocook:') || installedItems.has(id) ? { id } : undefined },
+    CommandPermissionLevel: { Admin: 2, Host: 3 }, CustomCommandStatus: { Success: 0, Failure: 1 },
+    CustomCommandParamType: { Enum: 'Enum', Integer: 'Integer' },
+    EquipmentSlot: { Feet: 'Feet', Legs: 'Legs', Chest: 'Chest', Head: 'Head', Offhand: 'Offhand' },
     BlockPermutation: FakePermutation, GameMode: { Creative: 'Creative', Survival: 'Survival' } };
   const key = `__otcMainTests${++sequence}`;
   const endings = [], interruptions = [];
@@ -85,10 +88,14 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
     loaded.set(name, url); return url;
   }
   const main = await import(await moduleUrl('main.js'));
-  const blockComponents = new Map(), itemComponents = new Map();
+  const blockComponents = new Map(), itemComponents = new Map(), commands = new Map(), commandEnums = new Map();
   for (const fn of env.system.beforeEvents.startup.subscriptions) fn({
     blockComponentRegistry: { registerCustomComponent: (id, value) => blockComponents.set(id, value) },
-    itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) }
+    itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) },
+    customCommandRegistry: {
+      registerCommand: (definition, run) => commands.set(definition.name, { definition, run }),
+      registerEnum: (name, values) => commandEnums.set(name, values)
+    }
   });
   beforeWorldLoad?.(env);
   for (const fn of env.world.afterEvents.worldLoad.subscriptions) fn();
@@ -113,7 +120,7 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   seat.getComponent('minecraft:rideable').addRider(customer);
   customer.setDynamicProperty('ordertocook:restaurant_id', restaurant.id);
   customer.setDynamicProperty('ordertocook:order_id', order.id);
-  return { ...env, hooks, store, core, player, customer, chair, machine, restaurant, order, parcel, properties,
+  return { ...env, hooks, store, core, player, customer, chair, machine, restaurant, order, parcel, properties, commands, commandEnums,
     applianceContext, finishNativeReaction: (restaurantId = restaurant.id, orderId = order.id) => entityContext.onCustomerReactionFinished(restaurantId, orderId), installedItems, scriptEvents, blockComponents, itemComponents,
     endings, interruptions, forms, formResponses, textResponses, errors, failWrite: predicate => { failProperty = predicate; },
     linkage: { restaurantId: restaurant.id, orderId: order.id } };

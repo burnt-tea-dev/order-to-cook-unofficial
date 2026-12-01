@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Bedrock adapter. World state, inventory and UI stay outside the pure order core.
-import { world, system, ItemStack, ItemTypes, BlockPermutation, GameMode, MolangVariableMap } from '@minecraft/server';
+import { world, system, ItemStack, ItemTypes, BlockPermutation, CommandPermissionLevel, EquipmentSlot, GameMode, MolangVariableMap } from '@minecraft/server';
 import {
   createRestaurant, refreshOrders, acceptOrder, packOrder, completeOrder,
   cancelOrder, expireOrders, upgradeRestaurant, getUpgradeQuote,
@@ -36,6 +36,7 @@ import { createMachineTiming } from './machine_timing.js';
 import { defaultRestaurantName, restaurantNameIsDefault, sanitizeRestaurantName } from './restaurant_name.js';
 import { SHOP_KINDS, SHOP_ADDONS, normalizeShopType, shopOrderPool, shopTypeCounts } from './shop_type.js';
 import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME, ORDER_CARRIER_ITEMS } from './carried_order_alerts.js';
+import { MAX_CUSTOM_NUTRITION, registerCommands } from './commands.js';
 
 const PREFIX = 'ordertocook:';
 const ITEM_RESTAURANT = 'ordertocook:restaurant';
@@ -52,7 +53,7 @@ const foodOverrides = new Map();
 const foodCatalog = createFoodCatalog();
 const requestFoodCatalogs = connectFoodCatalog(system, foodCatalog);
 const weatherByDimension = new Map();
-let settings = { customMultipleCustomerSkins: DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: DEFAULT_CONFIG.countertopConsumeLeather, currencyItem: '', refreshMs: Number(DEFAULT_CONFIG.refreshMs), orderMachineUpgradeBoardHunger: [...DEFAULT_CONFIG.orderMachineUpgradeBoardHunger] };
+let settings = { devMode: false, customMultipleCustomerSkins: DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: DEFAULT_CONFIG.countertopConsumeLeather, currencyItem: '', refreshMs: Number(DEFAULT_CONFIG.refreshMs), orderMachineUpgradeBoardHunger: [...DEFAULT_CONFIG.orderMachineUpgradeBoardHunger] };
 let ready = false;
 /** @type {any} */ let entities;
 /** @type {any} */ let appliances;
@@ -1454,19 +1455,97 @@ function updateHud() {
   }
 }
 
+function refreshRestaurantForCommand(restaurant) {
+  if (syncMenu(restaurant)) saveRestaurant(restaurant);
+  refreshMachineOrders(restaurant);
+  saveRestaurant(restaurant);
+}
+
+function developmentMachine(player) {
+  const origin = { x: Math.floor(player.location.x), y: Math.floor(player.location.y), z: Math.floor(player.location.z) };
+  return restaurants().filter(restaurant => !restaurant.removing && restaurant.dimensionId === player.dimension.id &&
+    Math.abs(restaurant.location.x - origin.x) <= 64 && Math.abs(restaurant.location.z - origin.z) <= 64 &&
+    Math.abs(restaurant.location.y - origin.y) <= 8)
+    .sort((a, b) => distanceSquared(a.location, origin) - distanceSquared(b.location, origin) ||
+      a.location.x - b.location.x || a.location.z - b.location.z || a.location.y - b.location.y)
+    .find(restaurant => loadedBlock(restaurant)?.typeId === 'ordertocook:order_machine');
+}
+
+/** @param {import('@minecraft/server').CustomCommandOrigin} origin */
+function developmentRanking(origin) {
+  const dimensionId = origin.sourceEntity?.dimension.id ?? origin.sourceBlock?.dimension.id ?? 'minecraft:overworld';
+  const ranking = restaurants().filter(restaurant => restaurant.dimensionId === dimensionId);
+  if (!ranking.length) return '目前沒有餐廳統計。';
+  // The Java command reverses the entire comparator after adding its tiebreaker.
+  ranking.sort((a, b) => a.stats.earnings - b.stats.earnings);
+  const rows = ranking.slice(0, 30).map(({ id, name, ownerName, level, stats }, index) =>
+    `#${index + 1} ${name} · ${ownerName} · Lv.${level} (${id}) · 收益 ${stats.earnings} · 完成 ${stats.completed} · 外送 ${stats.delivery} · 遠距 ${stats.longDistance} · 外送收益 ${stats.deliveryEarnings} · 最遠外送 ${stats.maxDeliveryDistance} · 到店 ${stats.walkIn}`);
+  return [`餐廳統計（${rows.length}/${ranking.length}）`, ...rows].join('\n');
+}
+
+function spawnWalkInAt(restaurant, block, easterEgg = false) {
+  const order = generateWalkInOrder(restaurant, orderTime(), Math.random, easterEgg);
+  let noEligibleChair = false;
+  const spawned = entities.spawnCustomer(restaurant, order, () => { noEligibleChair = true; });
+  if (spawned) {
+    playAt(block, 'order_refresh');
+    return 'spawned';
+  }
+  if (noEligibleChair && getRestaurant(restaurant.id) === restaurant) {
+    const index = restaurant.orders.indexOf(order);
+    if (index >= 0) restaurant.orders.splice(index, 1);
+  }
+  return noEligibleChair ? 'no_chair' : 'pending';
+}
+
+function saveFoodOverride(typeId, nutrition, label) {
+  if (foodOverrides.size >= 150 && !foodOverrides.has(typeId)) return false;
+  const food = { typeId, nutrition, label: String(label || typeId).slice(0, 100) };
+  world.setDynamicProperty('ordertocook:food_override:' + typeId, JSON.stringify(food));
+  foodOverrides.set(typeId, food);
+  return true;
+}
+
+function customMenu(player, mode, nutrition) {
+  if (mode === 'hand') {
+    const stack = heldItem(player);
+    if (!stack) return '主手沒有物品。';
+    const typeId = normalizeFoodId(stack.typeId);
+    const label = stack.nameTag || typeId;
+    if (!saveFoodOverride(typeId, nutrition, label)) return '最多 150 個虛擬食品設定。';
+    return `已設定 ${label}，營養 ${nutrition}。`;
+  }
+
+  const items = [];
+  const container = containerOf(player);
+  for (let slot = 0; slot < (container?.size ?? 0); slot++) items.push(container.getItem(slot));
+  const equipment = player.getComponent('minecraft:equippable');
+  for (const slot of [EquipmentSlot.Feet, EquipmentSlot.Legs, EquipmentSlot.Chest, EquipmentSlot.Head, EquipmentSlot.Offhand]) {
+    items.push(equipment?.getEquipment(slot));
+  }
+  const stacks = items.filter(Boolean);
+  if (!stacks.length) return '物品欄沒有可登記的物品。';
+  let added = 0;
+  for (const stack of stacks) {
+    const typeId = normalizeFoodId(stack.typeId);
+    if (saveFoodOverride(typeId, nutrition, stack.nameTag)) added++;
+  }
+  const skipped = stacks.length - added;
+  return `已登記 ${added} 格物品，營養 ${nutrition}。${skipped ? `虛擬食品設定已滿，略過 ${skipped} 格。` : ''}`;
+}
+
 function registerConfiguration() {
   system.afterEvents.scriptEventReceive.subscribe(event => {
     if (!event.id.startsWith(PREFIX) || !ready) return;
-    const player = event.sourceEntity?.typeId === 'minecraft:player' ? event.sourceEntity : undefined;
+    const player = event.sourceEntity?.typeId === 'minecraft:player'
+      ? /** @type {import('@minecraft/server').Player} */ (event.sourceEntity) : undefined;
     if (event.sourceType !== 'Server' && (!player || !isAdmin(player))) return;
     try {
       if (event.id === 'ordertocook:kit' && player) { giveTestKit(player); return; }
       if (event.id === 'ordertocook:refresh' && player) {
         const machine = restaurants().filter(r => r.dimensionId === player.dimension.id && distanceSquared(r.location, player.location) < 24 * 24).sort((a, b) => distanceSquared(a.location, player.location) - distanceSquared(b.location, player.location))[0];
         if (machine) {
-          if (syncMenu(machine)) saveRestaurant(machine);
-          refreshMachineOrders(machine);
-          saveRestaurant(machine);
+          refreshRestaurantForCommand(machine);
           notify(player, '測試用訂單已刷新。');
         }
         return;
@@ -1475,17 +1554,19 @@ function registerConfiguration() {
         const data = JSON.parse(event.message);
         const typeId = normalizeFoodId(data.typeId);
         new ItemStack(typeId); // Reject missing addon IDs immediately.
-        if (!Number.isInteger(data.nutrition) || data.nutrition < 1 || data.nutrition > 10000) throw new Error('nutrition 必須為 1..10000 整數');
-        const food = { typeId, nutrition: data.nutrition, label: String(data.label || typeId).slice(0, 100) };
-        if (foodOverrides.size >= 150 && !foodOverrides.has(typeId)) throw new Error('最多 150 個虛擬食品設定');
-        // Each virtual food has its own small property, so 150 long translated
-        // names cannot overflow a single 32 KiB settings string.
-        world.setDynamicProperty('ordertocook:food_override:' + typeId, JSON.stringify(food));
-        foodOverrides.set(typeId, food);
+        if (!Number.isInteger(data.nutrition) || data.nutrition < 1 || data.nutrition > MAX_CUSTOM_NUTRITION) throw new Error('nutrition 必須為 1..10000 整數');
+        if (!saveFoodOverride(typeId, data.nutrition, data.label)) throw new Error('最多 150 個虛擬食品設定');
+        const food = foodOverrides.get(typeId);
         if (player) notify(player, `已註冊 ${food.label}，營養 ${food.nutrition}。`);
       } else if (event.id === 'ordertocook:config') {
         const data = JSON.parse(event.message);
         const next = { ...settings };
+        const hasDevModeSetting = Object.hasOwn(data, 'devMode');
+        if (hasDevModeSetting) {
+          if (event.sourceType !== 'Server' && !(player?.commandPermissionLevel >= CommandPermissionLevel.Host)) throw new Error('只有主機管理員可以設定開發模式。');
+          if (typeof data.devMode !== 'boolean') throw new Error('devMode 必須為 boolean（true 或 false）');
+          next.devMode = data.devMode;
+        }
         const hasCustomSkinSetting = Object.hasOwn(data, 'customMultipleCustomerSkins');
         if (hasCustomSkinSetting) {
           if (typeof data.customMultipleCustomerSkins !== 'boolean') throw new Error('customMultipleCustomerSkins 必須為 boolean（true 或 false）');
@@ -1513,11 +1594,11 @@ function registerConfiguration() {
         world.setDynamicProperty('ordertocook:settings', encoded);
         // Verify these global settings before changing live behavior. Per-restaurant
         // propagation follows this commit; it is not an atomic multi-record update.
-        if ((hasLeatherSetting || hasMachineLimitSetting || hasDeliveryRateSetting || hasCustomSkinSetting) && world.getDynamicProperty('ordertocook:settings') !== encoded) throw new Error('餐廳設定寫入未確認；全域設定未變更。');
+        if ((hasLeatherSetting || hasMachineLimitSetting || hasDeliveryRateSetting || hasCustomSkinSetting || hasDevModeSetting) && world.getDynamicProperty('ordertocook:settings') !== encoded) throw new Error('餐廳設定寫入未確認；全域設定未變更。');
         settings = next;
         // Count-only and appearance-only commands do not rewrite restaurant records.
         // Preserve the legacy propagation when its fields are supplied.
-        if ((!hasMachineLimitSetting && !hasCustomSkinSetting) || ['deliveryRate', 'countertopConsumeLeather', 'currencyItem', 'refreshSeconds', 'upgradeNutrition'].some(key => Object.hasOwn(data, key))) {
+        if ((!hasMachineLimitSetting && !hasCustomSkinSetting && !hasDevModeSetting) || ['deliveryRate', 'countertopConsumeLeather', 'currencyItem', 'refreshSeconds', 'upgradeNutrition'].some(key => Object.hasOwn(data, key))) {
           for (const restaurant of restaurants()) { restaurant.config = { ...restaurant.config, deliveryRate: settings.deliveryRate, refreshMs: settings.refreshMs, orderMachineUpgradeBoardHunger: settings.orderMachineUpgradeBoardHunger }; saveRestaurant(restaurant); }
         }
         if (player) notify(player, '伺服器餐廳設定已儲存。新刷新間隔於下次刷新後使用。');
@@ -1527,6 +1608,34 @@ function registerConfiguration() {
 }
 
 system.beforeEvents.startup.subscribe(event => {
+  registerCommands(event.customCommandRegistry, {
+    isReady: () => ready,
+    devEnabled: () => settings.devMode,
+    rank: developmentRanking,
+    newOrder: player => {
+      const restaurant = developmentMachine(player);
+      if (!restaurant) return '附近找不到打單機。';
+      refreshRestaurantForCommand(restaurant);
+      return '已刷新最近的打單機。';
+    },
+    newNpc: (player, easterEgg) => {
+      const restaurant = developmentMachine(player);
+      if (!restaurant) return '附近找不到打單機。';
+      if (syncMenu(restaurant)) saveRestaurant(restaurant);
+      const result = spawnWalkInAt(restaurant, loadedBlock(restaurant), easterEgg);
+      if (getRestaurant(restaurant.id) === restaurant) saveRestaurant(restaurant);
+      if (result === 'no_chair') return '找不到空椅子或可用的生成位置。';
+      if (result === 'pending') return '顧客尚未出現。';
+      const { x, y, z } = restaurant.location;
+      return `已為打單機（${x}, ${y}, ${z}）召喚顧客。`;
+    },
+    removeNpc: player => {
+      const removed = entities.removeNearbyCustomers(player);
+      return removed ? `已移除附近 ${removed} 位顧客。` : '附近沒有顧客。';
+    },
+    customMenu,
+    notify
+  });
   // Kept separate from interact: Bedrock requires minecraft:tick on every
   // permutation carrying a component that listens to onTick.
   event.blockComponentRegistry.registerCustomComponent('ordertocook:bag_motion', {
@@ -1738,15 +1847,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       arrive: (restaurant, block) => {
         if (syncMenu(restaurant)) saveRestaurant(restaurant);
         if (Math.random() >= getWalkInChance(restaurant) || !nearbyStations(restaurant.dimensionId, restaurant.location, 24, 'ordertocook:chair', { shape: 'cylinder', halfHeight: 8 }).length) return false;
-        const order = generateWalkInOrder(restaurant, orderTime());
-        let noEligibleChair = false;
-        if (entities.spawnCustomer(restaurant, order, () => { noEligibleChair = true; })) playAt(block, 'order_refresh');
-        else if (noEligibleChair && getRestaurant(restaurant.id) === restaurant) {
-          // This explicit gate ran before entity allocation. Other spawn misses
-          // can have uncertain native outcomes and must retain pending behavior.
-          const index = restaurant.orders.indexOf(order);
-          if (index >= 0) restaurant.orders.splice(index, 1);
-        }
+        spawnWalkInAt(restaurant, block);
         // Generation consumed an ID and updatedAt, even when its new offer was
         // withdrawn. Persist that bookkeeping and any simultaneous refresh.
         return true;
@@ -1765,7 +1866,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Expected settings object');
       // Old saves and invalid field types fail safe to the Java default. Do not
       // repair/write the saved document during load; preserve recovery evidence.
-      settings = { ...settings, ...saved, customMultipleCustomerSkins: typeof saved.customMultipleCustomerSkins === 'boolean' ? saved.customMultipleCustomerSkins : DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: isDeliveryRate(saved.deliveryRate) ? saved.deliveryRate : Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: isMachineLimit(saved.maxOrderMachinesWithin24) ? Math.max(1, saved.maxOrderMachinesWithin24) : Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: typeof saved.countertopConsumeLeather === 'boolean' ? saved.countertopConsumeLeather : DEFAULT_CONFIG.countertopConsumeLeather };
+      settings = { ...settings, ...saved, devMode: saved.devMode === true, customMultipleCustomerSkins: typeof saved.customMultipleCustomerSkins === 'boolean' ? saved.customMultipleCustomerSkins : DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: isDeliveryRate(saved.deliveryRate) ? saved.deliveryRate : Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: isMachineLimit(saved.maxOrderMachinesWithin24) ? Math.max(1, saved.maxOrderMachinesWithin24) : Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: typeof saved.countertopConsumeLeather === 'boolean' ? saved.countertopConsumeLeather : DEFAULT_CONFIG.countertopConsumeLeather };
     }
     const rawFoods = world.getDynamicProperty('ordertocook:food_overrides');
     if (typeof rawFoods === 'string') for (const food of JSON.parse(rawFoods)) foodOverrides.set(food.typeId, food);
