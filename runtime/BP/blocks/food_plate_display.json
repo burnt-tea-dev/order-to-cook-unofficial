@@ -37,11 +37,26 @@
           0,
           1,
           2
+        ],
+        "ordertocook:dining": [
+          false,
+          true
+        ],
+        "ordertocook:placement_fx": [
+          false,
+          true
         ]
       }
     },
     "components": {
-      "minecraft:geometry": "geometry.ordertocook.food_plate_display_0",
+      "minecraft:geometry": {
+        "identifier": "geometry.ordertocook.food_plate_display_0",
+        "bone_visibility": {
+          "group2": "q.block_state('ordertocook:placement_fx') == false",
+          "group3": "q.block_state('ordertocook:placement_fx') == false",
+          "group": "q.block_state('ordertocook:placement_fx') == false"
+        }
+      },
       "minecraft:material_instances": {
         "ordertocook_block_food_plate_variants": {
           "texture": "ordertocook_block_food_plate_variants",
@@ -145,7 +160,6 @@
       {
         "condition": "(q.block_state('ordertocook:stage') + 16 * q.block_state('ordertocook:stage_high')) == 0",
         "components": {
-          "minecraft:geometry": "geometry.ordertocook.food_plate_display_0",
           "minecraft:material_instances": {
             "*": {
               "texture": "ordertocook_block_food_plate_placed",
@@ -954,6 +968,69 @@
               "face_dimming": true
             }
           }
+        }
+      },
+      {
+        "condition": "q.block_state('ordertocook:dining') == true",
+        "components": {
+          "minecraft:collision_box": [
+            {
+              "origin": [
+                -7,
+                0,
+                -7
+              ],
+              "size": [
+                14,
+                2,
+                14
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                2,
+                -5
+              ],
+              "size": [
+                10,
+                3,
+                10
+              ]
+            }
+          ],
+          "minecraft:selection_box": {
+            "origin": [
+              -7,
+              0,
+              -7
+            ],
+            "size": [
+              14,
+              5,
+              14
+            ]
+          },
+          "minecraft:destructible_by_mining": {
+            "seconds_to_destroy": 0.1
+          },
+          "minecraft:destruction_particles": {
+            "texture": "ordertocook_block_food_plate_placed",
+            "particle_count": 0
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('ordertocook:dining') == true && ((q.block_state('ordertocook:stage') + 16 * q.block_state('ordertocook:stage_high')) == 0 || math.mod((q.block_state('ordertocook:stage') + 16 * q.block_state('ordertocook:stage_high')), 4) != 0)",
+        "components": {
+          "minecraft:tick": {
+            "interval_range": [
+              1,
+              1
+            ],
+            "looping": true
+          },
+          "ordertocook:meal_tick": {}
         }
       }
     ]

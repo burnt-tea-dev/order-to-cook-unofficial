@@ -92,7 +92,7 @@ async function run(mode) {
       check('targeted interruption does not alter the other native actor', affected.customer.getProperty('ordertocook:action') === 7 && taken.customer.getProperty('ordertocook:action') === 5);
       await wait(12); hooks.dining.tick();
       const food = dimension.getBlock(floor(affected.meal));
-      check('the other plate retains its original food age and stage', affected.meal.foodStartedAt === foodStart && food.typeId === 'ordertocook:dining_plate_block' && Number(food.permutation.getState('ordertocook:stage')) === 1);
+      check('the other plate retains its original food age and stage', affected.meal.foodStartedAt === foodStart && food.typeId === 'ordertocook:food_plate_display' && food.permutation.getState('ordertocook:dining') === true && Number(food.permutation.getState('ordertocook:stage')) === 1);
       await due(taken.meal);
       check('only the un-interrupted customer pays its selected native bonus', money(affected.who) === affected.initial && money(taken.who) === taken.initial + 6);
       a.who.disconnect(); b.who.disconnect(); player = undefined; await wait(3);

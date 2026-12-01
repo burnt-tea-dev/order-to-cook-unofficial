@@ -147,10 +147,11 @@ def expression(value, states):
     if isinstance(value, bool):
         return value
     text = re.sub(r"q\.block_state\('([^']+)'\)", lambda m: repr(states.get(m[1], 0)), value)
+    text = re.sub(r"math\.mod\(([^,]+), (\d+)\)", r"(\1 % \2)", text)
     text = text.replace("&&", " and ").replace("||", " or ").replace("true", "True").replace("false", "False")
     tree = ast.parse(text, mode="eval")
     allowed = (ast.Expression, ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Compare, ast.Constant,
-               ast.And, ast.Or, ast.Add, ast.Mult, ast.Sub, ast.USub, ast.Not, ast.Eq, ast.NotEq,
+               ast.And, ast.Or, ast.Add, ast.Mult, ast.Mod, ast.Sub, ast.USub, ast.Not, ast.Eq, ast.NotEq,
                ast.Gt, ast.GtE, ast.Lt, ast.LtE)
     if any(not isinstance(node, allowed) for node in ast.walk(tree)):
         raise ValueError(f"Unsupported block visibility expression: {value}")
@@ -205,16 +206,18 @@ class Pack:
         return {"quads": lower["quads"] + upper["quads"], "pack": self.label,
                 "block": "refrigerator", "parts": [metadata(lower), metadata(upper)]}
 
-    def plate(self, stage, seconds=0):
-        path = self.rp / "models/entity/dining_plate.geo.json"
-        geo = read(path)["minecraft:geometry"][stage]
-        clip = None
-        if stage == 0 and self.label != "BASELINE main":
-            clips = read(self.rp / "animations/food_plate_placed.animation.json")["animations"]
-            clip = clips["animation.ordertocook.food_plate_placed.maked"]
-        quads = geometry_quads(geo, {"*": texture(self.rp / "textures/ordertocook/entity/dining_plate_atlas.png")}, clip, seconds)
-        return {"quads": quads, "pack": self.label, "entity": "dining_plate", "stage": stage,
-                "seconds": seconds, "geometry": str(path.relative_to(self.root))}
+    def plate(self, stage, seconds=None):
+        if seconds is None:
+            block = {**self.block("food_plate_display", {"stage": stage % 16, "stage_high": stage // 16}), "stage": stage}
+            return block
+        actor = read(self.rp / "entity/dining_plate.entity.json")["minecraft:client_entity"]["description"]
+        path, geo = self.models[actor["geometry"]["default"]]
+        record(path)
+        clips = read(self.rp / "animations/food_plate_placed.animation.json")["animations"]
+        clip = clips[actor["animations"]["placed"]]
+        materials = {"*": texture(self.rp / (actor["textures"]["default"] + ".png"))}
+        return {"quads": geometry_quads(geo, materials, clip, seconds), "pack": self.label,
+                "entity": "dining_plate", "stage": stage, "seconds": seconds, "geometry": str(path.relative_to(self.root))}
 
 
 def geometry_quads(geo, materials, clip=None, seconds=0, visible=lambda name, index: True,
@@ -423,7 +426,7 @@ def plates(current, output):
     image = Image.new("RGBA", (columns * cellw + 32, top + 6 * cellh + 28), BG)
     header(image, "Order To Cook | all 41 dining stages", "Candidate model snapshots. Stage 0 at t=0.1667s; stages 1-40 retain Java food shapes. No client playback claim.")
     draw = ImageDraw.Draw(image)
-    scenes = [current.plate(stage, .1667 if stage == 0 else 0) for stage in range(41)]
+    scenes = [current.plate(stage, .1667 if stage == 0 else None) for stage in range(41)]
     camera = (3, 4.4, -4.2); fit = bounds(scenes, camera)
     for stage, scene in enumerate(scenes):
         row, col = divmod(stage, columns); x, y = 16 + col * cellw, top + row * cellh

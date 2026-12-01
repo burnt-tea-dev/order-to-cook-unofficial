@@ -27,7 +27,7 @@ import { createEntityService } from './entities.js';
 import { createApplianceService } from './appliances.js';
 import { isFridge, isUpperFridge } from './native_fridge.js';
 import { createSmokingRecipeRegistry } from './smoking_recipes.js';
-import { createDiningService, DINING_ENTITY, DINING_BLOCK } from './dining.js';
+import { createDiningService, DINING_ENTITY, DINING_BLOCK, LEGACY_DINING_BLOCK, isDiningPlate } from './dining.js';
 import { progressRows } from './progression.js';
 import { createProgressionService, creditBonusEarnings, creditCompletedOrder, queueProgressEvent } from './progression_service.js';
 import { playEffects, playbackVolume, plateSound, freshMealEffects, newOrderEffects } from './audiovisual.js';
@@ -817,7 +817,7 @@ function adoptLegacyDisplays() {
     }
     const block = loadedBlock(station);
     if (!block?.isValid) continue;
-    if (!isParcelDisplay(block)) {
+    if (!isParcelDisplay(block) || isDiningPlate(block.permutation)) {
       pendingLegacyDisplays.delete(id);
       continue;
     }
@@ -1000,7 +1000,7 @@ function settleMealBonus(restaurant, meal, now) {
 }
 
 function collectDiningPlate(player, value) {
-  const linked = value?.meal ? value : value?.typeId === DINING_ENTITY ? dining?.resolveEntity(value) : dining?.atBlock(value);
+  const linked = value?.meal ? value : dining?.atBlock(value);
   if (!linked) return false;
   const result = dining.claim(player, linked.restaurant, linked.meal);
   if (result.ok) {
@@ -1176,7 +1176,7 @@ function handlesUpgrade(player, block) {
 function handlesBlockInteraction(player, block) {
   if (player.isSneaking && (heldItem(player) || offhandItem(player))) return false;
   if (['ordertocook:order_machine', 'ordertocook:board', 'ordertocook:countertop',
-    'ordertocook:takeout_bag', 'ordertocook:food_plate_display', DINING_BLOCK].includes(block.typeId)) return true;
+    'ordertocook:takeout_bag', DINING_BLOCK, LEGACY_DINING_BLOCK].includes(block.typeId)) return true;
   if (['ordertocook:shelf', 'ordertocook:plate_shelf'].includes(block.typeId)) {
     if (!shelfInput(player, block)) return false;
     // ShelfBlock consumes the action even when full; PlateShelfBlock returns PASS.
@@ -1192,7 +1192,7 @@ function handlesBlockInteraction(player, block) {
 async function interactBlock(player, block, { nativeEntryCancelled = false } = {}) {
   if (!ready || !nearBlock(player, block)) return;
   if (!handlesBlockInteraction(player, block) && !handlesUpgrade(player, block)) return;
-  if (block.typeId === DINING_BLOCK) { collectDiningPlate(player, block); return; }
+  if (isDiningPlate(block.permutation)) { collectDiningPlate(player, block); return; }
   const tick = interactionTicks.get(player.id) ?? -100;
   if (system.currentTick - tick < 3) return;
   interactionTicks.set(player.id, system.currentTick);
@@ -1310,8 +1310,7 @@ function capturePortablePlacement(event) {
 }
 
 function onPlace(block) {
-  if (block.typeId === DINING_BLOCK) return;
-  if (!ready || !block?.isValid || !block.typeId.startsWith(PREFIX)) return;
+  if (!ready || !block?.isValid || !block.typeId.startsWith(PREFIX) || isDiningPlate(block.permutation)) return;
   // The refrigerator's upper half is owned by the lower-half station.
   if (isUpperFridge(block)) return;
   const station = getStation(block);
@@ -1322,7 +1321,7 @@ function onBreak(event) {
   if (!ready) return;
   const block = event.block;
   const typeId = event.brokenBlockPermutation.type.id;
-  if (typeId === DINING_BLOCK) { dining.removeBlock(block); return; }
+  if (isDiningPlate(event.brokenBlockPermutation)) { dining.removeBlock(block); return; }
   const station = findStation(block);
   // Native loot is empty: emit one data-bearing item before record cleanup.
   if (['ordertocook:board', 'ordertocook:order_machine'].includes(typeId)) {
@@ -1672,12 +1671,12 @@ system.beforeEvents.startup.subscribe(event => {
     },
     onPlace: event => system.run(() => { try { onPlace(event.block); } catch (error) { console.warn(`[OrderToCook] Place: ${error}`); } }),
     onBreak: event => {
-      if (['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, 'ordertocook:food_plate_display', 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {
+      if (['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, LEGACY_DINING_BLOCK, 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {
         try { onBreak(event); } catch (error) { console.warn(`[OrderToCook] Device break: ${error}`); }
       }
     },
     onPlayerBreak: event => {
-      if (!['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, 'ordertocook:food_plate_display', 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {
+      if (!['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, LEGACY_DINING_BLOCK, 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {
         try { onBreak(event); } catch (error) { console.warn(`[OrderToCook] Break: ${error}`); }
       }
     }
@@ -1707,7 +1706,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event => {
   if (!ready) { if (isFridge(event.block) || isParcelDisplay(event.block) || event.block.typeId === 'ordertocook:stove') event.cancel = true; return; }
   const item = event.itemStack;
   const handled = handlesBlockInteraction(event.player, event.block);
-  const meal = dining?.atBlock(event.block);
+  const preparedPlate = event.block.typeId === DINING_BLOCK && !isDiningPlate(event.block.permutation);
+  const meal = preparedPlate ? undefined : dining.atBlock(event.block);
   if (meal && handled) {
     event.cancel = true;
     if (event.isFirstEvent) system.run(() => safely(event.player, () => collectDiningPlate(event.player, meal)));
@@ -1747,7 +1747,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event => {
 world.beforeEvents.playerBreakBlock.subscribe(event => {
   if (!ready || !event.block.typeId.startsWith(PREFIX)) return;
   const block = appliances?.normalizeBlock(event.block) || event.block;
-  const restaurant = event.block.typeId === DINING_BLOCK ? dining.atBlock(block)?.restaurant
+  const restaurant = isDiningPlate(event.block.permutation) ? dining.atBlock(block)?.restaurant
     : event.block.typeId === 'ordertocook:order_machine' ? getRestaurant(locationId(block.dimension.id, block.location)) : nearestRestaurant(block);
   const station = findStation(block);
   if ((restaurant && !canManage(event.player, restaurant)) || (!restaurant && station?.ownerId && station.ownerId !== event.player.id && !isAdmin(event.player))) {
@@ -1835,6 +1835,10 @@ world.afterEvents.weatherChange.subscribe(event => {
   if (ready) world.setDynamicProperty('ordertocook:weather', JSON.stringify([...weatherByDimension]));
 });
 
+world.afterEvents.entityLoad.subscribe(({ entity }) => {
+  if (ready && entity.typeId === DINING_ENTITY) dining.retireLoadedActor(entity);
+});
+
 world.afterEvents.worldLoad.subscribe(() => {
   try {
     initStore(stationChanged);
@@ -1891,12 +1895,15 @@ world.afterEvents.worldLoad.subscribe(() => {
     });
     appliances = createApplianceService(context);
     entities = createEntityService(context);
-    dining = createDiningService({ ...context, ItemStack, canManage, settleMealBonus,
+    dining = createDiningService({ ...context, BlockPermutation, ItemStack, canManage, settleMealBonus,
       getCustomerSeat: entity => entities.getCustomerSeat?.(entity),
       resumeCustomerMeal: (...args) => entities.resumeCustomerMeal?.(...args),
       interruptCustomerMeal: (...args) => entities.interruptCustomerMeal?.(...args)
     });
     ready = true;
+    for (const id of ['overworld', 'nether', 'the_end']) {
+      for (const actor of world.getDimension(id).getEntities({ type: DINING_ENTITY })) dining.retireLoadedActor(actor);
+    }
     for (const player of world.getAllPlayers()) orderCarriers.add(player.id);
     for (const station of stations()) {
       if (isParcelDisplay(station) && !station.nativeParcel) pendingLegacyDisplays.add(station.id);

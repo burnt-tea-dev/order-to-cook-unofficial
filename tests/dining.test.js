@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDiningService, mealStage, resolveMealAnchor, DINING_ENTITY, DINING_BLOCK, MEAL_TOKEN } from '../runtime/BP/scripts/dining.js';
-import { FakeItem, FakePlayer, makeEnvironment, place, entityServices } from './appliances.harness.js';
+import { createDiningService, mealStage, resolveMealAnchor, DINING_ENTITY, DINING_BLOCK, LEGACY_DINING_BLOCK, MEAL_TOKEN } from '../runtime/BP/scripts/dining.js';
+import { FakeItem, FakePlayer, FakePermutation, makeEnvironment, place, entityServices } from './appliances.harness.js';
 
 const NOW = 1800000000000;
 
@@ -11,6 +11,7 @@ function fixture() {
   const snapshots = new Map();
   let failSave = 0;
   env.ctx.ItemStack = FakeItem;
+  env.ctx.BlockPermutation = FakePermutation;
   env.ctx.canManage = (player, restaurant) => player.id === restaurant.ownerId;
   env.ctx.saveRestaurant = restaurant => {
     if (failSave > 0 && --failSave === 0) {
@@ -110,11 +111,11 @@ test('only completed dine-in orders can queue a recoverable dirty plate', () => 
 
 test('cosmetic meal progresses and remains dirty after the customer departure deadline', () => {
   const env = fixture(); let previous = 0; env.service.tick(NOW);
-  for (const [elapsed, stage] of [[0, 0], [750, 29], [3000, 30], [4000, 31], [5000, 32], [10000, 32]]) {
+  for (const [elapsed, stage] of [[0, 0], [500, 0], [750, 29], [3000, 30], [4000, 31], [5000, 32], [10000, 32]]) {
     advanceFood(env, (elapsed - previous) / 50); previous = elapsed;
     env.service.tick(NOW + elapsed);
     const plates = env.dimension.getEntities({ type: DINING_ENTITY });
-    assert.equal(plates.length, stage === 0 ? 1 : 0);
+    assert.equal(plates.length, elapsed < 500 ? 1 : 0);
     assert.equal(nativePlate(env).typeId, DINING_BLOCK);
     assert.equal(nativeStage(env), stage);
   }
@@ -123,21 +124,18 @@ test('cosmetic meal progresses and remains dirty after the customer departure de
   assert.equal(dirtyCount(env.player), 0);
 });
 
-test('late-loaded placement seeks the original half-second clip without restarting the meal', () => {
+test('the placement effect ends at half a second and the shared block stays visible', () => {
   const env = fixture();
   env.service.tick(NOW + 350);
-  let plate = env.dimension.getEntities({ type: DINING_ENTITY })[0];
-  assert.equal(plate.getProperty('ordertocook:stage'), 0);
-  assert.equal(plate.getProperty('ordertocook:placement_age'), 0.35);
-  plate.remove();
-  advanceFood(env, 7); env.service.tick(NOW + 700);
-  plate = env.dimension.getEntities({ type: DINING_ENTITY })[0];
-  assert.equal(plate.getProperty('ordertocook:placement_age'), 0.5);
-  assert.equal(plate.getProperty('ordertocook:stage'), 0);
-  advanceFood(env, 1); env.service.tick(NOW + 750);
-  assert.equal(plate.isValid, false);
+  const actor = env.dimension.getEntities({ type: DINING_ENTITY })[0];
+  assert.equal(actor.getProperty('ordertocook:placement_age'), 0.35);
+  assert.equal(nativePlate(env).permutation.getState('ordertocook:placement_fx'), true);
+  advanceFood(env, 3);
+  assert.equal(actor.isValid, false);
+  assert.equal(nativeStage(env), 0);
+  assert.equal(nativePlate(env).permutation.getState('ordertocook:placement_fx'), false);
+  advanceFood(env, 5);
   assert.equal(nativeStage(env), 29);
-  assert.equal(env.meal.startedAt, NOW);
   assert.equal(dirtyCount(env.player), 0);
 });
 
@@ -154,12 +152,14 @@ test('restart reconciles the persisted plate without resetting meal time or dupl
   assert.equal(restored.pendingDishes[0].startedAt, NOW);
 });
 
-test('missing loaded cosmetic entity is reconstructed from canonical state without creating an item', () => {
-  const env = fixture(); env.service.tick(NOW);
+test('a missing placement effect reveals the shared block without creating an item', () => {
+  const env = fixture();
+  env.service.tick(NOW);
   env.dimension.getEntities({ type: DINING_ENTITY })[0].remove();
-  advanceFood(env, 100); env.service.tick(NOW + 5000);
-  assert.equal(env.dimension.getEntities({ type: DINING_ENTITY }).length, 0);
+  advanceFood(env, 1);
   assert.equal(nativePlate(env).typeId, DINING_BLOCK);
+  assert.equal(nativePlate(env).permutation.getState('ordertocook:placement_fx'), false);
+  assert.equal(env.dimension.getEntities({ type: DINING_ENTITY }).length, 0);
   assert.equal(env.dimension.drops.length, 0);
 });
 
@@ -379,17 +379,6 @@ test('uncleared tabletop cannot receive overlapping meals at the same anchor', (
   assert.equal(env.service.hasVacancy(env.restaurant, env.customer), true);
 });
 
-test('orphan and duplicate cosmetic actors never carry a second recoverable plate', () => {
-  const env = fixture(); env.service.tick(NOW);
-  const duplicate = env.dimension.spawnEntity(DINING_ENTITY, env.meal.location);
-  duplicate.setDynamicProperty(MEAL_TOKEN, env.meal.token); duplicate.setDynamicProperty('ordertocook:restaurant_id', 'r');
-  env.dimension.spawnEntity(DINING_ENTITY, { x: 2, y: 2, z: 2 });
-  env.service.sweepOrphans();
-  assert.equal(env.dimension.getEntities({ type: DINING_ENTITY }).length, 1);
-  assert.equal(env.restaurant.pendingDishes.length, 1);
-  assert.equal(env.dimension.drops.length, 0);
-});
-
 test('invalid saved meal rows remain untouched instead of being silently discarded', () => {
   const env = fixture(); const bad = { id: 'bad', dimensionId: env.dimension.id, location: { x: 1, y: 1, z: 1 }, dueAt: 'broken' };
   env.restaurant.pendingDishes.push(bad); env.service.tick(NOW);
@@ -539,13 +528,24 @@ test('native stackable-item restriction cannot prevent restaurant removal from r
   assert.deepEqual(env.dimension.drops[0].stack.getDynamicPropertyIds(), []);
 });
 
-test('old helper-backed meals gain native blocks without changing identity or stored data', () => {
+test('a saved block and its old display actor migrate once without losing meal data', () => {
   const env = fixture(); env.meal.extra = { marker: 'saved value' };
+  nativePlate(env).setPermutation(FakePermutation.resolve(LEGACY_DINING_BLOCK, {
+    'ordertocook:stage': 14, 'ordertocook:stage_high': 1, 'minecraft:cardinal_direction': 'north'
+  }));
+  env.world.setDynamicProperty('ordertocook:food_tick:' + env.meal.token, 60);
   const old = env.dimension.spawnEntity(DINING_ENTITY, env.meal.location);
   old.setDynamicProperty(MEAL_TOKEN, env.meal.token); env.meal.visualEntityId = old.id;
   env.ctx.saveRestaurant(env.restaurant);
   const saved = structuredClone(env.snapshots.get('r')); env.restaurants.set('r', saved);
-  createDiningService(env.ctx).tick(NOW + 6000);
+  const restarted = createDiningService(env.ctx);
+  restarted.retireLoadedActor(old);
+  restarted.tick(NOW + 6000);
+  const migrated = nativePlate(env).permutation;
+  restarted.tick(NOW + 6100);
+  assert.equal(nativePlate(env).permutation, migrated);
+  assert.equal(nativeStage(env), 30);
+  assert.equal(saved.pendingDishes[0].visualEntityId, undefined);
   assert.equal(old.isValid, false); assert.equal(nativePlate(env).typeId, DINING_BLOCK);
   assert.equal(saved.pendingDishes[0].token, env.meal.token);
   assert.deepEqual(saved.pendingDishes[0].extra, { marker: 'saved value' });

@@ -21,7 +21,7 @@ from .entities import make_customer_animation_controller, make_customer_names, m
 from .furniture import make_blocks
 from .items import make_display_names, make_guide_icons, make_helmet_attachable, make_items
 from .languages import make_languages
-from .plate import make_dining_plate, make_food_plate_display
+from .plate import PLATE_ADAPTATION, RETIRED_PLATE_ASSETS, make_food_plate_display
 from .player_poses import (
     make_player_chair_clap_animation,
     make_player_handwashing_animation,
@@ -87,12 +87,31 @@ def main():
         return
     if args.plates_only:
         make_food_plate_display(ctx)
-        make_dining_plate(ctx)
         manifest_path = ctx.out / "asset_conversion_manifest.json"
         manifest = read_json(manifest_path)
-        outputs = {entry["output"] for entry in ctx.provenance}
-        manifest["assets"] = [entry for entry in manifest["assets"] if entry["output"] not in outputs] + ctx.provenance
+        outputs = {}
+        for entry in ctx.provenance:
+            outputs.setdefault(entry["output"], []).append(entry)
+        assets = []
+        written = set()
+        for entry in manifest["assets"]:
+            path = entry["output"]
+            if path in outputs:
+                if path not in written:
+                    assets.extend(outputs[path])
+                    written.add(path)
+            elif path not in RETIRED_PLATE_ASSETS:
+                assets.append(entry)
+        manifest["assets"] = assets + [entry for entry in ctx.provenance if entry["output"] not in written]
+        manifest["adaptations"] = [
+            PLATE_ADAPTATION if entry.startswith("Native dining plate uses ") else entry
+            for entry in manifest["adaptations"]
+        ]
         write_json(manifest_path, manifest)
+        terrain_path = ctx.rp / "textures/terrain_texture.json"
+        terrain = read_json(terrain_path)
+        if terrain["texture_data"].pop("ordertocook_dining_plate", None) is not None:
+            write_json(terrain_path, terrain)
         print('Generated placed meal assets; no pack identity or other asset families changed')
         return
     if args.player_riding_only:
@@ -135,7 +154,6 @@ def main():
     make_helmet_attachable(ctx)
     make_entities(ctx, animations)
     make_customer_skin_resources(ROOT, ctx.bp, ctx.rp)
-    make_dining_plate(ctx)
     preserve_imported_geometry(ctx)
     make_recipes(ctx)
     make_languages(ctx)
@@ -148,7 +166,7 @@ def main():
             "Original GeckoLib elastic/bounce easing and appliance squash retained in sampled static cuboids; refrigerator halves share four common-root samples with active-lower controller priority; residual descendant shear, reversal/STOP adaptation and non-atomic block writes remain documented",
             "Stove keeps six original textures and fuel phases; independent source 20-tick ignition countdown selects finite source-Geo wobble/squash poses at integer ages, published by the existing 10Hz service; neutral/item mesh unchanged; not continuous Java/client-packet or STOP-reset parity",
             "Dishwasher drawer, door, plate-count visibility and wash vibration sampled into 82 poses including look-target preview; preview geometry is shared rather than per-client",
-            "Native dining plate uses the original two-part collision and forty block stages; the existing actor handles only stage-zero placement animation; canonical meal records own drops",
+            PLATE_ADAPTATION,
             "Seven original customer actions seek from canonical elapsed time; weighted idle variation changes only between completed clips",
             "Ordinary skins plus seven dated Mojang profile snapshots; optional registered custom lists; separate external-skin provenance, no runtime web skin lookup", "Source-model inventory thumbnails", "Early-game furniture recipes added for survival access"]})
     print(f"Converted {len(ctx.provenance)} source resource references; {len(list(ctx.bp.rglob('*.json')))} BP JSON, {len(list(ctx.rp.rglob('*.json')))} RP JSON")
