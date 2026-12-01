@@ -2,27 +2,23 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the actual offline converter against its pinned source and outputs."""
 import copy
-import contextlib
 import importlib.util
-import io
 import hashlib
 import json
 import math
 import itertools
 import re
-import runpy
 import sys
 from pathlib import Path
 import unittest
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tools.otc_assets import (
-    animations, blocks, creative, fridge, furniture, models, plate, player_poses, takeout, textures,
+    animations, blocks, creative, fridge, furniture, models, player_poses, takeout, textures,
 )
 from tools.otc_assets.common import ASSET_REL, ConversionContext, read_json, write_json
 
@@ -99,60 +95,6 @@ class ApplianceGeometryTests(unittest.TestCase):
                     self.assertEqual(components['minecraft:emitter_initialization']['creation_expression'], defaults)
                     for axis, expression in zip('xyz', components['minecraft:emitter_shape_point']['offset']):
                         self.assertTrue(expression.startswith(f'variable.spread_{axis} * '), expression)
-
-    def test_resource_checker_rejects_the_observed_zero_size_block_cube(self):
-        target = ROOT / 'runtime/RP/models/blocks/dining_plate_empty.geo.json'
-        broken = read_json(target)
-        cube = broken['minecraft:geometry'][0]['bones'][0]['cubes'][0]
-        cube['origin'] = [0, 0, 0]
-        cube['size'] = [0, 0, 0]  # Actual 20:48 overlay input still rejected by the client.
-        original_read = Path.read_text
-        def read(path, *args, **kwargs):
-            return json.dumps(broken) if path == target else original_read(path, *args, **kwargs)
-        output = io.StringIO()
-        # Inject only this real input file. The actual checker reads the rest
-        # of the real pack; no generated files or LIVE data are written.
-        with patch.object(Path, 'read_text', read), contextlib.redirect_stdout(output):
-            with self.assertRaises(SystemExit) as stopped:
-                runpy.run_path(str(ROOT / 'tools/validate_pack.py'), run_name='__main__')
-        self.assertEqual(stopped.exception.code, 1)
-        errors = json.loads(output.getvalue())['errors']
-        self.assertTrue(any('dining_plate_empty' in error and 'non-zero-area' in error for error in errors), errors)
-
-    def test_dining_plate_all_encoded_states_have_bounded_meshes_and_only_visible_food_stages(self):
-        with TemporaryDirectory() as temp:
-            output = Path(temp)
-            plate.make_dining_plate(ConversionContext(SOURCE, output))
-            block = read_json(output/'BP/blocks/dining_plate_block.json')['minecraft:block']
-            geometries = {entry['description']['identifier']: entry
-                          for name in ('blocks/dining_plate_empty', 'entity/dining_plate')
-                          for entry in read_json(output/f'RP/models/{name}.geo.json')['minecraft:geometry']}
-        # Bedrock compiles all 16x3 encoded values, including 41..47. Execute
-        # the emitted constant-state predicate subset, not a second stage map.
-        states = block['description']['states']
-        for low, high, direction in itertools.product(states['ordertocook:stage'], states['ordertocook:stage_high'],
-                                                     ('north','south','east','west')):
-            values={'ordertocook:stage':low,'ordertocook:stage_high':high,'minecraft:cardinal_direction':direction}
-            query=SimpleNamespace(block_state=values.__getitem__)
-            components=copy.deepcopy(block['components'])
-            for row in block['permutations']:
-                if eval(row['condition'], {'__builtins__': {}}, {'q': query}):
-                    components.update(row['components'])
-            reference=components['minecraft:geometry']
-            identifier=reference if isinstance(reference,str) else reference['identifier']
-            geometry=geometries[identifier]
-            self.assertTrue(any(b.get('cubes') for b in geometry['bones']), 'empty block geometry has no finite mesh bounds')
-            stage=low+16*high
-            if stage == 0 or stage > 40:
-                self.assertEqual(reference['bone_visibility'], {'root': False})
-            else:
-                self.assertEqual(identifier, f'geometry.ordertocook.dining_plate_{stage}')
-            rotation=components['minecraft:transformation']['rotation']
-            bounds=models.geometry_bounds({'minecraft:geometry':[geometry]})
-            for point in itertools.product(*zip(*bounds)):
-                x,y,z=models.geometry_transform3(point,rotation)
-                self.assertTrue(-8-1e-6<=x<=8+1e-6 and -8-1e-6<=z<=8+1e-6 and 0<=y<=16,
-                                (stage,direction,identifier,(x,y,z)))
 
     def test_native_block_factory_converts_legacy_material_occlusion_in_base_and_permutations(self):
         materials = {"*": {"texture": "test", "render_method": "alpha_test", "ambient_occlusion": False}}

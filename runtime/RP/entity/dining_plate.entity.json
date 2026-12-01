@@ -7,25 +7,21 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/ordertocook/entity/dining_plate_atlas"
+        "default": "textures/ordertocook/block/food_plate_placed"
       },
       "geometry": {
-        "stage0": "geometry.ordertocook.dining_plate_0"
+        "default": "geometry.ordertocook.food_plate_display_0"
       },
       "animations": {
         "placed": "animation.ordertocook.food_plate_placed.maked"
       },
       "scripts": {
         "animate": [
-          {
-            "placed": "q.property('ordertocook:stage') == 0"
-          }
+          "placed"
         ]
       },
       "render_controllers": [
-        {
-          "controller.render.ordertocook.dining_plate": "q.property('ordertocook:stage') == 0"
-        }
+        "controller.render.default"
       ]
     }
   }

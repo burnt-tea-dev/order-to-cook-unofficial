@@ -83,7 +83,6 @@ def make_textures_and_sounds(ctx):
     # copied above and selected by each stove's explicit fire_frame block state.
     (ctx.rp / "textures" / NS / "block/stove_fire_flipbook.png").unlink(missing_ok=True)
     terrain[STOVE_PROGRESS_TILE] = {"textures": STOVE_PROGRESS_TEXTURE}
-    terrain[f"{NS}_dining_plate"] = {"textures": f"textures/{NS}/entity/dining_plate_atlas"}
     write_json(ctx.rp / "textures/terrain_texture.json", {"resource_pack_name":"Order To Cook Unofficial","texture_name":"atlas.terrain","padding":8,"num_mip_levels":4,"texture_data":terrain})
     write_json(ctx.rp / "textures/flipbook_textures.json", [])
     for source in sorted((ctx.assets / "sounds").rglob("*.ogg")):

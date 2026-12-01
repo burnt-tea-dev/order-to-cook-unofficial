@@ -51,28 +51,6 @@ test('dishwasher terminal poses keep the original drawer translation and only th
   assert.equal(bone(closed, 'drity_dish').cubes.length, 0); assert.equal(bone(closed, 'clear_dish').cubes.length, 0);
 });
 
-test('all dining stages use one valid entity atlas instead of block material names', () => {
-  const plate = json('runtime/RP/models/entity/dining_plate.geo.json')['minecraft:geometry'];
-  const atlas = readFileSync(new URL('runtime/RP/textures/ordertocook/entity/dining_plate_atlas.png', root));
-  const width = atlas.readUInt32BE(16), height = atlas.readUInt32BE(20);
-  assert.equal(plate.length, 41); assert.equal(width, 256); assert.equal(height, 256);
-  for (const geometry of plate) {
-    assert.equal(geometry.description.texture_width, width); assert.equal(geometry.description.texture_height, height);
-    for (const entry of geometry.bones) for (const cube of entry.cubes) for (const face of Object.values(cube.uv)) {
-      assert.equal(face.material_instance, undefined);
-      for (let axis = 0; axis < 2; axis++) {
-        const a = face.uv[axis], b = a + face.uv_size[axis];
-        assert.ok(Math.min(a, b) >= 0 && Math.max(a, b) <= (axis ? height : width));
-      }
-    }
-  }
-  const entity = json('runtime/BP/entities/dining_plate.json')['minecraft:entity'];
-  assert.equal(entity.components['minecraft:inventory'], undefined);
-  assert.deepEqual(entity.components['minecraft:physics'], { has_gravity: false, has_collision: false });
-  assert.deepEqual(entity.description.properties['ordertocook:stage'].range, [0, 40]);
-  assert.deepEqual(json('runtime/BP/loot_tables/empty.json').pools, []);
-});
-
 test('customer actions have seven distinct original clips and no automatic completed-action replay', () => {
   const description = json('runtime/RP/entity/customer.entity.json')['minecraft:client_entity'].description;
   const states = json('runtime/RP/animation_controllers/customer.animation_controllers.json').animation_controllers['controller.animation.ordertocook.customer'].states;
@@ -92,13 +70,13 @@ test('customer actions have seven distinct original clips and no automatic compl
 });
 
 test('stage zero uses original placed food and its maked clip rather than a plain clean plate', () => {
-  const stage = json('runtime/RP/models/entity/dining_plate.geo.json')['minecraft:geometry'][0];
+  const stage = json('runtime/RP/models/blocks/food_plate_display_0.geo.json')['minecraft:geometry'][0];
   const source = json('upstream/reference/common/src/main/resources/assets/ordertocook/geo/block/food_plate_placed.geo.json')['minecraft:geometry'][0];
-  assert.deepEqual(stage.bones.map(bone => [bone.name, bone.parent, bone.pivot, bone.cubes.map(cube => [cube.origin, cube.size])]),
+  assert.deepEqual(stage.bones.map(bone => [bone.name, bone.parent, bone.pivot, (bone.cubes ?? []).map(cube => [cube.origin, cube.size])]),
     source.bones.map(bone => [bone.name, bone.parent, bone.pivot, (bone.cubes ?? []).map(cube => [cube.origin, cube.size])]));
   const description = json('runtime/RP/entity/dining_plate.entity.json')['minecraft:client_entity'].description;
   assert.equal(description.animations.placed, 'animation.ordertocook.food_plate_placed.maked');
-  assert.equal(description.scripts.animate[0].placed, "q.property('ordertocook:stage') == 0");
+  assert.deepEqual(description.scripts.animate, ['placed']);
   const placed = json('runtime/RP/animations/food_plate_placed.animation.json').animations[description.animations.placed];
   assert.equal(placed.animation_length, 0.5);
   assert.ok(placed.anim_time_update.includes('placement_age'));

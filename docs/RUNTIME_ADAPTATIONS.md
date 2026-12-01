@@ -169,19 +169,19 @@ Java 這兩種方塊的 blockstate 是空模型，由完整 Geo renderer 顯示�
 
 ## 餐盤進食、收盤與付款
 
-`dining.js` 的用餐餐盤是 `ordertocook:dining_plate_block` 原生方塊，依原 [FoodPlateBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 的 15／60／80／100 tick 門檻切換外形。型號 `v` 為 0–9，階段範圍為 0–40；方塊使用 `stage + 16 * stage_high`，避免單一方塊狀態超過16值：
+備餐成品和用餐餐盤共用 `ordertocook:food_plate_display`。備餐時原生儲存格保有完整的成品。用餐時由 `dining.js` 依原 [FoodPlateBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 的 15／60／80／100 tick 門檻切換外形。型號 `v` 為 0–9，階段範圍為 0–40；方塊使用 `stage + 16 * stage_high`，避免單一方塊狀態超過16值：
 
 | 交餐後經過時間 | 本型進食階段 | 合成 stage |
 | --- | --- | --- |
-| 0 至不足 0.75 秒 | 原放置食物模型及短動畫 | 0 |
+| 0 至不足 0.75 秒 | 原放置食物模型，前 0.5 秒播放短動畫 | 0 |
 | 0.75 至不足 3 秒 | 第 1 階段 | 4 × v + 1 |
 | 3 至不足 4 秒 | 第 2 階段 | 4 × v + 2 |
 | 4 至不足 5 秒 | 第 3 階段 | 4 × v + 3 |
 | 5 秒起，直到收盤 | 第 4 階段，髒盤 | 4 × v + 4 |
 
-Java stage 0 的 blockstate 為空，實際由 `FoodPlatePlacedRenderer` 顯示食物。本版stage 0沿用原 `ordertocook:dining_plate` helper、32×32材質與0.5秒 `maked`，按 `placement_age` 恢復；stage 1–40由方塊直接顯示原模型及256×256原像素atlas，移除舊helper。027把零cube的方塊空模型改成unit內有合法邊界的mesh，透過原生geometry bone_visibility隱藏，仍只讓helper顯示stage 0；可見階段與未用編碼值的範圍、客戶端限制見 [027來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.27-alpha.1/CLIENT_ASSETS.md)。原實體ID與屬性保留以讀取舊世界，已不用實體命中／互動元件收盤。
+Java 的 `FoodPlatePlacedRenderer` 會在第 0 階段畫出食物。本版方塊和 `ordertocook:dining_plate` 共用這份原作模型和貼圖。實體只在上桌時播放 0.5 秒 `maked`，接著由方塊顯示固定姿勢和第 1–40 階段。收盤和破壞都由方塊處理。舊存檔的用餐方塊在區塊載入後按原有的餐廳記錄轉成同位置的新方塊，舊顯示實體載入時會退場。餐點計時鍵和餐盤識別值繼續沿用。
 
-碰撞保留 `FoodPlateBlock.SHAPE` 的兩部分：底盤14×2×14像素、中央10×3×10像素（中央頂部高5像素）。26.60原生collision array承載兩層；選取框元件只用一個外接長方體14×5×14，因此角落的游標框不是Java的聯集形狀。原作沒有重力，本版亦不因下方桌面拆掉而下墜。用餐餐盤仍由餐廳記錄核准一次新髒盤，沒有新增可領取的helper庫存；未交付展示成品的完整ItemStack已由025原生庫存保存，分界見 [PARITY](PARITY.md#未交付的展示餐點)。客戶端畫面、UV朝向及硬體輸入仍不由服務端探針推定。
+碰撞保留 `FoodPlateBlock.SHAPE` 的兩部分：底盤14×2×14像素、中央10×3×10像素（中央頂部高5像素）。26.60原生collision array承載兩層；選取框元件只用一個外接長方體14×5×14，因此角落的游標框不是Java的聯集形狀。原作沒有重力，本版亦不因下方桌面拆掉而下墜。用餐餐盤由餐廳記錄核准一次髒盤。原生儲存格在用餐時是空的，備餐成品放入儲存格後會原樣取出。詳見 [PARITY](PARITY.md#未交付的展示餐點)。客戶端畫面、UV朝向及硬體輸入仍不由服務端探針推定。
 
 用餐位置優先選椅前方，受阻時嘗試相鄰可用桌面／空位，最後保留椅前的整格錨點；若仍被佔用便拒絕新交餐；不沿用 Java 為放盤直接破壞佔位方塊的行為。餐盤保存維度、位置、方向、型號、開始時間及唯一 token。區塊未載入時等待，重新載入後從記錄恢復方塊；遇到玩家其他方塊會等待，不覆蓋；重複或失去對應記錄的顯示實體會清理。所有餐廳共用位置佔用判斷，避免互相蓋盤。**同一位置尚有未收餐盤時，下一餐在扣除承載物、改訂單及付款之前便拒絕交付。**
 

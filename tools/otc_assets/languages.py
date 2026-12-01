@@ -37,6 +37,11 @@ def make_languages(ctx):
         "zh_CN": ("顾客", "小电驴", "用餐餐盘", "查看餐盘"),
         "zh_TW": ("顧客", "外賣電單車", "用餐餐盤", "查看餐盤"),
     }
+    blocks = {}
+    for path in (ctx.bp / "blocks").glob("*.json"):
+        description = read_json(path)["minecraft:block"]["description"]
+        name = description["identifier"].split(":", 1)[1]
+        blocks[name] = description
     for src_name, out_name in (("en_us","en_US"),("zh_cn","zh_CN"),("zh_cn","zh_TW")):
         lang = read_json(ctx.assets / "lang" / (src_name + ".json"))
         source_name = "下單了" if out_name == "zh_TW" else lang["modmenu.nameTranslation.ordertocook"]
@@ -44,16 +49,14 @@ def make_languages(ctx):
         for tab in CREATIVE_PLAN["tabs"]:
             lines.append(tab["group"] + "=" + tab["labels"][out_name])
         lines.append(f"container.{NS}.stove=" + {"en_US": "Stove", "zh_CN": "炉灶", "zh_TW": "爐灶"}[out_name])
-        for path in sorted((ctx.bp / "blocks").glob("*.json")):
-            name=path.stem
+        for name, description in sorted(blocks.items()):
             value=traditional[name] if out_name == "zh_TW" else lang.get(f"block.{NS}.{name}", name.replace("_"," ").title())
             if name == "dining_plate_block":
                 value = "Dining Plate" if out_name == "en_US" else "用餐餐盤" if out_name == "zh_TW" else "用餐餐盘"
             if name == "refrigerator_upper":
                 value = fridge_labels[out_name]["block"]
             lines.append(f"tile.{NS}:{name}.name={value}")
-            block = read_json(path)["minecraft:block"]
-            if block["description"].get("menu_category", {}).get("category", "none") != "none":
+            if description.get("menu_category", {}).get("category", "none") != "none":
                 lines.append(f"{block_display_key(name)}={value}\\n§9§o{source_name}§r")
         for half in ("upper", "lower"):
             lines.append(f"container.{NS}.refrigerator.{half}={fridge_labels[out_name][half]}")

@@ -5,7 +5,7 @@ import {world,system,GameMode} from '@minecraft/server';
 import * as gameTest from '@minecraft/server-gametest';
 import {getQaHooks} from './main.js';
 import {getRestaurant,saveRestaurant} from './store.js';
-const KEY='ordertocook:qa_native_plate',BLOCK='ordertocook:dining_plate_block',ACTOR='ordertocook:dining_plate';
+const KEY='ordertocook:qa_native_plate',BLOCK='ordertocook:food_plate_display',ACTOR='ordertocook:dining_plate';
 const wait=ticks=>new Promise(resolve=>system.runTimeout(resolve,ticks));
 let running=false;
 system.afterEvents.scriptEventReceive.subscribe(event=>{

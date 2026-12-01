@@ -90,26 +90,15 @@ geometry 統一使用 `1.21.0` 格式，以支援原作已使用的逐面 `uv_ro
 
 ### 餐盤、架子和打單機
 
-餐盤架保留 0–18 盤、包裝架保留 0–10 份包材、洗碗檯保留 0–10 盤的原 multipart 外形。`food_plate_display` 方塊與用餐 helper 均保留原 40 個食物／進食階段。Java stage 0 的空 blockstate 另由 `FoodPlatePlacedRenderer` 顯示食物；候選使用該原 Geo 與專用材質，靜態方塊保留完成姿態，用餐 helper 播放原 0.5 秒 `maked` 並按已過時間定位。
+餐盤架保留 0–18 盤、包裝架保留 0–10 份包材、洗碗檯保留 0–10 盤的原 multipart 外形。`food_plate_display` 共用原作的 40 個食物／進食模型。Java 的 `FoodPlatePlacedRenderer` 顯示第 0 階段；方塊和 0.5 秒 `maked` 效果直接共用其模型和原始 32×32 貼圖。
 
-2026-11-10 未發布來源針對餐盤面層閃爍，將階段模型的盤底頂面按原污漬貼圖的二值 alpha 切開：只省略被不透明污漬遮住的部分，透明處仍保留盤底。污漬面本身、食物、盤緣、原有高度差與來源 UV 不變，不增加深度偏移或另造貼圖；方塊模型及餐盤 atlas 模型使用同一生成邏輯。`tools/convert_assets.py --plates-only` 只重產相關餐盤資產及原有來源記錄，不經測試或發行流程。這消除了上述兩層在不透明污漬範圍的重複覆蓋；未部署，也未觀察修後客戶端閃爍、斜角或遠景。
+2026-11-10 未發布來源針對餐盤面層閃爍，將階段模型的盤底頂面按原污漬貼圖的二值 alpha 切開：只省略被不透明污漬遮住的部分，透明處仍保留盤底。污漬面本身、食物、盤緣、原有高度差與來源 UV 不變，不增加深度偏移或另造貼圖；這套生成邏輯用於共用餐盤方塊。`tools/convert_assets.py --plates-only` 只重產相關餐盤資產及原有來源記錄，不經測試或發行流程。這消除了上述兩層在不透明污漬範圍的重複覆蓋；未部署，也未觀察修後客戶端閃爍、斜角或遠景。
 
 洗碗檯的 Java 模型只宣告 water 紋理，沒有水面；水面由固定 Forge `WashingTableWaterRenderer.java` 另畫。本轉換器讀取其 X=3–13、Z=3–12、Y=15.08 像素及完整 0–1 UV，為全部 11 個世界盤數狀態加入同一零厚度薄片。頂／底面使用相反繞序與相同物理 UV 角點，以表達原 renderer 的 no-cull 平面；沒有新增貼圖、體積或水面動畫。來源 Git blob 為 `a47acf4717344c0196066cccbf199c8c21347585`，SHA-256 為 `f6f7b7b7781e30acded9d3e2cf17ad6d8ab01d234dd1e2b2d517fd4ea9130d1d`；每個輸出均有來源清單條目。
 
 原 water.png 的 alpha 固定為 133，不能用只容許全透明／不透明的 `alpha_test`。依官方同方塊所有材質共用 render_method 的限制，世界本體與水面全部使用 `blend`。Java 物品只繼承乾的 idle 模型，故另外生成 `washingtable_item`，由 `minecraft:item_visual` 使用原 `alpha_test` 材質，沒有讓水面溢入物品。全方塊透明排序、背面、盤子與池壁遮擋，以及原生持物／物品欄仍需 Bedrock 客戶端驗證；來源角點測試不是這些驗收的替代。詳見[水面修正契約](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md)。
 
-用餐時的 `ordertocook:dining_plate` 是獨立的外觀實體，41 個 geometry 由同一個 client render controller 選取。它使用單張 `dining_plate_atlas.png`，避免把方塊的 per-face material instance 誤當成 entity 可用的多紋理綁定：
-
-| 原紋理 | 原尺寸 | 256×256 atlas 內左上角 | UV 處理 |
-| --- | --- | --- | --- |
-| `block/food_plate_placed.png` | 32×32 | (2, 2) | 原 Geo 像素 UV 加 atlas 偏移，保留初始食物位置及骨架 |
-| `block/food_plate_variants.png` | 160×160 | (38, 2) | Java 16 單位 UV 按原實際尺寸縮放，保留旋轉與負向 UV 尺寸 |
-
-來源像素逐一複製，各邊額外延伸 2 像素降低相鄰取樣串色；沒有重繪、重新著色或把多張圖直接當成 entity 材質別名。餐盤以底部 Y=0、XZ 中心為原點，方向由腳本旋轉，放置高度另留少量偏移以降低桌面 z-fighting。幾何和 atlas 離線比對可以核對座標與像素，**不能證明客戶端渲染、透明排序及遠距取樣已正確**。
-
-helper 無庫存、重力、物理碰撞或自動掉落。`minecraft:custom_hit_test` 設定寬 0.8、高 0.2、中心 `[0, 0.1, 0]`；[官方元件說明](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_custom_hit_test?view=minecraft-bedrock-stable)描述近戰／遠程命中，不能據此推定所有右鍵與觸控互動。腳本也支援點支撐桌面收盤，兩種入口均需實機驗收。
-
-進食約 5 秒後，第四階段髒盤留在原位直到店主／員工領取；沒有顯示實體自動掉一個髒盤的規則。權威記錄在 `restaurant.pendingDishes`，領取先保存 claim，再由腳本給一個 `dirty_plate`，因此重建 helper 或重複 visual ID 不應再次發盤。提前收盤、同一位置舊盤阻擋新餐及重啟邊界見 [RUNTIME_ADAPTATIONS.md](RUNTIME_ADAPTATIONS.md#餐盤進食收盤與付款)。
+餐盤階段、收盤和舊存檔恢復的行為見 [RUNTIME_ADAPTATIONS.md](RUNTIME_ADAPTATIONS.md#餐盤進食收盤與付款)。
 
 打單機的原 blockstate 為空，候選直接使用完整 `order_machine.geo.json` 與 `order_machine_geo.png`。`neworder` 的 1 秒升紙、機身縮放及晃動取樣成 16 個 printing 姿態，加 idle／waiting 共 18 個；idle 隱藏紙，waiting 保留原紙張升到 Y=15 的終點。程式遵循 20 tick 內升紙、PRINTING 共 45 tick 及普通候選單未領完時持續留紙。外賣袋同樣改用原 `takeout_bag_placed.geo.json`、專用 32×32 PNG 與 0.5 秒 `maked`：完成姿態為 frame 0，frame 1–10 每 tick 推進；區塊卸載期間暫停。爐火使用原六張 PNG，由各爐自己的 `fire_frame` 選擇熄火、爆火與四張循環畫格：15 tick 等待、5 tick 爆火、每 8 tick 循環；不再共用全域 flipbook。點火骨骼改以註冊的 `stove.geo.json` 與 `fire` 片段生成 age 1–19 的原UV姿態；中立／物品仍保留既有模型。來源獨立20 tick倒數決定姿態，服務每2 tick發布；連續曲線、Java封包起點及STOP後5 tick復位並非等價，詳見[點火來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/stove-ignition/README.md)。
 
@@ -144,7 +133,7 @@ helper 無庫存、重力、物理碰撞或自動掉落。`minecraft:custom_hit_
 
 超過 16 個值的整數狀態拆成低位與高位，以免單一 block state 超出允許值數。`plates_high` 是布林值，`stage_high` 是 0–2；真實數量仍由 script 保存。盤數 16 必須寫低位 0、高位 true，不能寫低位 15、高位 true。未使用的高低位組合不由 script 產生。
 
-顧客的 stage、皮膚 variant、animation_variant 1–4、action 0–7、action_elapsed，以及電單車的 color／light 均同步到客戶端。用餐餐盤的 `ordertocook:stage` 是 **entity int property 0–40**，不需要拆高低位；`placement_age` 同步放置動畫時間。它們與 `food_plate_display` 方塊的 state 編碼不可混用。storage／seat 是無重力、無碰撞、不可受傷的隱形持久實體；storage 具 81 格真正 inventory，motorcycle 具 54 格真正 inventory。五種實體均提供 `ordertocook:despawn` 事件供 script 清理。
+顧客的 stage、皮膚 variant、animation_variant 1–4、action 0–7、action_elapsed，以及電單車的 color／light 均同步到客戶端。餐盤的階段由 `food_plate_display` 方塊狀態選取，放盤實體的 `placement_age` 用來同步短動畫。storage／seat 是無重力、無碰撞、不可受傷的隱形持久實體；storage 具 81 格真正 inventory，motorcycle 具 54 格真正 inventory。五種實體均提供 `ordertocook:despawn` 事件供 script 清理。
 
 所有功能方塊註冊 `ordertocook:interact` v2 元件。可使用的訂單、指南、控制器、料理、袋、機車、工具箱物品使用 `ordertocook:use` v2 元件，統一由 script 的 custom onUse 處理；不能只依賴 `use_modifiers` 自動形成可用動作。帶訂單身份的物品最大堆疊為 1。外賣袋及餐盤展示方塊的原生掉落表為空，由 script 返還含身份的實際物品，避免生成額外的無身份成品。
 

@@ -299,6 +299,60 @@ test('the explicit plate choice preserves seated dining, dirty-plate ownership a
 });
 
 
+test('one clean plate becomes exactly one dirty plate through pickup or break', async () => {
+  const displayType = 'ordertocook:food_plate_display';
+  const dirtyType = 'ordertocook:dirty_plate';
+  for (const ending of ['pickup', 'break']) {
+    const env = await setup();
+    const shelf = place(env, 'ordertocook:plate_shelf', { x: 1, y: 0, z: -1 });
+    env.player.container.setItem(0, new FakeItem('ordertocook:clean_plate'));
+    env.hooks.shelfInteract(env.player, shelf);
+    env.player.container.setItem(0, env.ticket);
+    await env.hooks.countertopForm(env.player, env.counter);
+    const prepared = env.counter.above();
+    assert.equal(prepared.typeId, displayType);
+    assert.notEqual(prepared.permutation.getState('ordertocook:dining'), true);
+    assert.equal(env.store.findStation(shelf).supplies, 0);
+    assert.equal(prepared.getComponent('minecraft:inventory').container.getItem(0).typeId, 'ordertocook:food_plate');
+    env.hooks.pickupDisplay(env.player, prepared);
+    assert.equal(prepared.isAir, true);
+
+    env.hooks.customerInteract(env.player, env.customer, env.linkage, { rng: () => 0.99 });
+    const meal = env.restaurant.pendingDishes[0];
+    const block = env.dimension.getBlock(meal.location);
+    assert.equal(itemCount(env.player, 'ordertocook:food_plate'), 0);
+    assert.equal(block.typeId, displayType);
+    assert.equal(block.permutation.getState('ordertocook:dining'), true);
+    assert.equal(block.getComponent('minecraft:inventory').container.getItem(0), undefined);
+    const dirtyDrops = () => env.dimension.drops.reduce((sum, { stack }) =>
+      sum + (stack.typeId === dirtyType ? stack.amount : 0), 0);
+    for (let tick = 0; tick < 100; tick++) env.blockComponents.get('ordertocook:meal_tick').onTick({ block });
+    assert.equal(meal.status, 'dirty');
+    assert.equal(itemCount(env.player, dirtyType) + dirtyDrops(), 0);
+    env.finishNativeReaction(env.restaurant.id, meal.id);
+    env.player.location = { ...meal.location, y: meal.location.y - 1 };
+    if (ending === 'pickup') {
+      const click = { player: env.player, block, cancel: false, isFirstEvent: true };
+      for (const callback of env.world.beforeEvents.playerInteractWithBlock.subscriptions) callback(click);
+      assert.equal(click.cancel, true);
+      for (const callback of env.system.callbacks.splice(0)) await callback();
+      assert.equal(itemCount(env.player, dirtyType), 1);
+    } else {
+      const brokenBlockPermutation = block.permutation;
+      block.setType('minecraft:air');
+      const { onBreak } = env.blockComponents.get('ordertocook:interact');
+      onBreak({ block, brokenBlockPermutation });
+      onBreak({ block, brokenBlockPermutation });
+      assert.equal(dirtyDrops(), 1);
+    }
+    env.hooks.dining.tick();
+    assert.equal(block.isAir, true);
+    assert.equal(env.restaurant.pendingDishes.length, 0);
+    assert.equal(itemCount(env.player, dirtyType) + dirtyDrops(), 1);
+  }
+});
+
+
 async function packingOutputFixture(type = 'delivery') {
   const env = await mainFixture(); env.restaurant.orders = [];
   const order = env.core.generateOrder(env.restaurant, Date.now(), () => 0.9999);

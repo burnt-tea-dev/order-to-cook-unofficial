@@ -59,7 +59,7 @@
 
 椅上喝彩已接入原生攻擊／挖掘動作：三秒雙臂片段、三次聲音，離座即停止。來源測試與原生模擬玩家場景通過；完整前臂、第一人稱及實際畫面仍未確認。見[實作與原生範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.13-alpha.1/CHAIR_CLAP.md)。
 
-用餐餐盤改為原生方塊，保留原作兩層碰撞、40個進食階段與放盤短動畫；舊餐盤記錄自動恢復，不覆蓋玩家佔位方塊。點擊提前收盤才中斷顧客，打破只落地一盤。原作本來沒有餐盤重力；選取框仍採外接長方體。見[實作與驗證範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.15-alpha.1/NATIVE_PLATE.md)。
+備餐成品和用餐餐盤共用 `food_plate_display` 方塊。用餐保留原作的兩層碰撞、40 個進食模型和半秒上菜動畫。舊餐盤在區塊載入後轉換。提前收盤會中斷用餐，打破則掉出一個髒盤，顧客繼續原本的動作。來源改動仍待遊戲畫面和舊世界實測。 [餐盤行為](docs/RUNTIME_ADAPTATIONS.md#餐盤進食收盤與付款)
 
 ## 下載與安裝
 
