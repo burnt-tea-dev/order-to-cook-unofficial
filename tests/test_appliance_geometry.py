@@ -772,7 +772,8 @@ class WashingTableWaterTests(unittest.TestCase):
                          'a47acf4717344c0196066cccbf199c8c21347585')
         self.assertEqual(hashlib.sha256(data).hexdigest(),
                          'f6f7b7b7781e30acded9d3e2cf17ad6d8ab01d234dd1e2b2d517fd4ea9130d1d')
-        self.assertIn(str(furniture.WASHING_WATER_RENDERER), read_json(self.source/'UPSTREAM.json')['subset'])
+        subset = read_json(self.source / 'UPSTREAM.json')['subset']
+        self.assertTrue(any(Path(entry) in furniture.WASHING_WATER_RENDERER.parents for entry in subset))
         rows = [row for row in self.provenance if row['source'] == str(furniture.WASHING_WATER_RENDERER)]
         self.assertEqual({row['output'] for row in rows}, {'BP/blocks/washingtable.json'} |
                          {f'RP/models/blocks/washingtable_{count}.geo.json' for count in range(11)})
