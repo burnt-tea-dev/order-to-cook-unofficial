@@ -188,6 +188,20 @@
 
 `kit` 是測試套組，`refresh` 是 24 格內打單機的測試刷新；**正常生存開店不需要它們**。
 
+### 原生管理指令
+
+先由伺服器端執行 `/scriptevent ordertocook:config {"devMode":true}` 開啟開發模式。測試完可將 `true` 改成 `false` 關閉。使用主機玩家執行這項設定時，也要符合上方原有的設定權限。
+
+| 指令 | 用途 | 權限 |
+| --- | --- | --- |
+| `/ordertocook:rank` | 以文字顯示目前維度的餐廳統計，最多 30 間。 | `Host`，須開啟開發模式。 |
+| `/ordertocook:neworder` | 刷新最近打單機的候選訂單。 | 具 `Host` 權限的玩家，須開啟開發模式。 |
+| `/ordertocook:newnpc [caidan]` | 在最近打單機的空椅召喚到店顧客。填 `caidan` 可指定彩蛋顧客。 | 具 `Host` 權限的玩家，須開啟開發模式。 |
+| `/ordertocook:removenpc` | 移除附近 12 格內的顧客及座位，保留訂單。 | 具 `Host` 權限的玩家，須開啟開發模式。 |
+| `/ordertocook:custommenu <hand\|inventory> <營養值>` | 設定主手或整個物品欄的菜單營養值。物品留在原處。 | 具 `Admin` 權限的玩家。 |
+
+`custommenu` 沿用 1 到 10000 的整數範圍和 150 種食品設定的上限。指令允許的玩家與 Java 的差異，以及排行的資料限制，見 [Java 同等性紀錄](docs/PARITY.md#原生管理指令)。
+
 已接入目錄或供應介面的食品會自動識別。管理員若要覆寫其他已安裝食品的明確營養值，仍可使用原指令：
 
 ```mcfunction

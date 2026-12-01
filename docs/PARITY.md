@@ -116,6 +116,16 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 | 特殊彩蛋人物 | 已實作並適配 | 原七人姓名／帳號／UUID、預設10%抽選、紅色姓名、特殊小費與60%驚喜動作已接入普通和到店訂單，選定後隨訂單保存，不在重生時重抽。後續未版本化來源以七個官方 UUID 的原 PNG 快照選擇正確模型，Assumine 舊式64×32另有鏡像UV骨架；自訂皮膚預設關閉、經生成器註冊後可切換，特殊人物優先。[實作與限制](CUSTOMER_SKINS.md)。非即時下載，尚未部署／觀察。普通顧客用原姓名名單、預設50%窄版比例。 |
 | 原作進度 | 已實作 11／11 並適配 | 包內個人清單／通知，不是 Xbox 平台成就、不加獎勵。依實際交餐玩家累積結算；首單／加急／遠距、三個收益門檻、放置機器／洗碗機升級／八星／金牌均已接線。逾時包裹由原生食用完成事件解鎖，零營養／零飽和；新包裹自帶到期時間，訂單歷史裁剪後仍可食用。詳見 [PROGRESSION.md](PROGRESSION.md)。 |
 
+## 原生管理指令
+
+以釘選的 Forge 1.20.1 [ModCommands.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/command/ModCommands.java#L29-L77) 為準。Java 的開發指令要求權限 4，Bedrock 使用可由主機玩家執行的 `Host`，並沿用預設關閉的開發模式。`custommenu` 使用 Bedrock 的 `Admin` 對應 Java 權限 2，並沿用 [食品覆寫的範圍與上限](../README.md#原生管理指令)。基岩專用伺服器的實際權限與指令回饋仍待確認。
+
+`rank` 依 Java 實際比較器由低至高排列收益，上限 30。Bedrock 顯示現有的餐廳座標識別與結算統計。Java 的數字機器 ID、累計接單數、接單數同分排序和拆除後排行紀錄仍有差距。主控台來源沒有維度時顯示主世界。
+
+`neworder` 和 `newnpc` 在已登記且載入的打單機中搜尋，水平兩軸各 64 格，高度差最多 8 格。`removenpc` 沿用座位清理，並記下已手動移除的訂單顧客，防止 Bedrock 的背景補生立刻把顧客補回。`custommenu` 寫入世界的食品覆寫設定，同一物品類型共用該值。玩家指令通過參數檢查後，世界操作排到可寫入的時段，結果由聊天回報。
+
+計畫列出的 `/ordertocook:money` 在釘選的 Java 指令來源沒有對應項目。原作拼法是 `totlemoney`，查詢玩家的累計聲望，本次略過。既有 `/scriptevent` 用法見 [管理員設定及相容](../README.md#管理員設定及相容)。
+
 ## 手洗完整使用輸入
 
 2026-11-13 投料來源已另行修正：`interactSink` 以主手非空優先，主手空才使用副手；每次一盤、最多十盤，成功保存池數後 Survival 扣所選手一盤，Creative 不寫手槽。剩餘疊用原物 clone 保留資料；已退役僅供此處使用、硬扣 Creative 的 `consumeHeld`。`tools/convert_assets.py:make_items` 同時為髒盤加入 `minecraft:allow_off_hand` 並重新生成物品定義，讓玩家能正常放入副手。真入口沒有主手髒盤 gate，因此不用另增 listener。已直接審閱 Java `WashingTableBlock.use` 及現有 caller；投料與原作手洗輸入是不同功能，不以投料修正稱以下輸入已還原。

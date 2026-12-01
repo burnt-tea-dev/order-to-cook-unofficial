@@ -59,6 +59,27 @@ test('native customer removal clears its empty seat after the customer leaves', 
   assert.equal(seat.isValid, false);
 });
 
+test('developer removal clears the customer and seat without cancelling or respawning the order', () => {
+  const env = makeEnvironment(), fixture = restaurantFixture(env), service = readyService(env);
+  const customer = service.spawnCustomer(fixture.restaurant, fixture.order);
+  const seat = customer.getComponent('minecraft:riding').entityRidingOn;
+  const getEntities = env.dimension.getEntities.bind(env.dimension);
+  env.dimension.getEntities = options => {
+    assert.deepEqual(options, {
+      type: 'ordertocook:customer', location: { x: -12, y: -12, z: -12 }, volume: { x: 25, y: 25, z: 25 }
+    });
+    return [customer];
+  };
+
+  assert.equal(service.removeNearbyCustomers(fixture.player), 1);
+  env.dimension.getEntities = getEntities;
+  assert.equal(customer.isValid, false);
+  assert.equal(seat.isValid, false);
+  assert.equal(fixture.order.status, 'accepted');
+  assert.equal(fixture.order.customerRemoved, true);
+  assert.equal(service.spawnCustomer(fixture.restaurant, fixture.order), undefined);
+});
+
 test('one order remains one NPC when spawn is retried', () => {
   const env = makeEnvironment(), fixture = restaurantFixture(env); const service = entityServices.createEntityService(env.ctx);
   const first = service.spawnCustomer(fixture.restaurant, fixture.order), second = service.spawnCustomer(fixture.restaurant, fixture.order);
