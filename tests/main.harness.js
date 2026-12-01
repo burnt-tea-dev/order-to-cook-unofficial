@@ -16,6 +16,8 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   env.world.sendMessage = message => env.world.messages.push(message);
   env.world.getDynamicPropertyIds = () => [...properties.keys()];
   env.world.getDynamicProperty = id => properties.get(id);
+  const getEntity = env.world.getEntity.bind(env.world);
+  env.world.getEntity = id => env.world.players.find(player => player.id === id) ?? getEntity(id);
   let failProperty;
   env.world.setDynamicProperty = (id, value) => {
     if (failProperty?.(id, value)) { failProperty = undefined; throw Error('simulated native persistence failure'); }

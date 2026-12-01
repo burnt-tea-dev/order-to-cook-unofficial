@@ -60,6 +60,7 @@ let ready = false;
 /** @type {any} */ let progression;
 /** @type {any} */ let machineTiming;
 const activeHudPlayers = new Set();
+/** @type {Set<string>} */
 const orderCarriers = new Set();
 const interactionTicks = new Map();
 // Cosmetic playback only: the restaurant/order store remains authoritative.
@@ -1354,9 +1355,20 @@ function tickMachine(block) {
   machineTiming.tick(restaurant, block);
 }
 
+function* loadedOrderCarriers() {
+  for (const id of orderCarriers) {
+    try {
+      const entity = world.getEntity(id);
+      if (entity?.typeId === 'minecraft:player' && entity.isValid) {
+        yield /** @type {import('@minecraft/server').Player} */ (entity);
+      }
+    } catch { /* A transient native lookup failure must not drop the player. */ }
+  }
+}
+
 function tickRestaurants() {
   if (!ready) return;
-  tickCarriedOrderAlerts(orderCarriers, orderTime(), getRestaurant, player => orderCarriers.delete(player));
+  tickCarriedOrderAlerts(loadedOrderCarriers(), orderTime(), getRestaurant, player => orderCarriers.delete(player.id));
   const now = Date.now();
   const rankingInputs = [];
   for (const restaurant of restaurants()) {
@@ -1675,11 +1687,11 @@ function onPlayerPlace(event) {
 }
 world.afterEvents.playerPlaceBlock.subscribe(onPlayerPlace);
 world.afterEvents.playerInventoryItemChange.subscribe(({ player }) => {
-  if (ready) orderCarriers.add(player);
+  if (ready) orderCarriers.add(player.id);
 }, { includeItems: ORDER_CARRIER_ITEMS });
 world.afterEvents.playerSpawn.subscribe(event => {
   if (!ready) return;
-  orderCarriers.add(event.player);
+  orderCarriers.add(event.player.id);
   if (!event.initialSpawn) return;
   updateProgressRankings([event.player]);
   system.runTimeout(() => {
@@ -1693,7 +1705,7 @@ world.afterEvents.playerSpawn.subscribe(event => {
 world.afterEvents.playerLeave.subscribe(event => {
   interactionTicks.delete(event.playerId);
   activeHudPlayers.delete(event.playerId);
-  for (const player of orderCarriers) if (player.id === event.playerId) orderCarriers.delete(player);
+  orderCarriers.delete(event.playerId);
 });
 world.afterEvents.weatherChange.subscribe(event => {
   weatherByDimension.set(event.dimension.replace('minecraft:', ''), event.newWeather);
@@ -1770,7 +1782,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       interruptCustomerMeal: (...args) => entities.interruptCustomerMeal?.(...args)
     });
     ready = true;
-    for (const player of world.getAllPlayers()) orderCarriers.add(player);
+    for (const player of world.getAllPlayers()) orderCarriers.add(player.id);
     adoptLegacyDisplays();
     appliances.init?.();
     entities.init?.();

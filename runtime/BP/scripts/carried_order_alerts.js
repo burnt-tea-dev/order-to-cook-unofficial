@@ -29,7 +29,7 @@ export function deadlineAlert(remainingTicks) {
 }
 
 function inspect(stack, getRestaurant, linkedOrders, time) {
-  if (![PAPER, BAG].includes(stack?.typeId) || stack.amount !== 1) return undefined;
+  if (stack.amount !== 1) return undefined;
   const restaurantId = stack.getDynamicProperty(RESTAURANT), orderId = stack.getDynamicProperty(ORDER);
   if (!validId(restaurantId) || !validId(orderId)) return undefined;
   const restaurant = getRestaurant(restaurantId);
