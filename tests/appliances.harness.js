@@ -227,6 +227,7 @@ export function makeEnvironment() {
     getDimension(id) { if (!['overworld', 'minecraft:overworld'].includes(id)) return { ...dimension, id, getEntities: () => [] }; return dimension; },
     getEntity(id) { return dimension.entities.get(id); },
     getAllPlayers() { return this.players; },
+    getAbsoluteTime() { return gameSystem.currentTick; },
   };
   const records = new Map();
   const restaurants = new Map();

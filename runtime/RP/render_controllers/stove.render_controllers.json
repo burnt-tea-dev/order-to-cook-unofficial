@@ -1,0 +1,57 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.ordertocook.stove": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.fire[q.property('ordertocook:fire_frame')]"
+      ],
+      "part_visibility": [
+        {
+          "cook_flame": "q.property('ordertocook:lit')"
+        },
+        {
+          "cook_arrow_1": "q.property('ordertocook:cook_stage') >= 1"
+        },
+        {
+          "cook_arrow_2": "q.property('ordertocook:cook_stage') >= 2"
+        },
+        {
+          "cook_arrow_3": "q.property('ordertocook:cook_stage') >= 3"
+        },
+        {
+          "cook_arrow_4": "q.property('ordertocook:cook_stage') >= 4"
+        },
+        {
+          "cook_arrow_5": "q.property('ordertocook:cook_stage') >= 5"
+        },
+        {
+          "cook_arrow_6": "q.property('ordertocook:cook_stage') >= 6"
+        },
+        {
+          "cook_arrow_7": "q.property('ordertocook:cook_stage') >= 7"
+        },
+        {
+          "cook_arrow_8": "q.property('ordertocook:cook_stage') >= 8"
+        }
+      ],
+      "arrays": {
+        "textures": {
+          "Array.fire": [
+            "Texture.default",
+            "Texture.fire_1",
+            "Texture.fire_2",
+            "Texture.fire_3",
+            "Texture.fire_4",
+            "Texture.fire_5"
+          ]
+        }
+      }
+    }
+  }
+}

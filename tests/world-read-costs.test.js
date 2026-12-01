@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mainFixture } from './main.harness.js';
-import { appliances, FakePermutation, makeEnvironment, place } from './appliances.harness.js';
+import { appliances, makeEnvironment, place } from './appliances.harness.js';
 
 async function restaurantsFixture(entries) {
   const env = await mainFixture(); env.store.deleteRestaurant(env.restaurant.id);
@@ -74,52 +74,25 @@ test('main permissions still follow the nearest live owner and immediate staff c
   assert.notEqual(env.store.getRestaurant('near'), near); assert.equal(env.hooks.canUseStation(env.player, station), false);
 });
 
-test('dishwasher updates visuals once per tick while preserving every phase boundary and write count', () => {
-  const expected = [
-    { phase: 0, remaining: 30, frame: 0, writes: 0, saves: 0 },
-    { phase: 0, remaining: 0, frame: 0, writes: 2, saves: 1 },
-    { phase: 2, remaining: 28, frame: 1, writes: 1, saves: 0 },
-    { phase: 3, remaining: 28, frame: 4, writes: 0, saves: 0 },
-    { phase: 5, remaining: 0, frame: 15, writes: 2, saves: 1 },
-    { phase: 5, remaining: 30, frame: 15, writes: 0, saves: 0 }
-  ];
-  for (let phase = 0; phase <= 5; phase++) {
-    const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx), block = place(env, 'ordertocook:dishwasher');
-    service.onPlace(block); const station = env.ctx.getStation(block);
-    Object.assign(station.appliance, { phase, plates: phase >= 2 ? 2 : 0, remainingTicks: phase === 1 || phase === 4 ? 1 : 30 });
-    service.tick();
-    const counts = { blocks: 0, states: 0, writes: 0, saves: 0 };
-    const get = env.dimension.getBlock.bind(env.dimension), state = FakePermutation.prototype.getState;
-    const set = block.setPermutation.bind(block), save = env.ctx.saveStation;
-    env.dimension.getBlock = location => { counts.blocks++; return get(location); };
-    block.setPermutation = permutation => { counts.writes++; return set(permutation); };
-    env.ctx.saveStation = value => { counts.saves++; return save(value); };
-    FakePermutation.prototype.getState = function (...args) { counts.states++; return state.apply(this, args); };
-    try { env.system.currentTick = 2; service.tick(); }
-    finally { FakePermutation.prototype.getState = state; }
-    const active = phase > 0 && phase < 5, result = expected[phase];
-    assert.deepEqual(counts, { blocks: active ? 3 : 2, states: active ? 5 : 4, writes: result.writes, saves: result.saves }, `phase ${phase}`);
-    assert.equal(station.appliance.phase, result.phase); assert.equal(station.appliance.remainingTicks, result.remaining);
-    assert.equal(block.permutation.getState('ordertocook:phase'), result.phase);
-    assert.equal(block.permutation.getState('ordertocook:frame'), result.frame);
-    assert.equal(block.permutation.getState('ordertocook:plates'), phase >= 2 ? 2 : 0);
-  }
-});
-
-test('a transient cosmetic getter failure retries on the next normal dishwasher update', () => {
-  const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx), block = place(env, 'ordertocook:dishwasher');
-  service.onPlace(block); const station = env.ctx.getStation(block);
-  Object.assign(station.appliance, { phase: 2, plates: 2, remainingTicks: 30 }); service.tick();
-  const getState = FakePermutation.prototype.getState; let failed = false;
-  FakePermutation.prototype.getState = function (name) {
-    if (!failed && name === 'ordertocook:frame') { failed = true; throw Error('temporary visual read failure'); }
-    return getState.call(this, name);
+test('a transient visual property write retries using the live dishwasher phase', () => {
+  const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx);
+  const block = place(env, 'ordertocook:dishwasher');
+  service.onPlace(block);
+  const station = env.ctx.getStation(block);
+  const [actor] = env.dimension.getEntities({ type: 'ordertocook:dishwasher_visual' });
+  const set = actor.setProperty.bind(actor);
+  let failed = false;
+  actor.setProperty = (name, value) => {
+    if (!failed && name === 'ordertocook:phase') { failed = true; throw Error('temporary property write failure'); }
+    set(name, value);
   };
-  try { env.system.currentTick = 2; service.tick(); }
-  finally { FakePermutation.prototype.getState = getState; }
-  assert.equal(failed, true); assert.equal(station.appliance.remainingTicks, 28);
-  assert.equal(block.permutation.getState('ordertocook:frame'), 0, 'no accidental duplicate-pass retry in the same update');
-  env.system.currentTick = 4; service.tick();
-  assert.equal(station.appliance.remainingTicks, 26); assert.equal(station.appliance.plates, 2);
-  assert.equal(block.permutation.getState('ordertocook:frame'), 2);
+  Object.assign(station.appliance, { phase: 2, plates: 2, remainingTicks: 30 });
+  service.tick();
+  assert.equal(failed, true);
+  assert.equal(actor.getProperty('ordertocook:phase'), 0);
+  env.system.currentTick = 1;
+  service.tick();
+  assert.equal(station.appliance.remainingTicks, 29);
+  assert.equal(actor.getProperty('ordertocook:phase'), 2);
+  assert.equal(actor.getProperty('ordertocook:pose_age'), 1);
 });

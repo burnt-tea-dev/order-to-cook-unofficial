@@ -1,59 +1,47 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Dishwasher drawer, door and plate geometry and states."""
+"""Dishwasher item and single placed rig with count-selected dishes."""
 
-from .animations import bake_pose
-from .blocks import block_definition, state_condition
-from .common import NS, read_json, record
-from .models import assert_block_bounds, emit_geo, normalize_geo, texture_tile
+from .blocks import block_definition
+from .common import NS, record
+from .equipment_visual import int_property, item_and_hidden_block, make_display, pose_clock, property_ref
+from .models import normalize_geo, texture_tile
 
 
 def make_dishwasher(ctx):
-    # Source drawer/door keyframes plus the original empty_out preview. Preview
-    # is visual phase 6 only; it never becomes a saved washing-machine phase.
+    name = "dishwasher"
     source = ctx.assets / "geo/block/dishwasher.geo.json"
-    animation_source = ctx.assets / "animations/dishwasher.animation.json"
-    dishwasher_clips = read_json(animation_source)["animations"]
-    base = normalize_geo(source, f"geometry.{NS}.dishwasher")
-    tile = texture_tile(f"{NS}:block/dishwasher")
-    mats = {"*": {"texture": tile, "render_method": "alpha_test", "ambient_occlusion": False}}
-    variants = []
-    phase_clips = {0: None, 1: "empty_in", 2: "dirty_in", 3: "washing", 4: "clear_out", 5: "clear_out", 6: "empty_out"}
-    # Java DishwasherRenderer: 1 plate -> cube 2, 2 -> cubes 2 and 5,
-    # 3+ -> all six. Separate child bones keep the original cube transforms.
-    plate_count = f"q.block_state('{NS}:plates')"
-    visibility = {f"{dish}_{index}": f"{plate_count} >= {1 if index == 2 else 2 if index == 5 else 3}"
-                  for dish in ("drity_dish", "clear_dish") for index in range(1, 7)}
-    for old in (ctx.rp / "models/blocks").glob("dishwasher_[0-5].geo.json"):
-        old.unlink()
-    for phase in range(7):
-        frames = [0] if phase in (0, 5) else range(16)
-        for frame in frames:
-            clip = dishwasher_clips[phase_clips[phase]] if phase_clips[phase] else {}
-            # The 2s wash loop excludes its repeated endpoint; other phases
-            # include the exact terminal keyframe, including the open ready pose.
-            length = clip.get("animation_length", 0)
-            seconds = length if phase == 5 else length*frame/(16 if phase == 3 else 15)
-            name = f"dishwasher_{phase}_{frame}"
-            g = bake_pose(base, clip, seconds, f"geometry.{NS}.{name}")
-            bones = g["minecraft:geometry"][0]["bones"]
-            dishes = []
-            for bone in bones:
-                if bone["name"] == "drity_dish" and phase != 2:
-                    bone["cubes"] = []
-                if bone["name"] == "clear_dish" and phase not in (4, 5):
-                    bone["cubes"] = []
-                if bone["name"] in ("drity_dish", "clear_dish"):
-                    cubes = bone.get("cubes", [])
-                    for index in range(1, 7):
-                        dishes.append({"name": f"{bone['name']}_{index}", "parent": bone["name"],
-                                       "pivot": list(bone["pivot"]), "cubes": cubes[index-1:index]})
-                    bone["cubes"] = []
-            bones.extend(dishes)
-            assert_block_bounds(g)
-            identifier = emit_geo(ctx, name, g)
-            for original in (source, animation_source):
-                record(ctx, original, ctx.rp / "models/blocks" / f"{name}.geo.json", f"Source phase {phase}, frame {frame}; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation")
-            condition = {"phase": phase} if phase in (0, 5) else {"phase": phase, "frame": frame}
-            variants.append({"condition": state_condition(condition), "components": {"minecraft:geometry": {"identifier": identifier, "bone_visibility": visibility}}})
-    block_definition(ctx, "dishwasher", {"identifier": f"geometry.{NS}.dishwasher_0_0", "bone_visibility": visibility}, mats,
-                     {"phase": list(range(7)), "plates": list(range(4)), "frame": list(range(16))}, variants)
+    animation = ctx.assets / "animations/dishwasher.animation.json"
+    item = normalize_geo(source, f"geometry.{NS}.{name}_item")
+    for bone in item["minecraft:geometry"][0]["bones"]:
+        if bone["name"] in ("drity_dish", "clear_dish"):
+            bone.pop("cubes")
+    materials = {"*": {"texture": texture_tile(f"{NS}:block/{name}"),
+                        "render_method": "alpha_test", "ambient_occlusion": False}}
+    hidden, item_visual = item_and_hidden_block(ctx, name, item, materials)
+    record(ctx, source, ctx.rp / f"models/blocks/{name}_item.geo.json", "Closed dishwasher item without dishes")
+    # Old chunk palettes still contain these states. No permutation uses them.
+    block_definition(ctx, name, hidden, materials,
+                     {"phase": list(range(7)), "plates": list(range(4)), "frame": list(range(16))},
+                     item_visual=item_visual)
+
+    mesh = normalize_geo(source, f"geometry.{NS}.{name}_visual")
+    bones = mesh["minecraft:geometry"][0]["bones"]
+    phase = property_ref("phase")
+    plates = property_ref("plates")
+    visibility = {}
+    for dish, shown in (("drity_dish", f"{phase} == 2"), ("clear_dish", f"{phase} == 4 || {phase} == 5")):
+        parent = next(bone for bone in bones if bone["name"] == dish)
+        for index, cube in enumerate(parent.pop("cubes"), 1):
+            bone = f"{dish}_{index}"
+            bones.append({"name": bone, "parent": dish, "pivot": parent["pivot"], "cubes": [cube]})
+            count = 1 if index == 2 else 2 if index == 5 else 3
+            visibility[bone] = f"({shown}) && {plates} >= {count}"
+    make_display(ctx, name, source, mesh, animation,
+                 {"phase": int_property(6), "plates": int_property(3), "pose_age": int_property(80), "pose_revision": int_property(65535)}, {
+        "empty_in": (f"{phase} == 1", "math.min(v.pose_time * 0.6667 / 0.7, 0.6667)"),
+        "dirty_in": (f"{phase} == 2", "math.min(v.pose_time, 1.5)"),
+        "washing": (f"{phase} == 3", "math.mod(v.pose_time, 2.0)"),
+        "clear_out": (f"{phase} == 4 || {phase} == 5", f"{phase} == 5 ? 1.1667 : math.min(v.pose_time * 1.1667 / 1.2, 1.1667)"),
+        "empty_out": (f"{phase} == 6", "math.min(v.pose_time, 1.1667)"),
+    }, pose_clock(property_ref("pose_revision"), f"{property_ref('pose_age')} / 20"),
+        {"default": f"textures/{NS}/block/{name}"}, visibility)

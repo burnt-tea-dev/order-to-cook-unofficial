@@ -21,6 +21,7 @@ import {
 import { inspectSenluoFood, matchesSenluoFoodSnapshot, snapshotMenuFood, menuFoodKey, menuFoodsOverlap } from './senluo_food.js';
 import { message, translate as tr, joinMessages, menuFoodText, foodAmountText } from './i18n.js';
 import { createFoodCatalog, connectFoodCatalog } from './food_catalog.js';
+import { createEquipmentVisual } from './block_visual.js';
 import { guideBookScreen } from './guide_book.js';
 import { notify, choose, chooseMany, textInput, safely } from './ui.js';
 import { createEntityService } from './entities.js';
@@ -67,7 +68,11 @@ const interactionTicks = new Map();
 // Cosmetic playback only: the restaurant/order store remains authoritative.
 // Java raises the paper for 20 ticks, then holds it through a 45-tick PRINTING state.
 const printerStarts = new Map();
-let printerTickPhase = 0;
+const printerVisual = createEquipmentVisual('ordertocook:order_machine');
+const bagVisual = createEquipmentVisual('ordertocook:takeout_bag');
+const movingBags = new Map();
+const bagMotionClocks = new WeakMap();
+const BAG_CLIP_TICKS = 10;
 const menuChecks = new WeakMap();
 /** @type {Set<string>} */
 const pendingLegacyDisplays = new Set();
@@ -112,42 +117,115 @@ function playAt(block, sound, volume = 1, pitch = 1) {
   const location = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
   try { block.dimension.playSound(`ordertocook:${sound}`, location, { volume: playbackVolume(volume), pitch }); } catch { /* Cosmetic only. */ }
 }
-function beginBagPlacement(block) {
-  if (block?.typeId !== 'ordertocook:takeout_bag') return;
-  // Java's placed Geo renderer plays maked once for 0.5 seconds. Frame zero
-  // is the held final pose; frames 1..10 sample 0..0.45 seconds at 20 TPS.
-  try { block.setPermutation(block.permutation.withState('ordertocook:frame', 1)); }
-  catch { /* Cosmetic state must not roll back a committed parcel. */ }
+function bagAge(motion) {
+  const clock = bagMotionClocks.get(motion);
+  const elapsed = clock === undefined ? world.getAbsoluteTime() - motion.started : system.currentTick - clock;
+  return Math.min(BAG_CLIP_TICKS, motion.age + Math.max(0, elapsed));
 }
-function tickBagPlacement(block) {
-  if (!ready || !block?.isValid || block.typeId !== 'ordertocook:takeout_bag') return;
+
+function saveBagMotion(station, motion) {
+  if (motion) station.bagMotion = motion;
+  else delete station.bagMotion;
+  saveStation(station);
+}
+
+function syncBag(block, station, placed = false) {
+  if (block?.typeId !== 'ordertocook:takeout_bag' || !station) return;
   try {
-    const frame = Number(block.permutation.getState('ordertocook:frame'));
-    if (Number.isInteger(frame) && frame > 0 && frame <= 10) {
-      block.setPermutation(block.permutation.withState('ordertocook:frame', frame === 10 ? 0 : frame + 1));
+    // The legacy frame is read once so an older save can finish mid-motion.
+    /** @type {any} */ const permutation = block.permutation;
+    const oldFrame = Number(permutation.getState('ordertocook:frame'));
+    let motion = station.bagMotion;
+    if (placed || (oldFrame > 0 && !motion)) {
+      motion = { age: placed ? 0 : oldFrame - 1 };
     }
-  } catch { /* An unloaded/replaced visual block has no transaction to undo. */ }
-  // Native ticks exist only for frame > 0. Reloading midway finishes the
-  // remaining poses; settled bags have no callback and never restart.
+    if (motion && motion.started === undefined) {
+      motion = { age: motion.age, started: world.getAbsoluteTime() };
+      saveBagMotion(station, motion);
+      bagMotionClocks.set(motion, system.currentTick);
+    }
+    if (oldFrame > 0) block.setPermutation(permutation.withState('ordertocook:frame', 0));
+    const age = motion ? bagAge(motion) : BAG_CLIP_TICKS;
+    if (motion && !bagMotionClocks.has(motion)) bagMotionClocks.set(motion, system.currentTick - (age - motion.age));
+    const moving = age < BAG_CLIP_TICKS;
+    const entity = bagVisual.sync(block, {}, { key: moving ? motion.started : 'settled', age });
+    if (!moving) {
+      movingBags.delete(entity.id);
+      if (motion) saveBagMotion(station, undefined);
+      return;
+    }
+    if (movingBags.get(entity.id)?.motion === motion) return;
+    const entry = { id: station.id, motion };
+    movingBags.set(entity.id, entry);
+    system.runTimeout(() => {
+      if (movingBags.get(entity.id) !== entry || !entity.isValid) return;
+      const current = getStationById(entry.id);
+      syncBag(current && loadedBlock(current), current);
+    }, BAG_CLIP_TICKS - age);
+  } catch { /* The signed parcel and its container already committed. */ }
 }
-function syncPrinter(restaurant, block = loadedBlock(restaurant)) {
+
+function pauseBag(entityId) {
+  const entry = movingBags.get(entityId);
+  if (!entry) return;
+  movingBags.delete(entityId);
+  const station = getStationById(entry.id);
+  if (station?.bagMotion !== entry.motion) return;
+  const age = bagAge(entry.motion);
+  try { saveBagMotion(station, age < BAG_CLIP_TICKS ? { age } : undefined); }
+  catch { /* Retain the previous saved motion if the cosmetic write failed. */ }
+}
+
+function removeEquipmentVisual(visual, block) {
+  try { visual.remove(block.dimension, block.location); }
+  catch { /* A later entity load checks whether the anchor still exists. */ }
+}
+
+function syncPrinter(restaurant, block = restaurant && loadedBlock(restaurant)) {
   if (block?.typeId !== 'ordertocook:order_machine') return;
-  const pending = !restaurant.removing && restaurant.orders.some(order => order.status === 'offered' && !order.walkIn);
-  const started = printerStarts.get(restaurant.id);
+  const pending = !restaurant?.removing && restaurant?.orders.some(order => order.status === 'offered' && !order.walkIn);
+  const started = printerStarts.get(restaurant?.id);
   const elapsed = started === undefined ? 45 : Math.max(0, system.currentTick - started);
   const printing = pending && elapsed < 45;
-  if (!printing) printerStarts.delete(restaurant.id);
-  const mode = !pending ? 'idle' : printing ? 'printing' : 'waiting';
-  const frame = printing ? Math.min(15, Math.floor(elapsed * 15 / 20)) : 0;
+  if (!printing) printerStarts.delete(restaurant?.id);
+  const mode = !pending ? 0 : printing ? 1 : 2;
   try {
-    // Stable API typings enumerate vanilla state keys only; these custom keys
-    // are declared in our block JSON and checked by the native probe.
-    /** @type {any} */ const permutation = block.permutation;
-    if (permutation.getState('ordertocook:mode') !== mode || permutation.getState('ordertocook:frame') !== frame) {
-      block.setPermutation(permutation.withState('ordertocook:mode', mode).withState('ordertocook:frame', frame));
-    }
-  } catch { /* A cosmetic permutation must never undo a valid order transaction. */ }
+    const key = printing && elapsed < 20 ? started : mode ? 'paper_ready' : 'idle';
+    printerVisual.sync(block, { mode }, { key,
+      age: mode === 0 ? 0 : Math.min(elapsed, 20) });
+  } catch { /* The cosmetic actor must not undo a valid order transaction. */ }
 }
+
+function initOrderVisuals() {
+  function onLoad(visual, entity) {
+    try {
+      const block = visual.onLoad(entity);
+      if (!block) return;
+      const id = locationId(block.dimension.id, block.location);
+      if (visual === printerVisual) syncPrinter(getRestaurant(id), block);
+      else syncBag(block, getStationById(id));
+    } catch { /* The regular station pass retries when its anchor is readable. */ }
+  }
+
+  world.afterEvents.entityLoad.subscribe(({ entity }) => {
+    if (entity.typeId === printerVisual.typeId) onLoad(printerVisual, entity);
+    else if (entity.typeId === bagVisual.typeId) onLoad(bagVisual, entity);
+  });
+  world.afterEvents.entityRemove.subscribe(({ removedEntityId }) => {
+    printerVisual.forget(removedEntityId);
+    bagVisual.forget(removedEntityId);
+    pauseBag(removedEntityId);
+  });
+  for (const dimensionId of ['overworld', 'nether', 'the_end']) {
+    try {
+      const dimension = world.getDimension(dimensionId);
+      for (const visual of [printerVisual, bagVisual]) {
+        for (const entity of dimension.getEntities({ type: visual.typeId })) onLoad(visual, entity);
+      }
+    } catch { /* Unavailable dimensions notify the service when their actors load. */ }
+  }
+}
+
 function refreshMachineOrders(restaurant, block = loadedBlock(restaurant), now = orderTime()) {
   // Rollback replaces the canonical object. Never adopt a stale caller or save
   // its orders just to repair a config snapshot. All machine generation entries
@@ -770,7 +848,7 @@ function prepareOrderAtCountertop(player, block, restaurant, order, carrier = un
     if (display) deleteStation(display);
     throw error;
   }
-  if (!dropBag) beginBagPlacement(output);
+  if (!dropBag && bag) syncBag(output, findStation(output), true);
 }
 
 function isParcelDisplay(block) {
@@ -852,6 +930,7 @@ function pickupDisplay(player, block) {
     saveStation(station);
     throw error;
   }
+  if (before.type.id === 'ordertocook:takeout_bag') removeEquipmentVisual(bagVisual, block);
   playAt(block, stack.typeId === 'ordertocook:food_plate' ? 'food_plate_place' : 'bag_pickup');
 }
 function placeParcel(player, clickedBlock, face) {
@@ -888,7 +967,7 @@ function placeParcel(player, clickedBlock, face) {
     if (!inventory.getItem(slot)) inventory.setItem(slot, stack);
     throw error;
   }
-  beginBagPlacement(output);
+  syncBag(output, station, true);
 }
 
 function customerInteract(player, entity, linkage, options = {}) {
@@ -1316,6 +1395,11 @@ function onPlace(block) {
   const station = getStation(block);
   if (block.typeId === 'ordertocook:board' && !station.initialized) { station.menu = DEFAULT_MENU.map(food => ({ ...food })); station.initialized = true; saveStation(station); }
   appliances?.onPlace(block);
+  if (block.typeId === 'ordertocook:order_machine') {
+    syncPrinter(getRestaurant(station.id), block);
+  } else if (block.typeId === 'ordertocook:takeout_bag') {
+    syncBag(block, station);
+  }
 }
 function onBreak(event) {
   if (!ready) return;
@@ -1330,6 +1414,8 @@ function onBreak(event) {
     if (record) writePortableBlock(stack, record);
     block.dimension.spawnItem(stack, { ...block.location, y: block.location.y + 0.5 });
   }
+  if (typeId === 'ordertocook:order_machine') removeEquipmentVisual(printerVisual, block);
+  else if (typeId === 'ordertocook:takeout_bag') removeEquipmentVisual(bagVisual, block);
   if (appliances?.onBreak(block, station, event.brokenBlockPermutation)) return;
   entities?.onBlockBreak(block, station, event.brokenBlockPermutation);
   if (typeId === 'ordertocook:order_machine') {
@@ -1360,9 +1446,10 @@ function onBreak(event) {
 function tickMachine(block) {
   if (!ready || block.typeId !== 'ordertocook:order_machine') return;
   const restaurant = getRestaurant(locationId(block.dimension.id, block.location));
-  if (!restaurant) return;
-  if (printerStarts.has(restaurant.id) && system.currentTick % 2 === printerTickPhase) syncPrinter(restaurant, block);
-  machineTiming.tick(restaurant, block);
+  const started = printerStarts.get(restaurant?.id);
+  const elapsed = started === undefined ? -1 : system.currentTick - started;
+  if (!printerVisual.has(block) || elapsed === 20 || elapsed >= 45) syncPrinter(restaurant, block);
+  if (restaurant) machineTiming.tick(restaurant, block);
 }
 
 function* loadedOrderCarriers() {
@@ -1408,6 +1495,9 @@ function tickRestaurants() {
         }
         syncPrinter(restaurant, machine);
       } else {
+        if (machine?.isValid && machine.typeId !== 'minecraft:unknown' && printerVisual.has(machine)) {
+          removeEquipmentVisual(printerVisual, machine);
+        }
         machineTiming.forget(restaurant.id);
         const started = printerStarts.get(restaurant.id);
         if (started !== undefined && system.currentTick - started >= 45) printerStarts.delete(restaurant.id);
@@ -1415,7 +1505,16 @@ function tickRestaurants() {
       reconcileProgress(restaurant);
     } catch (error) { console.warn(`[OrderToCook] Restaurant ${restaurant.id}: ${error}`); }
   }
-  for (const station of stations()) if (station.progressEvents?.length) reconcileStationProgress(station);
+  for (const station of stations()) {
+    if (station.progressEvents?.length) reconcileStationProgress(station);
+    if (station.typeId === 'ordertocook:takeout_bag') {
+      const block = loadedBlock(station);
+      if (block?.typeId === station.typeId && !bagVisual.has(block)) syncBag(block, station);
+      else if (block?.isValid && block.typeId !== station.typeId && block.typeId !== 'minecraft:unknown' && bagVisual.has(block)) {
+        removeEquipmentVisual(bagVisual, block);
+      }
+    }
+  }
   const rankingState = JSON.stringify(rankingInputs);
   if (rankingState !== lastRankingInputs) {
     updateProgressRankings();
@@ -1634,11 +1733,6 @@ system.beforeEvents.startup.subscribe(event => {
     },
     customMenu,
     notify
-  });
-  // Kept separate from interact: Bedrock requires minecraft:tick on every
-  // permutation carrying a component that listens to onTick.
-  event.blockComponentRegistry.registerCustomComponent('ordertocook:bag_motion', {
-    onTick: event => tickBagPlacement(event.block)
   });
   event.blockComponentRegistry.registerCustomComponent('ordertocook:meal_tick', {
     onTick: event => { if (ready) dining.tickFood(event.block); }
@@ -1912,10 +2006,11 @@ world.afterEvents.worldLoad.subscribe(() => {
       if (isParcelDisplay(station) && !station.nativeParcel) pendingLegacyDisplays.add(station.id);
     }
     adoptLegacyDisplays();
+    initOrderVisuals();
     appliances.init?.();
     entities.init?.();
     system.runInterval(tickRestaurants, 20);
-    printerTickPhase = system.currentTick % 2;
+
     system.runInterval(() => { if (ready) dining.tick(); }, 5);
     system.runInterval(updateHud, 10);
     registerConfiguration();

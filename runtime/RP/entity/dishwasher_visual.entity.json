@@ -1,0 +1,42 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ordertocook:dishwasher_visual",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/ordertocook/block/dishwasher"
+      },
+      "geometry": {
+        "default": "geometry.ordertocook.dishwasher_visual"
+      },
+      "animations": {
+        "empty_in": "animation.ordertocook.dishwasher.empty_in",
+        "dirty_in": "animation.ordertocook.dishwasher.dirty_in",
+        "washing": "animation.ordertocook.dishwasher.washing",
+        "clear_out": "animation.ordertocook.dishwasher.clear_out",
+        "empty_out": "animation.ordertocook.dishwasher.empty_out",
+        "placed": "controller.animation.ordertocook.dishwasher"
+      },
+      "scripts": {
+        "initialize": [
+          "v.phase = -1;",
+          "v.pose_time = 0;"
+        ],
+        "pre_animation": [
+          "t.phase = q.property('ordertocook:pose_revision');",
+          "v.pose_time = v.phase == t.phase ? v.pose_time + q.delta_time : q.property('ordertocook:pose_age') / 20;",
+          "v.phase = t.phase;"
+        ],
+        "animate": [
+          "placed"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.ordertocook.dishwasher"
+      ]
+    }
+  }
+}

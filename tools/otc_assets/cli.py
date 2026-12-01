@@ -16,11 +16,13 @@ from ..customer_skins import make_customer_skin_resources
 from .animations import convert_animations
 from .common import ConversionContext, ROOT, read_json, write_json
 from .creative import make_creative_catalog, make_creative_metadata
+from .dishwasher import make_dishwasher
 from .entities import make_customer_animation_controller, make_customer_names, make_entities
 from .fridge import FRIDGE_ADAPTATION, make_fridge_only
 from .furniture import make_blocks
 from .items import make_display_names, make_guide_icons, make_helmet_attachable, make_items
 from .languages import make_languages
+from .order_machine import make_order_machine
 from .plate import PLATE_ADAPTATION, RETIRED_PLATE_ASSETS, make_food_plate_display
 from .player_poses import (
     make_player_chair_clap_animation,
@@ -28,9 +30,49 @@ from .player_poses import (
     make_player_drive_animation,
 )
 from .recipes import make_recipes
+from .stove import make_stove
 from .takeout import make_takeout_bag
 from .textures import make_textures_and_sounds
 from .ui import make_stove_ui
+
+
+EQUIPMENT_ADAPTATION = "Dishwasher, printer, takeout bag and stove use original placed rigs and client-interpolated clips; dishwasher preview is shared"
+OLD_EQUIPMENT_MODELS = re.compile(
+    r"RP/models/blocks/(?:dishwasher_[0-6](?:_[0-9]+)?|order_machine_(?:idle|printing|waiting)_[0-9]+|"
+    r"takeout_bag(?:_[0-9]+)?|stove(?:_ignition_[0-9]+)?)[.]geo[.]json")
+
+
+def make_equipment_only(ctx, factories, *, bag_only=False):
+    manifest_path = ctx.out / "asset_conversion_manifest.json"
+    manifest = read_json(manifest_path)
+    for factory in factories:
+        factory(ctx)
+    old_outputs = {
+        str(path.relative_to(ctx.out)) for path in (ctx.rp / "models/blocks").glob("*.geo.json")
+        if OLD_EQUIPMENT_MODELS.fullmatch(str(path.relative_to(ctx.out)))
+        and (not bag_only or path.name.startswith("takeout_bag"))
+    }
+    if make_stove in factories:
+        old_outputs.add("RP/textures/ordertocook/block/stove_progress.png")
+        terrain_path = ctx.rp / "textures/terrain_texture.json"
+        terrain = read_json(terrain_path)
+        terrain["texture_data"].pop("ordertocook_stove_progress", None)
+        write_json(terrain_path, terrain)
+    for output in old_outputs:
+        (ctx.out / output).unlink(missing_ok=True)
+    generated = {entry["output"] for entry in ctx.provenance}
+    manifest["assets"] = [
+        entry for entry in manifest["assets"]
+        if entry["output"] not in generated and entry["output"] not in old_outputs
+    ] + ctx.provenance
+    if not bag_only:
+        manifest["adaptations"] = [EQUIPMENT_ADAPTATION, *(
+            entry for entry in manifest["adaptations"]
+            if entry != EQUIPMENT_ADAPTATION and not entry.startswith((
+                "Stove keeps six original textures", "Dishwasher drawer, door",
+            ))
+        )]
+    write_json(manifest_path, manifest)
 
 
 def main():
@@ -43,7 +85,8 @@ def main():
     parser.add_argument("--languages-only", action="store_true", help="Regenerate only language files from upstream and owned localization sources")
     parser.add_argument("--item-names-only", action="store_true", help="Regenerate only native item/block-item display bindings and language files")
     parser.add_argument("--fridge-only", action="store_true", help="Regenerate only refrigerator blocks, display actor, item and provenance")
-    parser.add_argument("--bag-only", action="store_true", help="Regenerate only the placed bag frames and their existing provenance entries")
+    parser.add_argument("--equipment-only", action="store_true", help="Regenerate only the dishwasher, printer, takeout bag and stove")
+    parser.add_argument("--bag-only", action="store_true", help="Regenerate only the placed bag and its source references")
     parser.add_argument("--plates-only", action="store_true", help="Regenerate only placed meal geometry and its existing provenance entries")
     parser.add_argument("--stove-ui-only", action="store_true", help="Generate only native stove UI routing/layout and its RP UI definitions")
     parser.add_argument("--player-poses-only", action="store_true", help="Regenerate only the three standard-bone player animation assets and their provenance")
@@ -73,14 +116,11 @@ def main():
     if args.fridge_only:
         make_fridge_only(ctx)
         return
+    if args.equipment_only:
+        make_equipment_only(ctx, (make_dishwasher, make_order_machine, make_takeout_bag, make_stove))
+        return
     if args.bag_only:
-        make_takeout_bag(ctx, include_block_definition=False)
-        manifest_path = ctx.out / "asset_conversion_manifest.json"
-        manifest = read_json(manifest_path)
-        outputs = {entry["output"] for entry in ctx.provenance}
-        manifest["assets"] = [entry for entry in manifest["assets"] if entry["output"] not in outputs] + ctx.provenance
-        write_json(manifest_path, manifest)
-        print("Generated placed bag frames; no pack identity or other asset families changed")
+        make_equipment_only(ctx, (make_takeout_bag,), bag_only=True)
         return
     if args.plates_only:
         make_food_plate_display(ctx)
@@ -161,8 +201,7 @@ def main():
                         for path in sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")]) if path.suffix in (".png", ".lang")],
         "adaptations":[FRIDGE_ADAPTATION,
             "Washing table includes the source renderer's static translucent water quad in all 11 plate states; whole-block blend and reverse-winding underside require native sorting/backface review",
-            "Stove keeps six original textures and fuel phases; independent source 20-tick ignition countdown selects finite source-Geo wobble/squash poses at integer ages, published by the existing 10Hz service; neutral/item mesh unchanged; not continuous Java/client-packet or STOP-reset parity",
-            "Dishwasher drawer, door, plate-count visibility and wash vibration sampled into 82 poses including look-target preview; preview geometry is shared rather than per-client",
+            EQUIPMENT_ADAPTATION,
             PLATE_ADAPTATION,
             "Seven original customer actions seek from canonical elapsed time; weighted idle variation changes only between completed clips",
             "Ordinary skins plus seven dated Mojang profile snapshots; optional registered custom lists; separate external-skin provenance, no runtime web skin lookup", "Source-model inventory thumbnails", "Early-game furniture recipes added for survival access"]})

@@ -2,12 +2,11 @@
 // Bedrock adaptation of Order To Cook by breezeth-CN; see THIRD_PARTY_NOTICES.md.
 import { BlockPermutation, EquipmentSlot, GameMode, ItemStack, MolangVariableMap, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { dishwasherFrame, APPLIANCE_TICK_INTERVAL } from "./appliance_motion.js";
-import { createBlockVisual } from "./block_visual.js";
+import { createBlockVisual, createEquipmentVisual } from "./block_visual.js";
 import { createNativeFridgeStorage, compactFridgeInventory, FRIDGE_UPPER, isFridge, isUpperFridge } from "./native_fridge.js";
 import { createNativeStoveStorage } from "./stove_controls.js";
 import { SMOKING_RECIPES } from "./smoking_recipes.js";
-import { initializeStoveFire, igniteStoveFire, advanceStoveFire, stoveFireFrame, stoveIgnitionFrame } from "./stove_fire.js";
+import { initializeStoveFire, igniteStoveFire, advanceStoveFire, stoveFireFrame } from "./stove_fire.js";
 
 export { SMOKING_RECIPES };
 import { playEffects, playbackVolume, plateSound, fridgeDoorEffects, dishwasherTakeEffects, dishwasherTimedEffects, washingEffectBeat, handwashingEffects } from "./audiovisual.js";
@@ -17,6 +16,7 @@ const FRIDGE = `${NS}refrigerator`;
 const FRIDGE_VISUAL = `${NS}fridge_visual`;
 const FRIDGE_FACING_YAW = { north: 180, south: 0, west: 90, east: -90 };
 const STOVE = `${NS}stove`;
+const APPLIANCE_TICK_INTERVAL = 2;
 const STOVE_COOK_TICKS = 200;
 const SINK = `${NS}washingtable`;
 const DISHWASHER = `${NS}dishwasher`;
@@ -268,13 +268,15 @@ export function createApplianceService(ctx) {
   // Entity properties written via Script API become readable next tick.
   // Track the requested targets so opposite events in one tick still win.
   const visualDoors = new WeakMap();
+  const dishwasherVisual = createEquipmentVisual(DISHWASHER);
+  const stoveVisual = createEquipmentVisual(STOVE);
+  const stoveIgnitions = new Map();
   const initializedStoves = new Set();
   const activeStations = new Set();
   const idleDishwashers = new Set();
-  const nativeStations = new Set();
+  const recoverableStations = new Set();
   const loadedLegacyStorage = new Map();
-  // Cosmetic only. Java's preview is local to one client; Bedrock block poses
-  // are shared, so keep the drawer open while any eligible viewer targets it.
+  // Java previews locally. Keep the shared actor open while any eligible viewer targets it.
   const dishwasherPreviews = new Map();
   let lastTick = -1;
   let lastRecoveryTick = -100;
@@ -295,7 +297,7 @@ export function createApplianceService(ctx) {
   function trackStation(station) {
     if (!KINDS.has(station.typeId) || station.typeId === FRIDGE_UPPER) return;
     activeStations.add(station.id);
-    if (station.typeId === FRIDGE || station.typeId === STOVE) nativeStations.add(station.id);
+    if (station.typeId !== SINK) recoverableStations.add(station.id);
     if (isIdleDishwasher(station)) idleDishwashers.add(station.id);
   }
 
@@ -309,9 +311,10 @@ export function createApplianceService(ctx) {
   function stopTracking(id) {
     activeStations.delete(id);
     idleDishwashers.delete(id);
-    nativeStations.delete(id);
+    recoverableStations.delete(id);
     clocks.delete(id);
     initializedStoves.delete(id);
+    stoveIgnitions.delete(id);
     dishwasherPreviews.delete(id);
   }
 
@@ -407,37 +410,25 @@ export function createApplianceService(ctx) {
     if (!block) return;
     const d = data(station);
     if (station.typeId === SINK) return setState(block, `${NS}plates`, d.plates);
-    if (station.typeId === DISHWASHER) {
-      const preview = d.phase === 0 ? dishwasherPreviews.get(station.id) : undefined;
-      const phase = setState(block, `${NS}phase`, preview ? 6 : d.phase);
-      const frame = setState(block, `${NS}frame`, preview
-        ? Math.min(15, Math.floor((gameSystem.currentTick - preview.start) / (1.1667 * 20) * 15))
-        : dishwasherFrame(d));
-      // The Java mesh has only empty, one, two and three-or-more displays.
-      // The full 0..16 batch stays in the saved appliance data.
-      const plates = setState(block, `${NS}plates`, Math.min(d.plates, 3));
-      return phase && frame && plates;
-    }
-    if (station.typeId === STOVE) {
-      // Publish fuel, pose and progress together, without rewriting the block
-      // on ticks when all its visible states are unchanged.
-      const age = stoveIgnitionFrame(d);
-      const cookStage = Math.min(8, Math.ceil(d.cookProgress * 8 / STOVE_COOK_TICKS));
-      const states = { [`${NS}lit`]: d.litTime > 0, [`${NS}fire_frame`]: stoveFireFrame(d),
-        [`${NS}ignition_frame`]: age % 16, [`${NS}ignition_frame_high`]: age >= 16,
-        [`${NS}cook_stage`]: cookStage };
-      try {
-        let permutation = block.permutation;
-        let changed = false;
-        for (const [state, value] of Object.entries(states)) {
-          if (permutation.getState(state) !== value) {
-            permutation = permutation.withState(state, value);
-            changed = true;
-          }
-        }
-        if (changed) block.setPermutation(permutation);
-      } catch { /* Missing resources cannot change the saved cooking state. */ }
-    }
+    try {
+      if (station.typeId === DISHWASHER) {
+        const preview = d.phase === 0 ? dishwasherPreviews.get(station.id) : undefined;
+        const durations = dishwasherDurations(d.plates);
+        const age = preview ? Math.min(24, gameSystem.currentTick - preview.start) :
+          Math.max(0, (durations[d.phase] ?? 0) - d.remainingTicks);
+        const phase = preview ? 6 : d.phase;
+        const key = phase === 6 && age >= 24 ? "preview_open" : phase;
+        dishwasherVisual.sync(block, { phase, plates: Math.min(d.plates, 3) }, { key, age });
+      }
+      if (station.typeId === STOVE) {
+        const ignition = stoveIgnitions.get(station.id);
+        const cookStage = Math.min(8, Math.ceil(d.cookProgress * 8 / STOVE_COOK_TICKS));
+        stoveVisual.sync(block, { lit: d.litTime > 0, fire_frame: stoveFireFrame(d), cook_stage: cookStage },
+          d.fireAnimationTicks > 0
+            ? { key: ignition ?? 0, age: 20 - d.fireAnimationTicks }
+            : { key: "settled", age: 20 });
+      }
+    } catch { return false; /* Gameplay state remains in the persistent station. */ }
     return true;
   }
 
@@ -596,6 +587,12 @@ export function createApplianceService(ctx) {
 
   function onVisualBreak(block, permutation) {
     const typeId = permutation?.type?.id;
+    const visual = typeId === DISHWASHER ? dishwasherVisual : typeId === STOVE ? stoveVisual : undefined;
+    if (visual) {
+      try { visual.remove(block.dimension, block.location); }
+      catch { /* A later entity load checks for a missing anchor. */ }
+      return;
+    }
     if (typeId !== FRIDGE && typeId !== FRIDGE_UPPER) return;
     const upper = typeId === FRIDGE_UPPER || permutation.getState(`${NS}half`) === "upper";
     const anchor = upper ? { ...block.location, y: block.location.y - 1 } : block.location;
@@ -892,6 +889,7 @@ export function createApplianceService(ctx) {
           d.litTime = duration;
           d.litDuration = duration;
           igniteStoveFire(d);
+          stoveIgnitions.set(station.id, gameSystem.currentTick - ticks + step + 1);
           changed = true;
         }
       }
@@ -937,12 +935,16 @@ export function createApplianceService(ctx) {
     if (effect === "burst") for (let i = 0; i < 6; i++) safeParticle(block.dimension, "minecraft:basic_smoke_particle", position);
   }
 
+  function dishwasherDurations(plates) {
+    return { 1: 14, 2: 30, 3: plates > 8 ? 80 : 40, 4: 24 };
+  }
+
   function tickDishwasher(station, ticks) {
     const d = data(station);
     if (d.phase === 0 || d.phase === 5) return;
     const block = loadedStation(station);
     const facing = block?.permutation.getState("minecraft:cardinal_direction") || "north";
-    const durations = { 1: 14, 2: 30, 3: d.plates > 8 ? 80 : 40, 4: 24 };
+    const durations = dishwasherDurations(d.plates);
     let remaining = ticks;
     while (remaining > 0 && d.phase !== 0 && d.phase !== 5) {
       const duration = durations[d.phase];
@@ -1047,7 +1049,7 @@ export function createApplianceService(ctx) {
     const station = ctx.getStation(normalized);
     if (!accessible(player, station)) return true;
     data(station);
-    if (station.typeId === FRIDGE || station.typeId === STOVE) nativeStations.add(station.id);
+    if (station.typeId !== SINK) recoverableStations.add(station.id);
     try {
       if (isFridge(block)) {
         if (!nativeFridge.peek(station)) {
@@ -1123,16 +1125,19 @@ export function createApplianceService(ctx) {
     return true;
   }
 
-  function recoverNativeAppliances() {
-    // Commands can remove native blocks without emitting a break event. Check
-    // only registered native appliances. Native containers spill themselves.
-    for (const id of nativeStations) {
+  function recoverApplianceAnchors() {
+    // Commands can replace an appliance without emitting a break event.
+    // Read only registered anchors; unloaded blocks do not prove removal.
+    for (const id of recoverableStations) {
       const station = ctx.getStationById(id);
-      if (!station || ![FRIDGE, STOVE].includes(station.typeId)) { nativeStations.delete(id); continue; }
-      if (station.typeId === STOVE) {
-        if (!station.nativeStove || station.storageId) continue;
+      if (!station || ![FRIDGE, STOVE, DISHWASHER].includes(station.typeId)) { recoverableStations.delete(id); continue; }
+      if (station.typeId !== FRIDGE) {
         const block = blockFor(station);
-        if (block?.isValid && block.typeId !== STOVE) {
+        if (!block?.isValid || block.typeId === station.typeId || block.typeId === "minecraft:unknown") continue;
+        const visual = station.typeId === STOVE ? stoveVisual : dishwasherVisual;
+        try { if (visual.has(block)) visual.remove(block.dimension, block.location); }
+        catch { /* Keep the anchor eligible for the next recovery pass. */ }
+        if (station.typeId === STOVE && station.nativeStove && !station.storageId) {
           ctx.deleteStation(id);
           stopTracking(id);
         }
@@ -1210,6 +1215,7 @@ export function createApplianceService(ctx) {
       if (!block) {
         clocks.delete(station.id);
         initializedStoves.delete(station.id);
+        stoveIgnitions.delete(station.id);
         if (station.typeId === FRIDGE) resetFridgeSessions(station);
         continue;
       }
@@ -1251,7 +1257,7 @@ export function createApplianceService(ctx) {
     }
     if (now - lastRecoveryTick >= 100) {
       lastRecoveryTick = now;
-      recoverNativeAppliances();
+      recoverApplianceAnchors();
       // A loaded legacy anchor can be changed by command with no event. Keep
       // the recovery fallback on these already-known helpers, without querying dimensions.
       for (const [id, entity] of loadedLegacyStorage) {
@@ -1304,6 +1310,20 @@ export function createApplianceService(ctx) {
     return amount;
   }
 
+  function onEquipmentVisualLoad(visual, entity) {
+    try {
+      const block = visual.onLoad(entity);
+      if (!block) return;
+      const station = ctx.findStation(block);
+      if (!station) return;
+      if (station.typeId === STOVE && !initializedStoves.has(station.id)) {
+        initializeStoveFire(data(station));
+        initializedStoves.add(station.id);
+      }
+      updateVisual(station);
+    } catch { /* The appliance service retries while its anchor is loaded. */ }
+  }
+
   function init() {
     // main calls init from worldLoad. Scheduling also stays safe if init is moved
     // to early execution; do not wait for a second worldLoad event that never fires.
@@ -1314,6 +1334,9 @@ export function createApplianceService(ctx) {
           const dimension = gameWorld.getDimension(dimensionId);
           for (const entity of dimension.getEntities({ type: STORAGE, tags: [`${NS}appliance_storage`] })) onStorageLoad(entity);
           for (const entity of dimension.getEntities({ type: FRIDGE_VISUAL })) onFridgeVisualLoad(entity);
+          for (const visual of [dishwasherVisual, stoveVisual]) {
+            for (const entity of dimension.getEntities({ type: visual.typeId })) onEquipmentVisualLoad(visual, entity);
+          }
         } catch { /* A later entity load retries unavailable storage. */ }
       }
       gameSystem.runInterval(tick, APPLIANCE_TICK_INTERVAL);
@@ -1321,8 +1344,14 @@ export function createApplianceService(ctx) {
     gameWorld.afterEvents.entityLoad.subscribe(({ entity }) => {
       if (entity.typeId === STORAGE) onStorageLoad(entity);
       else if (entity.typeId === FRIDGE_VISUAL) onFridgeVisualLoad(entity);
+      else if (entity.typeId === dishwasherVisual.typeId) onEquipmentVisualLoad(dishwasherVisual, entity);
+      else if (entity.typeId === stoveVisual.typeId) onEquipmentVisualLoad(stoveVisual, entity);
     });
-    gameWorld.afterEvents.entityRemove.subscribe(({ removedEntityId }) => fridgeVisual.forget(removedEntityId));
+    gameWorld.afterEvents.entityRemove.subscribe(({ removedEntityId }) => {
+      fridgeVisual.forget(removedEntityId);
+      dishwasherVisual.forget(removedEntityId);
+      stoveVisual.forget(removedEntityId);
+    });
     gameWorld.afterEvents.blockContainerOpened.subscribe(onContainerOpened);
     gameWorld.afterEvents.blockContainerClosed.subscribe(onContainerClosed);
     gameWorld.afterEvents.playerLeave.subscribe(event => {

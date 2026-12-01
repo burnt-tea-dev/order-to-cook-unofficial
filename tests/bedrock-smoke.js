@@ -23,6 +23,11 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   run(event.message).catch(error => console.error('OTC_NATIVE_FATAL ' + String(error?.stack || error))).finally(() => { running = false; });
 });
 
+function equipmentVisual(block) {
+  const location = { ...block.location, x: block.location.x + 0.5, z: block.location.z + 0.5 };
+  return block.dimension.getEntities({ type: `${block.typeId}_visual`, location, maxDistance: 0.25 })[0];
+}
+
 async function run(mode) {
   const checks = [];
   function test(name, condition, detail = '') { checks.push({ name, passed: !!condition, detail }); if (!condition) console.error('OTC_NATIVE_FAIL ' + name + ' ' + detail); }
@@ -46,7 +51,7 @@ async function run(mode) {
     test('refrigerator persisted state accepts independent frame encoding', fridge.permutation.getState('ordertocook:frame') === 0 && fridge.above()?.permutation.getState('ordertocook:frame') === 0);
     const washer = dim.getBlock({ x: 10, y: 4, z: 0 });
     test('finished dishwasher retains all plates across restart or upgrade', getStation(washer).appliance?.plates === 16 && getStation(washer).appliance?.phase === 5);
-    test('finished dishwasher loads new final frame permutation', washer.permutation.getState('ordertocook:frame') === 15);
+    test('finished dishwasher restores its display phase', equipmentVisual(washer)?.getProperty('ordertocook:phase') === 5);
     if (mode === 'upgrade') {
       test('saved baseline is alpha.1 QA schema', !expected.addonVersion && !expected.meal);
       test('completed alpha.1 history does not mint a new dirty plate', !(restaurant.pendingDishes || []).length && !dim.getEntities({ type: DINING_ENTITY }).length);
@@ -89,13 +94,12 @@ async function run(mode) {
   }
   visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:refrigerator', { 'ordertocook:closing': true, 'ordertocook:frame': 5 }));
   test('fridge original close-clip selector is accepted by the engine', visualBlock.permutation.getState('ordertocook:closing') === true && visualBlock.permutation.getState('ordertocook:frame') === 5);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:dishwasher', { 'ordertocook:phase': 6, 'ordertocook:frame': 15 }));
-  test('dishwasher visual preview is a legal native permutation', visualBlock.permutation.getState('ordertocook:phase') === 6 && visualBlock.permutation.getState('ordertocook:frame') === 15);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:order_machine', { 'ordertocook:mode': 'printing', 'ordertocook:frame': 15 }));
-  test('printer original terminal animation pose is a legal native permutation', visualBlock.permutation.getState('ordertocook:mode') === 'printing' && visualBlock.permutation.getState('ordertocook:frame') === 15);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:takeout_bag', { 'ordertocook:frame': 1 }));
-  await WAIT(12);
-  test('bag native tick completes its finite placement animation without a viewer', visualBlock.permutation.getState('ordertocook:frame') === 0);
+  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:takeout_bag', { 'ordertocook:frame': 7 }));
+  hooks.onPlace(visualBlock);
+  await WAIT(1);
+  test('an old bag frame migrates into the native display age', equipmentVisual(visualBlock)?.getProperty('ordertocook:pose_age') === 6);
+  await WAIT(5);
+  test('the migrated bag reaches its settled pose', equipmentVisual(visualBlock)?.getProperty('ordertocook:pose_age') === 10);
   visualBlock.setType('minecraft:air');
   const visualCustomer = dim.spawnEntity('ordertocook:customer', { x: 14.5, y: 4, z: 12.5 });
   visualCustomer.setProperty('ordertocook:action_elapsed', 3.25);
@@ -245,7 +249,7 @@ async function run(mode) {
   await until(12000);
   test('native stove cooks three lanes', stoveContainer.getItem(4)?.typeId === 'minecraft:cooked_beef' && stoveContainer.getItem(5)?.typeId === 'minecraft:cooked_chicken' && stoveContainer.getItem(6)?.typeId === 'minecraft:baked_potato');
   test('native dishwasher completes all 16 plates', getStation(washer).appliance?.phase === 5 && getStation(washer).appliance?.plates === 16);
-  test('native dishwasher selects the final source pose', washer.permutation.getState('ordertocook:frame') === 15);
+  test('native dishwasher displays the ready pose and maximum visible plates', equipmentVisual(washer)?.getProperty('ordertocook:phase') === 5 && equipmentVisual(washer)?.getProperty('ordertocook:plates') === 3);
   await runCustomerChecks({ world, system, hooks, restaurant, player: fakePlayer, dimension: dim, test, wait: WAIT });
   // Leave a genuine second paid meal in progress. Reload must retain the same
   // clock/token, finish while offline, and allow one collection after restart.

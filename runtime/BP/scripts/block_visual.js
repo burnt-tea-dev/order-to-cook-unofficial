@@ -97,5 +97,49 @@ export function createBlockVisual(typeId, matchesBlock, rotationFor) {
     }
   }
 
-  return { ensure, onLoad, forget, remove };
+  function has(block) {
+    return attached.get(anchorKey(block.dimension, block.location))?.isValid === true;
+  }
+
+  return { ensure, onLoad, forget, remove, has };
+}
+
+
+const FACING_YAW = { north: 180, south: 0, west: 90, east: -90 };
+
+/** Publish changes immediately; the client animates between these updates. */
+export function createEquipmentVisual(blockId) {
+  const typeId = `${blockId}_visual`;
+  const visual = createBlockVisual(typeId, block => block.typeId === blockId,
+    block => FACING_YAW[String(block.permutation.getState("minecraft:cardinal_direction"))] ?? FACING_YAW.north);
+  const requested = new WeakMap();
+
+  function sync(block, properties, motion) {
+    const entity = visual.ensure(block);
+    let previous = requested.get(entity);
+    if (!previous) {
+      previous = { properties: new Map(), revision: Number(entity.getProperty("ordertocook:pose_revision")) || 0 };
+      requested.set(entity, previous);
+    }
+    for (const [key, value] of Object.entries(properties)) {
+      if (previous.properties.get(key) === value) continue;
+      entity.setProperty(`ordertocook:${key}`, value);
+      previous.properties.set(key, value);
+    }
+    if (motion && previous.motion !== motion.key) {
+      const revision = (previous.revision + 1) % 65536;
+      entity.setProperty("ordertocook:pose_age", motion.age);
+      entity.setProperty("ordertocook:pose_revision", revision);
+      Object.assign(previous, { motion: motion.key, revision });
+    }
+    return entity;
+  }
+
+  function onLoad(entity) {
+    const block = visual.onLoad(entity);
+    requested.delete(entity);
+    return block;
+  }
+
+  return { ...visual, typeId, sync, onLoad };
 }

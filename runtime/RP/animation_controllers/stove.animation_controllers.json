@@ -1,0 +1,17 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ordertocook.stove": {
+      "initial_state": "placed",
+      "states": {
+        "placed": {
+          "animations": [
+            {
+              "fire": "v.pose_time < 1.0"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

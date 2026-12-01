@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appliances, FakeItem, FakePlayer, makeEnvironment, place, advance } from './appliances.harness.js';
 
-const value = (block, state) => block.permutation.getState(`ordertocook:${state}`);
+const visual = block => block.dimension.getEntities({ type: 'ordertocook:dishwasher_visual' })[0];
+const value = (block, state) => visual(block).getProperty(`ordertocook:${state}`);
 
 function setup() {
   const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx);
@@ -23,9 +24,11 @@ test('looking with a dirty plate previews the original drawer without moving inv
   let saves = 0; env.ctx.saveStation = () => { saves++; };
   service.tick();
   assert.equal(value(block, 'phase'), 6);
-  assert.equal(value(block, 'frame'), 0);
+  assert.equal(value(block, 'pose_age'), 0);
+  const revision = value(block, 'pose_revision');
   advance(service, env, 24);
-  assert.equal(value(block, 'frame'), 15);
+  assert.notEqual(value(block, 'pose_revision'), revision);
+  assert.equal(value(block, 'pose_age'), 24);
   assert.equal(station.appliance.phase, 0);
   assert.equal(station.appliance.plates, 0);
   assert.equal(player.container.getItem(0).amount, 2);
@@ -36,7 +39,7 @@ test('looking with a dirty plate previews the original drawer without moving inv
   assert.deepEqual(preview, { id: 'ordertocook:dishwasher_out', location: { x: 0.5, y: 0.6, z: 0.5 }, pitch: 1 });
   player.viewedBlock = undefined; advance(service, env, 2);
   assert.equal(value(block, 'phase'), 0);
-  assert.equal(value(block, 'frame'), 0);
+  assert.equal(value(block, 'pose_age'), 0);
 });
 
 test('offhand preview closes on permission loss and never opens a working dishwasher', () => {
@@ -52,7 +55,7 @@ test('offhand preview closes on permission loss and never opens a working dishwa
   player.getComponent = getComponent;
   player.container.setItem(0, new FakeItem('ordertocook:dirty_plate'));
   service.onInteract(player, block);
-  advance(service, env, 2); assert.equal(value(block, 'phase'), 2);
+  assert.equal(value(block, 'phase'), 2);
   assert.equal(player.sounds.length, 1);
 });
 
@@ -65,16 +68,17 @@ test('multiple viewers keep one shared preview open and a batch immediately repl
   service.tick(); advance(service, env, 10);
   player.viewedBlock = undefined; advance(service, env, 2);
   assert.equal(value(block, 'phase'), 6);
-  assert.equal(value(block, 'frame'), 7);
+  assert.equal(value(block, 'pose_age'), 0);
   service.onInteract(player, block);
   assert.equal(station.appliance.phase, 2);
   assert.equal(station.appliance.plates, 2);
   assert.equal(value(block, 'phase'), 2);
-  assert.equal(value(block, 'frame'), 0);
+  assert.equal(value(block, 'plates'), 2);
+  assert.equal(value(block, 'pose_age'), 0);
   advance(service, env, 2); assert.equal(value(block, 'phase'), 2);
 });
 
-test('preview from an unloaded or removed device does not survive service restart', () => {
+test('restart clears the preview and recovery removes a display after its block is silently replaced', () => {
   const { env, service, block, station, player } = setup();
   service.tick(); advance(service, env, 10);
   assert.equal(value(block, 'phase'), 6);
@@ -84,6 +88,9 @@ test('preview from an unloaded or removed device does not survive service restar
   assert.equal(value(block, 'phase'), 0);
   assert.equal(station.appliance.phase, 0);
   assert.equal(player.container.getItem(0).amount, 2);
+  block.setType('minecraft:air');
+  advance(restarted, env, 100);
+  assert.equal(visual(block), undefined);
 });
 
 test('no idle dishwasher skips player reads and clears the previous preview session', () => {
@@ -102,6 +109,8 @@ test('no idle dishwasher skips player reads and clears the previous preview sess
   assert.equal(queries, 1, 'working appliances have no preview and need no player inventory clones');
   advance(service, env, 92);
   assert.equal(station.appliance.phase, 5);
+  assert.equal(value(block, 'phase'), 5);
+  assert.equal(value(block, 'plates'), 2);
   service.onInteract(player, block);
   player.container.setItem(0, new FakeItem('ordertocook:dirty_plate'));
   advance(service, env, 14);

@@ -574,138 +574,6 @@
       "operation": "Java elements, rescale, reflected coordinates and per-face UV conversion; one exact duplicate chair leg removed"
     },
     {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_1.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_1.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_2.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_2.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_3.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_3.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_4.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_4.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_5.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_5.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_6.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_6.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_7.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_7.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_8.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_8.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_9.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_9.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/blocks/takeout_bag_10.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/models/blocks/takeout_bag_10.geo.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
-      "operation": "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint"
-    },
-    {
       "source": "common/src/main/resources/assets/ordertocook/models/block/shelf_idle.json",
       "output": "RP/models/blocks/shelf_0.geo.json",
       "sha256": "268c0d0175f43cff56da5430fbc7906422c2c1c2b60c6dec5036c80f1c540442",
@@ -1756,1446 +1624,6 @@
       "operation": "Original food stages for the shared prepared and dining block"
     },
     {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_idle_0.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_idle_0.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_0.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_0.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_1.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_1.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_2.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_2.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_3.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_3.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_4.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_4.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_5.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_5.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_6.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_6.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_7.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_7.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_8.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_8.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_9.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_9.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_10.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_10.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_11.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_11.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_12.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_12.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_13.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_13.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_14.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_14.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_printing_15.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_printing_15.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/blocks/order_machine_waiting_0.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/models/blocks/order_machine_waiting_0.geo.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "Complete original Geo printer; original neworder 1s rise/squash/wobble sampled into 16 poses; idle paper hidden and waiting endpoint held"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_0_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 0, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_0_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 0, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_1.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_1.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_2.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_2.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_3.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_3.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_4.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_4.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_5.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_5.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_6.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_6.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_7.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_7.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_8.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_8.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_9.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_9.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_10.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_10.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_11.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_11.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_12.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_12.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_13.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_13.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_14.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_14.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_1_15.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 1, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_1_15.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 1, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_1.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_1.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_2.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_2.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_3.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_3.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_4.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_4.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_5.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_5.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_6.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_6.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_7.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_7.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_8.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_8.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_9.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_9.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_10.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_10.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_11.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_11.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_12.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_12.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_13.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_13.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_14.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_14.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_2_15.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 2, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_2_15.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 2, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_1.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_1.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_2.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_2.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_3.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_3.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_4.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_4.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_5.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_5.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_6.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_6.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_7.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_7.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_8.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_8.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_9.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_9.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_10.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_10.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_11.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_11.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_12.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_12.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_13.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_13.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_14.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_14.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_3_15.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 3, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_3_15.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 3, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_1.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_1.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_2.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_2.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_3.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_3.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_4.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_4.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_5.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_5.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_6.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_6.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_7.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_7.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_8.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_8.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_9.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_9.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_10.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_10.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_11.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_11.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_12.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_12.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_13.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_13.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_14.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_14.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_4_15.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 4, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_4_15.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 4, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_5_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 5, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_5_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 5, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_0.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_0.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 0; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_1.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_1.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 1; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_2.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_2.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 2; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_3.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_3.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 3; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_4.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_4.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 4; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_5.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_5.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 5; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_6.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_6.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 6; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_7.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_7.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 7; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_8.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_8.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 8; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_9.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_9.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 9; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_10.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_10.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 10; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_11.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_11.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 11; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_12.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_12.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 12; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_13.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_13.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 13; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_14.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_14.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 14; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/blocks/dishwasher_6_15.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Source phase 6, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/models/blocks/dishwasher_6_15.geo.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "Source phase 6, frame 15; per-axis squash, signed-cavity UV and count-selected plates; cuboid descendant-shear approximation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
-      "output": "RP/textures/ordertocook/block/stove_progress.png",
-      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
-      "operation": "Forge stove flame and arrow sprites with the GUI background removed"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/models/block/stove.json",
-      "output": "RP/models/blocks/stove.geo.json",
-      "sha256": "a447396bc78980d8f2581f5c9a33ecd142168ee7cf63dd03450358ec5eda9dd2",
-      "operation": "Java elements, rescale, reflected coordinates and per-face UV conversion"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_1.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 1/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_1.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 1/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_2.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 2/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_2.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 2/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_3.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 3/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_3.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 3/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_4.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 4/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_4.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 4/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_5.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 5/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_5.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 5/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_6.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 6/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_6.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 6/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_7.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 7/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_7.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 7/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_8.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 8/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_8.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 8/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_9.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 9/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_9.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 9/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_10.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 10/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_10.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 10/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_11.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 11/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_11.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 11/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_12.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 12/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_12.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 12/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_13.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 13/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_13.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 13/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_14.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 14/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_14.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 14/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_15.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 15/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_15.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 15/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_16.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 16/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_16.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 16/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_17.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 17/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_17.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 17/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_18.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 18/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_18.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 18/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/blocks/stove_ignition_19.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Registered stove GeoModel fire clip at age 19/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/models/blocks/stove_ignition_19.geo.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "Registered stove GeoModel fire clip at age 19/20s; original 17 faces, hierarchy and UV; neutral keeps canonical idle mesh"
-    },
-    {
       "source": "common/src/main/resources/assets/ordertocook/npc_names.json",
       "output": "BP/scripts/customer_names.js",
       "sha256": "c2251f72bebf6cce6135ccc6ca9e4a68a2809f47986e06aedd5c4d70a7320357",
@@ -3368,6 +1796,246 @@
       "output": "BP/blocks/refrigerator.json",
       "sha256": "5777bbf7e1cecf1bb7567f20298fd79e54d464ffd37660420ffbd3d6b8d97ad7",
       "operation": "Complete Java refrigerator item parent, all faces/UVs; half-size mesh about item centre with original Java display transforms; independent of placed halves"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
+      "output": "RP/models/blocks/dishwasher_item.geo.json",
+      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
+      "operation": "Closed dishwasher item without dishes"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
+      "output": "RP/models/entity/dishwasher_visual.geo.json",
+      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
+      "operation": "Original placed rig with Bedrock geometry normalization"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
+      "output": "RP/animations/dishwasher.animation.json",
+      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
+      "operation": "Original skeletal channels and Molang expressions, with GeckoLib easing expanded"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
+      "output": "RP/animation_controllers/dishwasher.animation_controllers.json",
+      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
+      "operation": "Select source clips from synced appliance properties"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
+      "output": "RP/render_controllers/dishwasher.render_controllers.json",
+      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
+      "operation": "Render the placed mesh and property-selected parts"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
+      "output": "RP/entity/dishwasher_visual.entity.json",
+      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
+      "operation": "Bind placed rig to its display actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
+      "output": "BP/entities/dishwasher_visual.json",
+      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
+      "operation": "Sync the animation state without moving equipment inventory into an actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
+      "output": "RP/models/blocks/order_machine_item.geo.json",
+      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
+      "operation": "Printer item with no ticket"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
+      "output": "RP/models/entity/order_machine_visual.geo.json",
+      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
+      "operation": "Original placed rig with Bedrock geometry normalization"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
+      "output": "RP/animations/order_machine.animation.json",
+      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
+      "operation": "Original skeletal channels and Molang expressions, with GeckoLib easing expanded"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
+      "output": "RP/animation_controllers/order_machine.animation_controllers.json",
+      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
+      "operation": "Select source clips from synced appliance properties"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
+      "output": "RP/render_controllers/order_machine.render_controllers.json",
+      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
+      "operation": "Render the placed mesh and property-selected parts"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
+      "output": "RP/entity/order_machine_visual.entity.json",
+      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
+      "operation": "Bind placed rig to its display actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
+      "output": "BP/entities/order_machine_visual.json",
+      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
+      "operation": "Sync the animation state without moving equipment inventory into an actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
+      "output": "RP/models/blocks/takeout_bag_item.geo.json",
+      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
+      "operation": "Settled bag with the original fold separation"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
+      "output": "RP/models/entity/takeout_bag_visual.geo.json",
+      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
+      "operation": "Original placed rig with Bedrock geometry normalization"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
+      "output": "RP/animations/takeout_bag.animation.json",
+      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
+      "operation": "Original skeletal channels and Molang expressions, with GeckoLib easing expanded"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
+      "output": "RP/animation_controllers/takeout_bag.animation_controllers.json",
+      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
+      "operation": "Select source clips from synced appliance properties"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
+      "output": "RP/render_controllers/takeout_bag.render_controllers.json",
+      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
+      "operation": "Render the placed mesh and property-selected parts"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
+      "output": "RP/entity/takeout_bag_visual.entity.json",
+      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
+      "operation": "Bind placed rig to its display actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
+      "output": "BP/entities/takeout_bag_visual.json",
+      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
+      "operation": "Sync the animation state without moving equipment inventory into an actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/models/block/stove.json",
+      "output": "RP/models/blocks/stove_item.geo.json",
+      "sha256": "a447396bc78980d8f2581f5c9a33ecd142168ee7cf63dd03450358ec5eda9dd2",
+      "operation": "Java elements, rescale, reflected coordinates and per-face UV conversion"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_visual.png",
+      "sha256": "e0d4fed8d6140b32708c6a75b6f0aeb380191e06c3bcb3122c084d0ff8400f2b",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove_fire.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_visual.png",
+      "sha256": "f96e48fed36190dd24c10ebd28961b89e1a189cebfd084a3ed5fcc42df4ecb5e",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove_fire_0.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_0_visual.png",
+      "sha256": "1e5daa50715f13ba739b52b7258a73e24884666c899da25069ab3adfbcc4a1be",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_0_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove_fire_1.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_1_visual.png",
+      "sha256": "618ae232ba2f83b7be272fe4a8c72475546940c6d7acb4bd8847d8b54b47eb72",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_1_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove_fire_2.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_2_visual.png",
+      "sha256": "2e7fd6c963f7312aed1dfd2b57fb583a5d78d4aa4568daf576a27ba5e7ce4954",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_2_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/block/stove_fire_3.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_3_visual.png",
+      "sha256": "18fedd4de5bd5823369e76430b8d876a1f8eefd826b66831f611c8268f5f08f0",
+      "operation": "Original fire stage texture above the stove progress sprites"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/textures/gui/stove.png",
+      "output": "RP/textures/ordertocook/block/stove_fire_3_visual.png",
+      "sha256": "001ad49f25328092e06fd1fe7ca73ff4b62e704cbc304e358f040eb954cf7d42",
+      "operation": "Stove progress sprites share the placed rig's atlas"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
+      "output": "RP/models/entity/stove_visual.geo.json",
+      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
+      "operation": "Original placed rig with Bedrock geometry normalization"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
+      "output": "RP/animations/stove.animation.json",
+      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
+      "operation": "Original skeletal channels and Molang expressions, with GeckoLib easing expanded"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
+      "output": "RP/animation_controllers/stove.animation_controllers.json",
+      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
+      "operation": "Select source clips from synced appliance properties"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
+      "output": "RP/render_controllers/stove.render_controllers.json",
+      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
+      "operation": "Render the placed mesh and property-selected parts"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
+      "output": "RP/entity/stove_visual.entity.json",
+      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
+      "operation": "Bind placed rig to its display actor"
+    },
+    {
+      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
+      "output": "BP/entities/stove_visual.json",
+      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
+      "operation": "Sync the animation state without moving equipment inventory into an actor"
     }
   ],
   "port_assets": [
@@ -3401,11 +2069,10 @@
     }
   ],
   "adaptations": [
+    "Dishwasher, printer, takeout bag and stove use original placed rigs and client-interpolated clips; dishwasher preview is shared",
+    "The food plate display carries prepared meals and all forty dining stages. The original half-second placement effect shares the block's placed mesh.",
     "One original refrigerator rig; client interpolates GeckoLib-eased door and shared cabinet keyframes",
     "Washing table includes the source renderer's static translucent water quad in all 11 plate states; whole-block blend and reverse-winding underside require native sorting/backface review",
-    "Stove keeps six original textures and fuel phases; independent source 20-tick ignition countdown selects finite source-Geo wobble/squash poses at integer ages, published by the existing 10Hz service; neutral/item mesh unchanged; not continuous Java/client-packet or STOP-reset parity",
-    "Dishwasher drawer, door, plate-count visibility and wash vibration sampled into 82 poses including look-target preview; preview geometry is shared rather than per-client",
-    "The food plate display carries prepared meals and all forty dining stages. The original half-second placement effect shares the block's placed mesh.",
     "Seven original customer actions seek from canonical elapsed time; weighted idle variation changes only between completed clips",
     "Ordinary skins plus seven dated Mojang profile snapshots; optional registered custom lists; separate external-skin provenance, no runtime web skin lookup",
     "Source-model inventory thumbnails",

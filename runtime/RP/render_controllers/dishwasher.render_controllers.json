@@ -1,0 +1,54 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.ordertocook.dishwasher": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ],
+      "part_visibility": [
+        {
+          "drity_dish_1": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "drity_dish_2": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 1"
+        },
+        {
+          "drity_dish_3": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "drity_dish_4": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "drity_dish_5": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 2"
+        },
+        {
+          "drity_dish_6": "(q.property('ordertocook:phase') == 2) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "clear_dish_1": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "clear_dish_2": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 1"
+        },
+        {
+          "clear_dish_3": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "clear_dish_4": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 3"
+        },
+        {
+          "clear_dish_5": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 2"
+        },
+        {
+          "clear_dish_6": "(q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5) && q.property('ordertocook:plates') >= 3"
+        }
+      ]
+    }
+  }
+}

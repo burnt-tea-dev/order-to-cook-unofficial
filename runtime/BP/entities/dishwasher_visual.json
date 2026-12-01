@@ -1,0 +1,74 @@
+{
+  "format_version": "1.26.60",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "ordertocook:dishwasher_visual",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "ordertocook:phase": {
+          "type": "int",
+          "range": [
+            0,
+            6
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "ordertocook:plates": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "ordertocook:pose_age": {
+          "type": "int",
+          "range": [
+            0,
+            80
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "ordertocook:pose_revision": {
+          "type": "int",
+          "range": [
+            0,
+            65535
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:persistent": {},
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:collision_box": {
+        "width": 0,
+        "height": 0
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "deals_damage": "no"
+          }
+        ]
+      }
+    }
+  }
+}

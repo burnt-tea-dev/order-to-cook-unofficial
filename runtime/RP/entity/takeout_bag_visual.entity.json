@@ -1,0 +1,38 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ordertocook:takeout_bag_visual",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/ordertocook/block/takeout_bag_placed"
+      },
+      "geometry": {
+        "default": "geometry.ordertocook.takeout_bag_visual"
+      },
+      "animations": {
+        "maked": "animation.ordertocook.takeout_bag.maked",
+        "placed": "controller.animation.ordertocook.takeout_bag"
+      },
+      "scripts": {
+        "initialize": [
+          "v.phase = -1;",
+          "v.pose_time = 0;"
+        ],
+        "pre_animation": [
+          "t.phase = q.property('ordertocook:pose_revision');",
+          "v.pose_time = v.phase == t.phase ? v.pose_time + q.delta_time : q.property('ordertocook:pose_age') / 20;",
+          "v.phase = t.phase;"
+        ],
+        "animate": [
+          "placed"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.ordertocook.takeout_bag"
+      ]
+    }
+  }
+}

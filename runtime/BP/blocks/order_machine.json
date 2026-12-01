@@ -42,7 +42,14 @@
       }
     },
     "components": {
-      "minecraft:geometry": "geometry.ordertocook.order_machine_idle_0",
+      "minecraft:geometry": {
+        "identifier": "geometry.ordertocook.order_machine_item",
+        "bone_visibility": {
+          "order": false,
+          "group2": false,
+          "group": false
+        }
+      },
       "minecraft:material_instances": {
         "*": {
           "texture": "ordertocook_block_order_machine_geo",
@@ -92,6 +99,16 @@
       },
       "ordertocook:interact": {},
       "minecraft:display_name": "senluo.tooltip.tile.ordertocook:order_machine.name",
+      "minecraft:item_visual": {
+        "geometry": "geometry.ordertocook.order_machine_item",
+        "material_instances": {
+          "*": {
+            "texture": "ordertocook_block_order_machine_geo",
+            "render_method": "alpha_test",
+            "ambient_occlusion": false
+          }
+        }
+      },
       "minecraft:tick": {
         "interval_range": [
           1,
@@ -148,114 +165,6 @@
               0
             ]
           }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'idle'",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_idle_0"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 0",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_0"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 1",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_1"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 2",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_2"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 3",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_3"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 4",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_4"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 5",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_5"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 6",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_6"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 7",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_7"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 8",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_8"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 9",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_9"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 10",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_10"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 11",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_11"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 12",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_12"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 13",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_13"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 14",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_14"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'printing' && q.block_state('ordertocook:frame') == 15",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_printing_15"
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:mode') == 'waiting'",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.order_machine_waiting_0"
         }
       }
     ]

@@ -1,0 +1,43 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ordertocook:stove_visual",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/ordertocook/block/stove_visual",
+        "fire_1": "textures/ordertocook/block/stove_fire_visual",
+        "fire_2": "textures/ordertocook/block/stove_fire_0_visual",
+        "fire_3": "textures/ordertocook/block/stove_fire_1_visual",
+        "fire_4": "textures/ordertocook/block/stove_fire_2_visual",
+        "fire_5": "textures/ordertocook/block/stove_fire_3_visual"
+      },
+      "geometry": {
+        "default": "geometry.ordertocook.stove_visual"
+      },
+      "animations": {
+        "fire": "animation.ordertocook.stove.fire",
+        "placed": "controller.animation.ordertocook.stove"
+      },
+      "scripts": {
+        "initialize": [
+          "v.phase = -1;",
+          "v.pose_time = 0;"
+        ],
+        "pre_animation": [
+          "t.phase = q.property('ordertocook:pose_revision');",
+          "v.pose_time = v.phase == t.phase ? v.pose_time + q.delta_time : q.property('ordertocook:pose_age') / 20;",
+          "v.phase = t.phase;"
+        ],
+        "animate": [
+          "placed"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.ordertocook.stove"
+      ]
+    }
+  }
+}
