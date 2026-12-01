@@ -15,11 +15,17 @@ import subprocess
 import sys
 import unittest
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
-from test_appliance_geometry import converter, posed_point
+from test_appliance_geometry import posed_point
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.otc_assets import animations, models, player_poses
+from tools.otc_assets.common import ASSET_REL, ConversionContext, read_json
+
+SOURCE = ROOT / 'upstream/reference'
+ASSETS = SOURCE / ASSET_REL
 
 
 def corners(cube):
@@ -31,23 +37,23 @@ def corners(cube):
 class SegmentedPlayerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.classic_input = converter.read_json(Path(os.environ['OTC_NATIVE_PLAYER_GEOMETRY']))
-        cls.slim_input = converter.read_json(Path(os.environ['OTC_NATIVE_SLIM_GEOMETRY']))
-        cls.natives = converter.native_player_variants(cls.classic_input, cls.slim_input)
+        cls.classic_input = read_json(Path(os.environ['OTC_NATIVE_PLAYER_GEOMETRY']))
+        cls.slim_input = read_json(Path(os.environ['OTC_NATIVE_SLIM_GEOMETRY']))
+        cls.natives = player_poses.native_player_variants(cls.classic_input, cls.slim_input)
         cls.original_bones = {variant: model['minecraft:geometry'][0]['bones'] for variant, model in cls.natives.items()}
         cls.variants = {}
         for variant, filename in [('classic', 'drive_idle'), ('slim', 'drive_idle_alex')]:
-            rig = converter.read_json(converter.ASSETS / f'geo/{filename}.geo.json')['minecraft:geometry'][0]['bones']
+            rig = read_json(ASSETS / f'geo/{filename}.geo.json')['minecraft:geometry'][0]['bones']
             cls.variants[variant] = {bone['name']: bone for bone in rig}
 
     def geometry(self, variant):
-        return converter.segmented_player_geometry(self.natives[variant], self.variants[variant],
+        return player_poses.segmented_player_geometry(self.natives[variant], self.variants[variant],
             f'geometry.ordertocook.prototype.segmented_{variant}')
 
     def source_actions(self):
         for file, name, duration, period in [('player_wash', 'player_wash', 4, 2),
                 ('player', 'player_sit', 4.5, None), ('player', 'player_sit&clap', 3, None)]:
-            original = converter.unwrap_vectors(converter.read_json(converter.ASSETS / f'animations/{file}.animation.json')['animations'][name])
+            original = animations.unwrap_vectors(read_json(ASSETS / f'animations/{file}.animation.json')['animations'][name])
             yield name, original, duration, period
 
     def test_variants_retain_the_two_real_native_definitions_without_inventing_inheritance(self):
@@ -166,8 +172,8 @@ class SegmentedPlayerTests(unittest.TestCase):
             bones = geometry['minecraft:geometry'][0]['bones']
             target = {bone['name']: bone for bone in bones}
             for action, original, duration, period in self.source_actions():
-                clip = {'bones': converter.segmented_player_action_pose(original, source, geometry, duration, period)}
-                times = sorted(set(converter.player_action_times(original, duration, period)) | {.025, .137, .3056, .3889})
+                clip = {'bones': player_poses.segmented_player_action_pose(original, source, geometry, duration, period)}
+                times = sorted(set(player_poses.player_action_times(original, duration, period)) | {.025, .137, .3056, .3889})
                 pairs = [('torso', 'body'), ('head', 'head')]
                 for side in ('right', 'left'):
                     pairs.extend([(side+'_arm', side+'Arm'), (side+'_hand', f'ordertocook_{side}_forearm'),
@@ -193,8 +199,8 @@ class SegmentedPlayerTests(unittest.TestCase):
             geometry = self.geometry(variant)
             bones = geometry['minecraft:geometry'][0]['bones']
             lookup = {bone['name']: bone for bone in bones}
-            base = {'bones': converter.segmented_player_action_pose(original, source, geometry, duration, period)}
-            bent = {'bones': converter.segmented_player_action_pose(changed, source, geometry, duration, period)}
+            base = {'bones': player_poses.segmented_player_action_pose(original, source, geometry, duration, period)}
+            bent = {'bones': player_poses.segmented_player_action_pose(changed, source, geometry, duration, period)}
             for name in ('body', 'head', 'rightArm', 'rightLeg', 'leftArm', 'leftLeg', 'ordertocook_left_forearm', 'ordertocook_left_shin'):
                 self.assertEqual(base['bones'][name], bent['bones'][name], name)
             for name in ('ordertocook_right_forearm', 'ordertocook_right_shin'):
@@ -220,9 +226,9 @@ class SegmentedPlayerTests(unittest.TestCase):
             bones = geometry['minecraft:geometry'][0]['bones']
             lookup = {bone['name']: bone for bone in bones}
             for action, original, duration, period in self.source_actions():
-                clip = {'bones': converter.segmented_player_first_person_pose(original, source, geometry,
+                clip = {'bones': player_poses.segmented_player_first_person_pose(original, source, geometry,
                     duration, views, period)}
-                for time in sorted(set(converter.player_action_times(original, duration, period)) | {.025, .3056, .3889}):
+                for time in sorted(set(player_poses.player_action_times(original, duration, period)) | {.025, .3056, .3889}):
                     for side in ('right', 'left'):
                         for old, new in [(side+'_arm', side+'Arm'), (side+'_arm', side+'Sleeve'),
                                          (side+'_hand', f'ordertocook_{side}_forearm'),
@@ -230,7 +236,7 @@ class SegmentedPlayerTests(unittest.TestCase):
                             for point in corners(lookup[new]['cubes'][0]):
                                 source_point = [point[0], point[1]+(.5 if variant == 'slim' else 0), point[2]]
                                 expected = posed_point(list(source.values()), original, time % period if period else time, old, source_point)
-                                expected = converter.geometry_transform3(expected, views[side]['rotation'])
+                                expected = models.geometry_transform3(expected, views[side]['rotation'])
                                 expected = [a+b for a,b in zip(expected, views[side]['position'])]
                                 actual = posed_point(bones, clip, time, new, point)
                                 self.assertLess(math.dist(actual, expected), .02, (variant, action, time, new))
@@ -245,8 +251,8 @@ class SegmentedPlayerTests(unittest.TestCase):
             geometry = self.geometry(variant)
             bones = geometry['minecraft:geometry'][0]['bones']
             lookup = {bone['name']: bone for bone in bones}
-            base = {'bones': converter.segmented_player_first_person_pose(original, source, geometry, duration, views, period)}
-            bent = {'bones': converter.segmented_player_first_person_pose(changed, source, geometry, duration, views, period)}
+            base = {'bones': player_poses.segmented_player_first_person_pose(original, source, geometry, duration, views, period)}
+            bent = {'bones': player_poses.segmented_player_first_person_pose(changed, source, geometry, duration, views, period)}
             for name in ('root', 'waist', 'body', 'rightArm', 'leftArm', 'ordertocook_left_forearm'):
                 self.assertEqual(base['bones'][name], bent['bones'][name], name)
             for name in ('ordertocook_right_forearm', 'ordertocook_right_forearm_sleeve', 'rightItem'):
@@ -257,7 +263,7 @@ class SegmentedPlayerTests(unittest.TestCase):
             for point in [item['pivot'], *item.get('locators', {}).values()]:
                 source_point = [point[0], point[1]+(.5 if variant == 'slim' else 0), point[2]]
                 expected = posed_point(list(source.values()), changed, .5, 'right_hand', source_point)
-                expected = converter.geometry_transform3(expected, views['right']['rotation'])
+                expected = models.geometry_transform3(expected, views['right']['rotation'])
                 expected = [a+b for a,b in zip(expected, views['right']['position'])]
                 self.assertLess(math.dist(posed_point(bones, bent, .5, 'rightItem', point), expected), .002)
 
@@ -268,7 +274,7 @@ class SegmentedPlayerTests(unittest.TestCase):
             geometry = self.geometry(variant)
             for _, action, duration, period in self.source_actions():
                 original = copy.deepcopy(action)
-                converter.segmented_player_action_pose(action, source, geometry, duration, period)
+                player_poses.segmented_player_action_pose(action, source, geometry, duration, period)
                 self.assertEqual(action, original)
             self.assertEqual(source, before)
         self.assertEqual(self.natives, native)
@@ -276,13 +282,13 @@ class SegmentedPlayerTests(unittest.TestCase):
     def test_source_generator_writes_linked_poses_visibility_and_complete_new_bone_reset(self):
         views = {side: {'rotation': [0, 0, 0], 'position': [0, 0, 0]} for side in ('right', 'left')}
         before = copy.deepcopy(views)
-        with TemporaryDirectory() as temp, patch.object(converter, 'SOURCE', ROOT / 'upstream/reference', create=True):
+        with TemporaryDirectory() as temp:
             output = Path(temp)
-            converter.make_segmented_player_source(self.natives, views, output)
-            contract = converter.read_json(output / 'player-rig-source.json')
+            player_poses.make_segmented_player_source(ConversionContext(SOURCE, output), self.natives, views)
+            contract = read_json(output / 'player-rig-source.json')
             for variant, references in contract['variants'].items():
-                model = converter.read_json(output / references['geometry'])['minecraft:geometry'][0]
-                poses = converter.read_json(output / references['poses'])['animations']
+                model = read_json(output / references['geometry'])['minecraft:geometry'][0]
+                poses = read_json(output / references['poses'])['animations']
                 names = {bone['name'] for bone in model['bones']}
                 for clip in poses.values():
                     self.assertTrue(set(clip['bones']) <= names)
@@ -308,7 +314,7 @@ class SegmentedPlayerTests(unittest.TestCase):
             views = {side: {'rotation': [0, 0, 0], 'position': [0, 0, 0]} for side in ('right', 'left')}
             views['left']['position'][2] = float('nan')
             with self.assertRaisesRegex(ValueError, 'finite three-number'):
-                converter.make_segmented_player_source(self.natives, views, output)
+                player_poses.make_segmented_player_source(ConversionContext(SOURCE, output), self.natives, views)
             self.assertEqual(list(output.iterdir()), [])
 
     def test_cli_requires_and_uses_the_separate_external_slim_input(self):
@@ -327,7 +333,7 @@ class SegmentedPlayerTests(unittest.TestCase):
             complete = subprocess.run([*command, '--segmented-player-slim', os.environ['OTC_NATIVE_SLIM_GEOMETRY']],
                                       capture_output=True, text=True)
             self.assertEqual(complete.returncode, 0, complete.stderr)
-            slim = converter.read_json(output / 'slim.geometry.json')['minecraft:geometry'][0]
+            slim = read_json(output / 'slim.geometry.json')['minecraft:geometry'][0]
             bones = {bone['name']: bone for bone in slim['bones']}
             self.assertEqual(bones['rightArm']['pivot'], [-5, 21.5, 0])
             self.assertEqual(bones['rightItem']['locators']['lead_hold'], [-6, 14.5, 1])
