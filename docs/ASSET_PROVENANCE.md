@@ -20,7 +20,7 @@
 
 ## 轉換器與重現
 
-本倉庫的 `upstream/reference/` 隨附上述固定提交的可編輯來源子集：完整的共用 `assets/ordertocook/` 目錄、原工具箱配方、`MotorcycleModel.java`、`WashingTableWaterRenderer.java` 及上游 `LICENSE.txt`。來源原檔未修改；`upstream/reference/UPSTREAM.json` 記錄提交、作者、授權及子集範圍。它包含轉換器需要的全部上游輸入，因此重產不依賴日後仍可存取的外部下載，也不需要 Java JAR 或完整 Java 建置。
+本倉庫的 `upstream/reference/` 隨附固定版本的上游原檔。收錄範圍、作者與授權見 [來源清單](../upstream/reference/UPSTREAM.json)，提交號與壓縮檔的 SHA-256 見 [來源鎖檔](../upstream/source.lock.json)。隨附檔案包含轉換器需要的全部上游輸入，重產可離線執行，無需 Java JAR 或完整 Java 建置。
 
 使用本倉庫的 `tools/convert_assets.py`；預設來源就是隨附子集。安裝一次 Pillow 後，資源轉換可以離線執行：
 
