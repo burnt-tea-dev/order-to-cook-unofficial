@@ -743,7 +743,10 @@ def unwrap_vectors(value):
 
 def convert_animations():
     names = {}
-    for source in sorted((ASSETS / "animations").glob("*.json")):
+    # Other GeckoLib clips are inputs to sampled blocks or retargeted players.
+    # Only the native customer and stage-zero plate actors use these imports.
+    for filename in ("food_plate_placed.animation.json", "npc.animation.json", "npc.transition.animation.json"):
+        source = ASSETS / "animations" / filename
         family = source.name.replace(".animation.json", "").replace(".", "_")
         result = {"format_version": "1.8.0", "animations": {}}
         for name, body in read_json(source)["animations"].items():
@@ -2283,15 +2286,14 @@ def make_dining_plate():
     write_json(RP / "entity/dining_plate.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
         "identifier": f"{NS}:dining_plate", "materials": {"default": "entity_alphatest"},
         "textures": {"default": f"textures/{NS}/entity/dining_plate_atlas"},
-        "geometry": {f"stage{stage}": f"geometry.{NS}.dining_plate_{stage}" for stage in range(41)},
+        "geometry": {"stage0": f"geometry.{NS}.dining_plate_0"},
         "animations": {"placed": f"animation.{NS}.food_plate_placed.maked"},
         "scripts": {"animate": [{"placed": f"q.property('{NS}:stage') == 0"}]},
-        "render_controllers": [f"controller.render.{NS}.dining_plate"],
+        "render_controllers": [{f"controller.render.{NS}.dining_plate": f"q.property('{NS}:stage') == 0"}],
     }}})
     write_json(RP / "render_controllers/dining_plate.render_controllers.json", {"format_version": "1.10.0", "render_controllers": {
         f"controller.render.{NS}.dining_plate": {
-            "arrays": {"geometries": {"Array.stages": [f"Geometry.stage{stage}" for stage in range(41)]}},
-            "geometry": f"Array.stages[q.property('{NS}:stage')]", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
+            "geometry": "Geometry.stage0", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
         },
     }})
 
@@ -2718,9 +2720,12 @@ def make_textures_and_sounds():
 
 
 def preserve_imported_geometry():
-    for source in sorted((ASSETS / "geo").rglob("*.json")):
-        name = source.relative_to(ASSETS / "geo").as_posix().replace(".geo.json", "").replace("/", "_")
-        dest = RP / "models/entity/imported" / (name + ".geo.json")
+    references = read_json(ROOT / "player-presentation.json")["rig_references"]
+    for reference in references.values():
+        relative = Path(reference).relative_to("runtime")
+        source = ASSETS / "geo" / relative.name
+        name = relative.name.removesuffix(".geo.json")
+        dest = OUT / relative
         write_json(dest, normalize_geo(source, f"geometry.{NS}.imported.{name}"))
         record(source, dest, "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions")
 

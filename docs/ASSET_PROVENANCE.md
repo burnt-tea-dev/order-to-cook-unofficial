@@ -43,7 +43,7 @@ Pillow 用於把四張原始爐火畫格縱向拼接、車燈的 alpha 編碼轉
 |---|---|
 | 全部 67 張紋理 | 原檔複製到 `RP/textures/ordertocook/`，包括 block、item、entity、gui；GUI 圖集保留但原 Java GUI 沒有直接套用到表單 |
 | 全部 12 個 OGG | 原檔複製；由 `RP/sounds/sound_definitions.json` 註冊 11 個 `ordertocook:` 音效事件 |
-| 9 個原始 geometry | 正規化格式與識別碼，保存在 `RP/models/entity/imported/`；活躍模型使用另行註冊的明確識別碼 |
+| 玩家兩種骨架參照 | 依 `player-presentation.json` 生成至 `RP/models/entity/imported/`；其他 Java 模型留在固定的上游來源 |
 | 36 個原始動畫片段 | 正規化後全部保留；顧客使用 8 個等待／坐姿及 7 個 action，餐盤使用原放置片段；冰箱、洗碗機、打單機及外賣袋另從來源動畫取樣方塊姿態 |
 | Java／Geo 家具及餐盤模型 | 解析元素、旋轉與逐面 UV，生成 241 個方塊 geometry，覆蓋 12 類方塊；數量只記錄輸出規模，不作還原完成證據 |
 | 用餐餐盤 helper | 41 個 entity geometry；stage 0 使用原放盤食物 Geo 與動畫，stage 1–40 按原 blockstate 映射，逐面 UV 寫入 256×256 原像素 atlas |

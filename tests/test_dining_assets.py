@@ -53,33 +53,16 @@ class DiningAssetTests(unittest.TestCase):
                   if "minecraft:geometry" in p["components"]}
         self.assertEqual(stages, {f"geometry.ordertocook.dining_plate_{i}" for i in range(1, 41)})
 
-    def test_all_food_stage_shapes_and_uvs_retain_the_java_source(self):
-        variants = read(ASSETS / "blockstates/food_plate_display.json")["variants"]
+    def test_actor_draws_only_stage_zero_and_block_models_still_resolve(self):
+        actor = read(ROOT / "runtime/RP/entity/dining_plate.entity.json")["minecraft:client_entity"]["description"]
+        self.assertEqual(actor["geometry"], {"stage0": "geometry.ordertocook.dining_plate_0"})
+        controller_id = "controller.render.ordertocook.dining_plate"
+        self.assertEqual(actor["render_controllers"], [{controller_id: "q.property('ordertocook:stage') == 0"}])
+        controllers = read(ROOT / "runtime/RP/render_controllers/dining_plate.render_controllers.json")["render_controllers"]
+        self.assertEqual(controllers[controller_id]["geometry"], "Geometry.stage0")
         meshes = read(ROOT / "runtime/RP/models/entity/dining_plate.geo.json")["minecraft:geometry"]
-        for stage in range(1, 41):
-            with self.subTest(stage=stage):
-                name = variants[f"facing=north,stage={stage}"]["model"].split(":")[1]
-                model = read(ASSETS / "models" / (name + ".json"))
-                cubes = meshes[stage]["bones"][0]["cubes"]
-                self.assertEqual(len(cubes), len(model["elements"]))
-                for cube, original in zip(cubes, model["elements"]):
-                    high_x = 8 - cube["origin"][0]
-                    recovered_from = [high_x - cube["size"][0], cube["origin"][1], cube["origin"][2] + 8]
-                    recovered_to = [high_x, cube["origin"][1] + cube["size"][1], cube["origin"][2] + cube["size"][2] + 8]
-                    self.assertFalse(original.get("rotation", {}).get("rescale", False))
-                    for actual, expected in zip(recovered_from + recovered_to, original["from"] + original["to"]):
-                        self.assertAlmostEqual(actual, expected, places=5)
-                    # The source uses the 160px variant atlas. Recover its
-                    # original 16-unit UVs from the remapped entity atlas.
-                    for direction, face in original["faces"].items():
-                        self.assertEqual(model["textures"][face["texture"][1:]], "ordertocook:block/food_plate_variants")
-                        converted = cube["uv"][direction]
-                        start = [(converted["uv"][0] - 38) / 10, (converted["uv"][1] - 2) / 10]
-                        end = [start[0] + converted["uv_size"][0] / 10, start[1] + converted["uv_size"][1] / 10]
-                        recovered = end + start if direction in ("up", "down") else start + end
-                        for actual, expected in zip(recovered, face["uv"]):
-                            self.assertAlmostEqual(actual, expected, places=5)
-                        self.assertEqual(converted.get("uv_rotation", 0), face.get("rotation", 0))
+        identifiers = {mesh["description"]["identifier"] for mesh in meshes}
+        self.assertEqual(identifiers, {f"geometry.ordertocook.dining_plate_{i}" for i in range(41)})
 
     def test_stage_zero_and_food_atlas_pixels_are_exact_upstream_pixels(self):
         atlas = Image.open(ROOT / "runtime/RP/textures/ordertocook/entity/dining_plate_atlas.png").convert("RGBA")

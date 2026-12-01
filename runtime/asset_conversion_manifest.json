@@ -502,18 +502,6 @@
       "operation": "copy"
     },
     {
-      "source": "common/src/main/resources/assets/ordertocook/animations/dishwasher.animation.json",
-      "output": "RP/animations/dishwasher.animation.json",
-      "sha256": "b7ce56c88afed65ff4c912cf56b8297e0a227d84a69150932f9b43341cb572d5",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/drive.animation.json",
-      "output": "RP/animations/drive.animation.json",
-      "sha256": "4b1d97058b3164bf9027c90ea6a6cd221e4bd06ff5fcde51a2e159e3812a092c",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
       "source": "common/src/main/resources/assets/ordertocook/animations/food_plate_placed.animation.json",
       "output": "RP/animations/food_plate_placed.animation.json",
       "sha256": "44339024ec51373f4e9e27663d33e2d2eba573248ceb23e1c97fc781c720ba63",
@@ -529,42 +517,6 @@
       "source": "common/src/main/resources/assets/ordertocook/animations/npc.transition.animation.json",
       "output": "RP/animations/npc.transition.animation.json",
       "sha256": "723940ed47a56c9050c08334951c05dedcfc69727388802454693faceea64417",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/order_machine.animation.json",
-      "output": "RP/animations/order_machine.animation.json",
-      "sha256": "a315908ff0c2b16df728d8e2fe0413072a4ee1cbf31d71751a75781a6eb6e71f",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/player.animation.json",
-      "output": "RP/animations/player.animation.json",
-      "sha256": "4689f815ec15e8c2903486a465d81318094d62050c6a7e24a3064cae7dd59de5",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/player_wash.animation.json",
-      "output": "RP/animations/player_wash.animation.json",
-      "sha256": "9d6dc7d3a50ed156d51e63123f9aa8425cbcabaa6b9a54a75f259384b3adc0d8",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/refrigerator.animation.json",
-      "output": "RP/animations/refrigerator.animation.json",
-      "sha256": "e39b2d0190fad8bcdb05fb3e1192448db6dcaff75ff5a45117e8d13e448a0762",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/stove.animation.json",
-      "output": "RP/animations/stove.animation.json",
-      "sha256": "723bfbce05d84a272acbf47aa8ccc0ce6bcb998f6313122ef6a4e9c548e81c75",
-      "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/animations/takeout_bag_placed.animation.json",
-      "output": "RP/animations/takeout_bag_placed.animation.json",
-      "sha256": "69f87baa4e538221b06324a48bb5d10fcb25fa734165c0b78398d3d8d3d6f95d",
       "operation": "GeckoLib vector wrapper/identifier normalization; native interpolation"
     },
     {
@@ -5734,42 +5686,6 @@
       "operation": "Source food stages with explicit cap clearance and plate tops cut behind opaque stain texels, remapped to the exact-pixel entity atlas"
     },
     {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/dishwasher.geo.json",
-      "output": "RP/models/entity/imported/block_dishwasher.geo.json",
-      "sha256": "79526ce66a13a6b8fb0f9e862ea58d6f85fc7a458e6a157713702bd969b4453d",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/food_plate_placed.geo.json",
-      "output": "RP/models/entity/imported/block_food_plate_placed.geo.json",
-      "sha256": "067b2b8dc2ca9ed0a708dcc2d048236e27fd6efcbfef6f3221b60854d3338f12",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/order_machine.geo.json",
-      "output": "RP/models/entity/imported/block_order_machine.geo.json",
-      "sha256": "8b6de1609098ebf4cf8a04a5e6041fe4969bc70311537c6fec9d4bc5622696cc",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/refrigerator.geo.json",
-      "output": "RP/models/entity/imported/block_refrigerator.geo.json",
-      "sha256": "f92edd724ba07db7f7efc901a36899e3bee806a23fcf043c9cba315f4adcecf5",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/stove.geo.json",
-      "output": "RP/models/entity/imported/block_stove.geo.json",
-      "sha256": "f81d5b7999426f87db667eadb168cbda8914a3690b7cb65a5295cada3facb99f",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/block/takeout_bag_placed.geo.json",
-      "output": "RP/models/entity/imported/block_takeout_bag_placed.geo.json",
-      "sha256": "d2b6aab1971db1cfba3898df4f09521b89d08c9cc7b289144ab066d6215e06c3",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
       "source": "common/src/main/resources/assets/ordertocook/geo/drive_idle.geo.json",
       "output": "RP/models/entity/imported/drive_idle.geo.json",
       "sha256": "0dc86bdeb4a25724a84fef4fa13597c8e355420bdec74e36def3d6c9a6ba2973",
@@ -5779,12 +5695,6 @@
       "source": "common/src/main/resources/assets/ordertocook/geo/drive_idle_alex.geo.json",
       "output": "RP/models/entity/imported/drive_idle_alex.geo.json",
       "sha256": "decfe8e645aba1214f4e47b22199d8310bb8aa697ad0e4dde80b56b69db8859f",
-      "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
-    },
-    {
-      "source": "common/src/main/resources/assets/ordertocook/geo/player.geo.json",
-      "output": "RP/models/entity/imported/player.geo.json",
-      "sha256": "44ab1f99b5f4e566503792f2ae54306cb06aa057a16fa249fc179b0895a5882b",
       "operation": "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions"
     },
     {
