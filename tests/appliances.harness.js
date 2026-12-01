@@ -265,10 +265,22 @@ function resolveLocalImports(source, moduleUrl) {
   return source.replace(/(\bfrom\s+|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g,
     (_match, prefix, _quote, specifier) => prefix + JSON.stringify(new URL(specifier, moduleUrl).href));
 }
+const moduleDataUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
+const i18nUrl = new URL('../runtime/BP/scripts/i18n.js', import.meta.url);
+const i18nSource = (await readFile(i18nUrl, 'utf8'))
+  .replace("import { ItemTypes } from '@minecraft/server';", 'const ItemTypes = { get: () => undefined };');
+const i18nModule = moduleDataUrl(resolveLocalImports(i18nSource, i18nUrl));
+const uiUrl = new URL('../runtime/BP/scripts/ui.js', import.meta.url);
+const uiSource = (await readFile(uiUrl, 'utf8'))
+  .replace("import { system } from '@minecraft/server';", 'const { system } = globalThis.__otcApplianceMocks;')
+  .replace(/import \{[^}]+\} from '@minecraft\/server-ui';/, 'const { ActionFormData } = globalThis.__otcApplianceMocks; const ModalFormData = ActionFormData; const FormCancelationReason = { UserBusy: "UserBusy" };')
+  .replace("'./i18n.js'", JSON.stringify(i18nModule));
 const applianceUrl = new URL('../runtime/BP/scripts/appliances.js', import.meta.url);
 let applianceSource = await readFile(applianceUrl, 'utf8');
 applianceSource = applianceSource.replace(/import \{[^}]+\} from "@minecraft\/server";/, 'const {BlockPermutation, EquipmentSlot, GameMode, ItemStack, MolangVariableMap, system, world} = globalThis.__otcApplianceMocks;');
 applianceSource = applianceSource.replace(/import \{[^}]+\} from "@minecraft\/server-ui";/, 'const {ActionFormData} = globalThis.__otcApplianceMocks;');
+applianceSource = applianceSource.replace('"./ui.js"', JSON.stringify(moduleDataUrl(resolveLocalImports(uiSource, uiUrl))))
+  .replace('"./i18n.js"', JSON.stringify(i18nModule));
 applianceSource = resolveLocalImports(applianceSource, applianceUrl);
 export const appliances = await import(`data:text/javascript;base64,${Buffer.from(applianceSource).toString('base64')}`);
 

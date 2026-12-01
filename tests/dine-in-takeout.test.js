@@ -49,7 +49,7 @@ async function setup({ walkIn = false, seated = true, consumeLeather = true } = 
 async function packBag(env, entry = 'held-ticket') {
   env.player.isSneaking = true;
   if (entry === 'picker') { env.player.container.setItem(0, undefined); env.formResponses.push(0); }
-  env.formResponses.push(1);
+  env.formResponses.push(0);
   await env.hooks.countertopForm(env.player, env.counter);
   assert.equal(env.order.status, 'packed', 'sneak choice must pack the accepted dine-in order without a clean plate');
   assert.equal(env.counter.above().typeId, 'ordertocook:takeout_bag');
@@ -156,7 +156,7 @@ test('extra-choice callbacks revalidate canonical state, rights, deadline, proxi
       if (mutation === 'ticket') env.player.container.setItem(0, undefined);
       if (mutation === 'proof') { const ticket = env.ticket.clone(); ticket.setDynamicProperty('ordertocook:proof', 'stale'); env.player.container.setItem(0, ticket); }
       if (mutation === 'machine') env.machine.setType('minecraft:air');
-      return 1;
+      return 0;
     });
     await env.hooks.countertopForm(env.player, env.counter);
     if (mutation === 'ticket' || mutation === 'proof') before[0] = structuredClone(env.player.container.getItem(0));
@@ -186,17 +186,17 @@ test('bag preparation rolls back real commit failures with or without a supply o
           }
           setPermutation(permutation);
         };
-        return 1;
+        return 0;
       };
       if (type === 'dine_in') env.formResponses.push(armFailure);
-      else { env.player.container.setItem(0, undefined); before[0] = undefined; env.formResponses.push(() => { armFailure(); return 0; }); }
+      else { env.player.container.setItem(0, undefined); before[0] = undefined; env.formResponses.push(0, armFailure); }
       await assert.rejects(env.hooks.countertopForm(env.player, env.counter));
       assertNoPreparation(env, before); assert.equal(env.dimension.drops.length, 0);
       assert.equal(env.store.findStation(output), undefined);
       env.dimension.nativeContainers = true;
       env.restaurant = env.store.getRestaurant(env.restaurant.id); env.order = canonicalOrder(env);
       if (type === 'dine_in') await packBag(env);
-      else { env.formResponses.push(0); await env.hooks.countertopForm(env.player, env.counter); }
+      else { env.formResponses.push(0, 0); await env.hooks.countertopForm(env.player, env.counter); }
       assert.equal(env.order.status, 'packed');
       if (env.shelf) assert.equal(env.shelf.supplies, 2);
       assert.equal(itemCount(env.player, 'minecraft:bread'), 64 - env.order.items[0].amount);
@@ -287,7 +287,7 @@ test('the explicit plate choice preserves seated dining, dirty-plate ownership a
   const env = await setup(); configure(env, { countertopConsumeLeather: false }, 'server');
   const shelfBlock = place(env, 'ordertocook:plate_shelf', { x: 1, y: 0, z: -1 });
   env.player.container.setItem(0, new FakeItem('ordertocook:clean_plate')); env.hooks.shelfInteract(env.player, shelfBlock);
-  env.player.container.setItem(0, env.ticket); env.player.isSneaking = true; env.formResponses.push(0);
+  env.player.container.setItem(0, env.ticket); env.player.isSneaking = true; env.formResponses.push(1);
   await env.hooks.countertopForm(env.player, env.counter);
   assert.equal(env.order.carrier, 'plate'); assert.equal(env.shelf.supplies, 3);
   env.hooks.pickupDisplay(env.player, env.counter.above());
@@ -335,7 +335,7 @@ test('PACK with blocked output drops one complete bag without replacing the exis
       const old = obstruction.startsWith('ordertocook:') ? existingParcel(env, obstruction) : undefined;
       if (!old) place(env, obstruction, env.counter.above().location);
       env.player.container.setItem(0, env.hooks.parcelFor(env.restaurant, env.order, 'ordertocook:order'));
-      env.player.isSneaking = type === 'dine_in'; if (env.player.isSneaking) env.formResponses.push(1);
+      env.player.isSneaking = type === 'dine_in'; if (env.player.isSneaking) env.formResponses.push(0);
       const spawn = env.dimension.spawnItem.bind(env.dimension); let dropped;
       env.dimension.spawnItem = (...args) => (dropped = spawn(...args));
       await env.hooks.countertopForm(env.player, env.counter);

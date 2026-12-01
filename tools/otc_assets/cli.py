@@ -31,6 +31,7 @@ from .recipes import make_recipes
 from .takeout import make_takeout_bag
 from .textures import make_textures_and_sounds
 from .ui import make_stove_ui
+from .form_ui import make_forms_ui
 
 
 def main():
@@ -46,6 +47,7 @@ def main():
     parser.add_argument("--bag-only", action="store_true", help="Regenerate only the placed bag frames and their existing provenance entries")
     parser.add_argument("--plates-only", action="store_true", help="Regenerate only placed meal geometry and its existing provenance entries")
     parser.add_argument("--stove-ui-only", action="store_true", help="Generate only native stove UI routing/layout and its RP UI definitions")
+    parser.add_argument("--forms-ui-only", action="store_true", help="Generate only the OTC action-form layouts and RP UI definitions")
     parser.add_argument("--player-poses-only", action="store_true", help="Regenerate only the three standard-bone player animation assets and their provenance")
     args=parser.parse_args()
     ctx = ConversionContext(args.source.resolve(), args.output.resolve())
@@ -59,6 +61,9 @@ def main():
         return
     if args.stove_ui_only:
         make_stove_ui(ctx)
+        return
+    if args.forms_ui_only:
+        make_forms_ui(ctx)
         return
     if args.creative_only:
         make_creative_metadata(ctx)
@@ -137,6 +142,7 @@ def main():
     make_dining_plate(ctx)
     make_recipes(ctx)
     make_languages(ctx)
+    make_forms_ui(ctx)
     write_json(ctx.out / "asset_conversion_manifest.json", {"upstream":"https://github.com/breezeth-CN/OrdertoCook","revision":revision,
         "license":"GPL-3.0", "assets":ctx.provenance,
         "port_assets": [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}

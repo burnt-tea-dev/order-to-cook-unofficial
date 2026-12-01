@@ -4,6 +4,12 @@
 from .common import NS, write_json
 
 
+def write_ui_definitions(ctx):
+    write_json(ctx.rp / "ui/_ui_defs.json", {
+        "ui_defs": ["ui/ordertocook_stove.json", "ui/ordertocook_forms.json"],
+    })
+
+
 def make_stove_ui(ctx):
     """Add stove content to the native data-driven container screen."""
     stove_match = "(($container_size = 7) and ($otc_title_copy = 'container.ordertocook.stove'))"
@@ -98,6 +104,6 @@ def make_stove_ui(ctx):
                 {"hold_icon@common.inventory_take_progress_icon_button": {}},
                 {"flying_item_renderer@common.flying_item_renderer": {"layer": 12}}]}}
     write_json(ctx.rp / "ui/ordertocook_stove.json", ui)
-    write_json(ctx.rp / "ui/_ui_defs.json", {"ui_defs": ["ui/ordertocook_stove.json"]})
+    write_ui_definitions(ctx)
     for replaced in ("data_driven_container_screen.json", "ordertocook_stove_pocket.json"):
         (ctx.rp / "ui" / replaced).unlink(missing_ok=True)

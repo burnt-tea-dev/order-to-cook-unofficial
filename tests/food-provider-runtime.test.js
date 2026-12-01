@@ -36,6 +36,7 @@ function boardFixture(env) {
 async function addHeld(env, block, stack) {
   env.player.selectedSlotIndex = 0; env.player.isSneaking = false;
   env.player.container.setItem(0, stack);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block);
 }
 function acceptOrder(env, delivery = false) {
@@ -126,12 +127,12 @@ test('provider declarations supply distinct same-ID variants in the backpack pic
   env.player.container.setItem(0, new PublicFoodStack('test:meal_in_hand', 7, 64));
   env.player.container.setItem(1, new PublicFoodStack('test:meal_in_hand', 8, 64));
   env.player.isSneaking = true;
-  env.formResponses.push(0, (_player, _title, _body, buttons) => {
+  env.formResponses.push(24, 26, (_player, _title, _body, buttons) => {
     assert.equal(buttons.length, 2); assert.match(buttons[0], /供應料理甲.*變體 7.*營養 6/);
     assert.match(buttons[1], /供應料理乙.*變體 8.*營養 9/); return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  env.formResponses.push(0, 0); await env.hooks.boardForm(env.player, block);
+  env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(food => food.foodIdentity.nativeVariant), [7, 8]);
   assert.equal(env.core.getMenuNutrition(station.menu), 15);
   assert.equal(env.player.container.getItem(0).amount, 64); assert.equal(env.player.container.getItem(1).amount, 64);
@@ -216,7 +217,7 @@ test('changing only provider aliases while the picker is open rejects the stale 
   const food = { typeId: 'test:meal', nutrition: 6, label: '料理', aliases: ['test:meal_old_hand'] };
   publish(env, [food]);
   env.player.container.setItem(0, new FakeItem('test:meal')); env.player.isSneaking = true;
-  env.formResponses.push(0, () => {
+  env.formResponses.push(24, 26, () => {
     publish(env, [{ ...food, aliases: ['test:meal_new_hand'] }]); return 0;
   });
   await env.hooks.boardForm(env.player, block);

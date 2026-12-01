@@ -62,6 +62,8 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
     createApplianceService: context => { applianceContext = context; return { init() {}, onPlace() {}, onBreak() {}, onVisualBreak() {}, onInteract() { return false; }, handlesInteraction() { return false; }, canOpenStove() { return false; }, getStorage() {}, normalizeBlock: block => block }; },
     notify: (who, text) => who.sendMessage(text),
     choose: async (...args) => { forms.push(args); const response = formResponses.shift(); return typeof response === 'function' ? response(...args) : response; },
+    chooseScreen: (player, _screen, title, body, buttons) => stubs.choose(player, title, body, buttons),
+    guiTexture: name => `textures/ordertocook/gui/${name}`,
     textInput: async (...args) => { forms.push(args); const result = textResponses.shift(); return typeof result === 'function' ? result(...args) : result === undefined ? undefined : String(result).trim(); },
     safely: (who, fn) => {
       const result = Promise.resolve().then(fn);
