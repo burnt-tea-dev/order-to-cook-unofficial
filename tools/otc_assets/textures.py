@@ -6,6 +6,7 @@ import copy
 from .common import NS, copy_asset, read_json, record, write_json
 from .models import texture_tile
 from .motorcycle import make_motorcycle_emissive_texture
+from .stove import STOVE_PROGRESS_TILE, STOVE_PROGRESS_TEXTURE
 
 
 def make_feedback_particles(ctx):
@@ -81,6 +82,7 @@ def make_textures_and_sounds(ctx):
     # Original stove.png, stove_fire.png and stove_fire_0..3.png are already
     # copied above and selected by each stove's explicit fire_frame block state.
     (ctx.rp / "textures" / NS / "block/stove_fire_flipbook.png").unlink(missing_ok=True)
+    terrain[STOVE_PROGRESS_TILE] = {"textures": STOVE_PROGRESS_TEXTURE}
     terrain[f"{NS}_dining_plate"] = {"textures": f"textures/{NS}/entity/dining_plate_atlas"}
     write_json(ctx.rp / "textures/terrain_texture.json", {"resource_pack_name":"Order To Cook Unofficial","texture_name":"atlas.terrain","padding":8,"num_mip_levels":4,"texture_data":terrain})
     write_json(ctx.rp / "textures/flipbook_textures.json", [])
