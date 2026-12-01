@@ -5741,15 +5741,15 @@
     },
     {
       "source": "assets/localization/en_US.lang",
-      "sha256": "a51560a2e7eee8733e96e361b63795ee98c9bfd3a80de44ed7572f88dfa3a080"
+      "sha256": "31ab88ec97e25f6a59bf99ff5a849adb9faaeba1177e67a47557ff6e18014822"
     },
     {
       "source": "assets/localization/zh_CN.lang",
-      "sha256": "b0e58d4e1dab159487c5c0ad0760c8421c042fc3ff1b1fa50b51ede21301e975"
+      "sha256": "18e1779da665b62e6626e43edfadee43604b8399256500cbaf8f66d1b159cb80"
     },
     {
       "source": "assets/localization/zh_TW.lang",
-      "sha256": "17c3afa74832b908f5292219890001cfae69411ca509a6d11ad5f8064988cc69"
+      "sha256": "1d2d208eca5971fa401749eda00cc89407418c30f9ac0348af57919bc7b4c233"
     }
   ],
   "adaptations": [
