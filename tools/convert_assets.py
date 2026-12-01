@@ -92,7 +92,11 @@ def read_json(path: Path):
 
 def write_json(path: Path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if {"models", "animations"}.intersection(path.parent.parts):
+        serialized = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    else:
+        serialized = json.dumps(obj, ensure_ascii=False, indent=2)
+    path.write_text(serialized + "\n", encoding="utf-8")
 
 
 def rounded(value):
