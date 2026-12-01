@@ -46,6 +46,19 @@ test('ordinary unaccepted machine offers do not create customers', () => {
   assert.equal(service.spawnCustomer(fixture.restaurant, fixture.order), undefined); assert.equal(env.dimension.spawnCount, 0);
 });
 
+test('native customer removal clears its empty seat after the customer leaves', () => {
+  const env = makeEnvironment(), fixture = restaurantFixture(env), service = readyService(env);
+  const customer = service.spawnCustomer(fixture.restaurant, fixture.order);
+  const seat = customer.getComponent('minecraft:riding').entityRidingOn;
+  const queued = env.system.callbacks.length;
+
+  for (const callback of env.world.beforeEvents.entityRemove.subscriptions) callback({ removedEntity: customer });
+  assert.ok(seat.isValid);
+  customer.remove();
+  for (const callback of env.system.callbacks.slice(queued)) callback();
+  assert.equal(seat.isValid, false);
+});
+
 test('one order remains one NPC when spawn is retried', () => {
   const env = makeEnvironment(), fixture = restaurantFixture(env); const service = entityServices.createEntityService(env.ctx);
   const first = service.spawnCustomer(fixture.restaurant, fixture.order), second = service.spawnCustomer(fixture.restaurant, fixture.order);

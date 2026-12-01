@@ -282,15 +282,33 @@ test('failed pickup record cleanup restores the exact native carrier without a d
 });
 
 test('a pre-native link adopts once and never rebuilds after the adopted carrier leaves its slot', async () => {
-  const env = await mainFixture(); env.player.container.setItem(0, undefined);
-  const block = place(env, 'ordertocook:food_plate_display', { x: 1, y: 1, z: 0 });
-  const station = env.store.getStation(block);
-  Object.assign(station, { restaurantId: env.restaurant.id, orderId: env.order.id, proof: env.order.proof, ownerId: env.player.id });
-  env.store.saveStation(station);
+  const before = await mainFixture();
+  const location = { x: 1, y: 1, z: 0 };
+  const oldDisplay = before.store.getStation(place(before, 'ordertocook:food_plate_display', location));
+  Object.assign(oldDisplay, { restaurantId: before.restaurant.id, orderId: before.order.id, proof: before.order.proof, ownerId: before.player.id });
+  before.store.saveStation(oldDisplay);
+
+  let block, loaded = false;
+  const env = await mainFixture(before.properties, {
+    beforeWorldLoad(fixture) {
+      block = place(fixture, oldDisplay.typeId, location);
+      const getBlock = fixture.dimension.getBlock.bind(fixture.dimension);
+      fixture.dimension.getBlock = position => {
+        if (!loaded && position.x === location.x && position.y === location.y && position.z === location.z) return undefined;
+        return getBlock(position);
+      };
+    }
+  });
+  env.player.container.setItem(0, undefined);
+  const station = env.store.getStationById(oldDisplay.id);
+  assert.equal(station.nativeParcel, undefined);
+  env.hooks.tickRestaurants();
+  assert.equal(station.nativeParcel, undefined);
+  loaded = true;
   env.hooks.tickRestaurants();
   assert.equal(station.nativeParcel, true);
   const storage = block.getComponent('minecraft:inventory').container;
-  assert.equal(storage.getItem(0).getDynamicProperty('ordertocook:proof'), env.order.proof);
+  assert.equal(storage.getItem(0).getDynamicProperty('ordertocook:proof'), before.order.proof);
   storage.moveItem(0, 4, env.player.container);
   env.hooks.tickRestaurants(); env.hooks.pickupDisplay(env.player, block);
   assert.equal(storage.getItem(0), undefined);

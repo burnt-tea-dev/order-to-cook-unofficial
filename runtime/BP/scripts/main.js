@@ -68,6 +68,8 @@ const interactionTicks = new Map();
 const printerStarts = new Map();
 let printerTickPhase = 0;
 const menuChecks = new WeakMap();
+/** @type {Set<string>} */
+const pendingLegacyDisplays = new Set();
 let lastRankingInputs;
 const blockNames = {
   order_machine: '打單機', board: '菜單立牌', countertop: '操作台', shelf: '包裝架',
@@ -204,17 +206,17 @@ function syncMenu(restaurant) {
   const cached = menuChecks.get(restaurant);
   // Stable Script API has no chunk-load event. Check only the already matched
   // boards so loaded/unloaded changes still invalidate the cached menu.
-  let boards = cached?.access === access ? cached.boards : undefined;
-  if (!boards) boards = stations().filter(eligible);
-  const types = boards.map(station => loadedBlock(station)?.typeId);
+  const boardIds = cached?.access === access ? cached.boardIds : stations().filter(eligible).map(station => station.id);
+  const boards = boardIds.map(getStationById);
+  const types = boards.map(station => station && loadedBlock(station)?.typeId);
   if (cached?.access === access && cached.rewardInputs === rewardInputs &&
       types.every((type, index) => type === cached.types[index])) return false;
   // A missing chunk is not evidence that a saved board was removed. Defer both
   // rebinding and dependent actions until this eligible binding can be checked.
   const bound = restaurant.boardId ? getStationById(restaurant.boardId) : undefined;
-  const boundType = types[boards.indexOf(bound)];
+  const boundType = types[boardIds.indexOf(restaurant.boardId)];
   if (eligible(bound) && !boundType) throw new UnavailableMenuBoardError('Bound menu board chunk is unavailable; defer menu synchronization');
-  const candidates = boards.filter((station, index) => types[index] === station.typeId);
+  const candidates = boards.filter((station, index) => station && types[index] === station.typeId);
   // Java scans x, z, then y. Distance breaks equal nutrition; exact ties retain
   // that coordinate order instead of depending on Bedrock registration history.
   candidates.sort((a, b) => getMenuNutrition(b.menu) - getMenuNutrition(a.menu) ||
@@ -235,7 +237,7 @@ function syncMenu(restaurant) {
   restaurant.boardId = selected?.id || '';
   restaurant.nearbyBoardNutrition = getMenuNutrition(candidates[0]?.menu || []);
   synchronizeOfferRewards(restaurant);
-  menuChecks.set(restaurant, { access, boards, types, rewardInputs });
+  menuChecks.set(restaurant, { access, boardIds, types, rewardInputs });
   return oldBoardId !== restaurant.boardId || oldMenu !== JSON.stringify(restaurant.menu) ||
     oldNearbyNutrition !== restaurant.nearbyBoardNutrition ||
     offered.some(([order, reward, benefit]) => order.reward !== reward || order.benefitLevel !== benefit);
@@ -806,12 +808,22 @@ function parcelInventory(block, station) {
 }
 
 function adoptLegacyDisplays() {
-  for (const station of stations()) {
-    if (station.nativeParcel || !isParcelDisplay(station)) continue;
+  for (const id of pendingLegacyDisplays) {
+    const station = getStationById(id);
+    if (!isParcelDisplay(station) || station.nativeParcel) {
+      pendingLegacyDisplays.delete(id);
+      continue;
+    }
     const block = loadedBlock(station);
-    if (!isParcelDisplay(block)) continue;
-    try { parcelInventory(block, station); }
-    catch (error) { console.warn(`[OrderToCook] Display adoption deferred: ${error}`); }
+    if (!block?.isValid) continue;
+    if (!isParcelDisplay(block)) {
+      pendingLegacyDisplays.delete(id);
+      continue;
+    }
+    try {
+      parcelInventory(block, station);
+      pendingLegacyDisplays.delete(id);
+    } catch (error) { console.warn(`[OrderToCook] Display adoption deferred: ${error}`); }
   }
 }
 
@@ -1366,6 +1378,7 @@ function* loadedOrderCarriers() {
 
 function tickRestaurants() {
   if (!ready) return;
+  if (pendingLegacyDisplays.size) adoptLegacyDisplays();
   tickCarriedOrderAlerts(loadedOrderCarriers(), orderTime(), getRestaurant, player => orderCarriers.delete(player.id));
   const now = Date.now();
   const rankingInputs = [];
@@ -1784,6 +1797,9 @@ world.afterEvents.worldLoad.subscribe(() => {
     });
     ready = true;
     for (const player of world.getAllPlayers()) orderCarriers.add(player.id);
+    for (const station of stations()) {
+      if (isParcelDisplay(station) && !station.nativeParcel) pendingLegacyDisplays.add(station.id);
+    }
     adoptLegacyDisplays();
     appliances.init?.();
     entities.init?.();

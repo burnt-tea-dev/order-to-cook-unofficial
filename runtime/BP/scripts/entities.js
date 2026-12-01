@@ -1204,6 +1204,11 @@ export function createEntityService(ctx) {
     gameWorld.afterEvents.entitySpawn.subscribe(({ entity }) => {
       if (entity.typeId === CUSTOMER) rememberCustomer(entity);
     });
+    gameWorld.beforeEvents.entityRemove.subscribe(({ removedEntity }) => {
+      if (removedEntity.typeId !== CUSTOMER) return;
+      const seatId = removedEntity.getDynamicProperty(`${NS}seat_id`);
+      if (seatId) gameSystem.run(() => clearSeat(findEntity(seatId)));
+    });
     gameWorld.afterEvents.blockExplode.subscribe(({ block, explodedBlockPermutation }) => {
       onBlockBreak(block, undefined, explodedBlockPermutation);
     });

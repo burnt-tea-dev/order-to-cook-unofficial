@@ -66,6 +66,22 @@ test('confirmed removal reselects the best eligible board and persists the new b
   assert.equal(saved(env).boardId,next.station.id);assert.equal(saved(env).nearbyBoardNutrition,40);
 });
 
+test('a failed board save keeps the bound menu usable when order rewards need recalculating', async () => {
+  const env = await mainFixture(), bound = addBoard(env, 2, 0, 0, 5);
+  sync(env);
+  const originalMenu = structuredClone(env.restaurant.menu);
+
+  bound.station.menu = [{ typeId: 'minecraft:carrot', nutrition: 40 }];
+  env.failWrite(key => key === 'ordertocook:s:' + bound.station.id);
+  assert.throws(() => env.store.saveStation(bound.station), /persistence failure/);
+
+  env.restaurant.level = 1;
+  sync(env);
+  assert.equal(env.restaurant.boardId, bound.station.id);
+  assert.deepEqual(env.restaurant.menu, originalMenu);
+  assert.equal(env.restaurant.nearbyBoardNutrition, 5);
+});
+
 test('legacy rectangle-corner binding is replaced by an in-cylinder board', async () => {
   const env=await mainFixture(),legacy=addBoard(env,24,0,24,100);bind(env,legacy);
   const next=addBoard(env,2,0,0,5);sync(env);

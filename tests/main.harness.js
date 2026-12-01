@@ -9,7 +9,7 @@ const scripts = new URL('../runtime/BP/scripts/', import.meta.url);
 const signal = () => ({ subscriptions: [], subscribe(fn) { this.subscriptions.push(fn); return fn; } });
 const signals = () => new Proxy({}, { get(target, name) { return target[name] ||= signal(); } });
 
-export async function mainFixture(savedProperties = [], { captureErrors = false, deliveryResolver = () => ({ status: 'unloaded' }) } = {}) {
+export async function mainFixture(savedProperties = [], { captureErrors = false, deliveryResolver = () => ({ status: 'unloaded' }), beforeWorldLoad } = {}) {
   const env = makeEnvironment();
   const properties = new Map(savedProperties);
   env.world.messages = [];
@@ -90,6 +90,7 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
     blockComponentRegistry: { registerCustomComponent: (id, value) => blockComponents.set(id, value) },
     itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) }
   });
+  beforeWorldLoad?.(env);
   for (const fn of env.world.afterEvents.worldLoad.subscriptions) fn();
   const store = await import(await moduleUrl('store.js'));
   const core = await import(await moduleUrl('core.js'));
