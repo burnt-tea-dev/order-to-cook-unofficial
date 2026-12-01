@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Java model and Bedrock geometry conversion helpers."""
+"""Java source references and Bedrock geometry assembly."""
 
 import copy
 import itertools
 import math
 from pathlib import Path
 
-from .common import NS, read_json, record, rounded, sid, write_json
+from .common import BLOCKBENCH, NS, ROOT, read_json, record, rounded, sid, write_json
 
 
 GEOMETRY_VERSION = "1.21.0"
-FACES = ("north", "east", "south", "west", "up", "down")
 
 
 def geometry(identifier, bones, width=16, height=16):
@@ -66,104 +65,39 @@ def auto_uv(face, low, high):
             "west": [z0, 16-y1, z1, 16-y0], "east": [16-z1, 16-y1, 16-z0, 16-y0]}[face]
 
 
-def java_cube(element, textures):
-    # Bedrock uses the reflected X axis. This is the coordinate transform used
-    # by Blockbench's Bedrock exporter after centering a Java model at 8,0,8.
-    raw_from, raw_to = element["from"], element["to"]
-    low = [min(a, b) for a, b in zip(raw_from, raw_to)]
-    high = [max(a, b) for a, b in zip(raw_from, raw_to)]
-    rotation = element.get("rotation", {})
-    pivot = rotation.get("origin", [8, 8, 8])
-    axis, angle = rotation.get("axis", "y"), rotation.get("angle", 0)
-    if rotation.get("rescale") and angle:
-        factor = 1 / math.cos(math.radians(angle))
-        for index in range(3):
-            if index != "xyz".index(axis):
-                low[index] = pivot[index] + (low[index]-pivot[index]) * factor
-                high[index] = pivot[index] + (high[index]-pivot[index]) * factor
-    cube = {"origin": [8-high[0], low[1], low[2]-8],
-            "size": [b-a for a, b in zip(low, high)], "uv": {}}
-    for direction, face in element.get("faces", {}).items():
-        uv = face.get("uv", auto_uv(direction, raw_from, raw_to))
-        u0, v0, u1, v1 = uv
-        if direction in ("up", "down"):
-            u0, v0, u1, v1 = u1, v1, u0, v0
-        texture = resolve_texture(face["texture"], textures)
-        cube["uv"][direction] = {"uv": [u0, v0], "uv_size": [u1-u0, v1-v0],
-                                  "material_instance": texture_tile(texture)}
-        if face.get("rotation"):
-            cube["uv"][direction]["uv_rotation"] = face["rotation"]
-    if angle:
-        cube["pivot"] = [8-pivot[0], pivot[1], pivot[2]-8]
-        cube["rotation"] = [0, 0, 0]
-        cube["rotation"]["xyz".index(axis)] = angle * (-1 if axis != "z" else 1)
-    return rounded(cube)
-
-
-def inset_cube_axis(cube, axis, amount):
-    """Symmetric inset with side UV cropping, retaining surviving texel density."""
-    size = cube['size'][axis]
-    if size <= 2*amount:
-        raise ValueError('Overlap inset would remove the cube')
-    fraction = amount/size
-    # Bedrock face coordinates: X spans north/south U and top/bottom U;
-    # Z spans east/west U and top/bottom V. Symmetric cropping is sign-safe.
-    uv_axes = ({'north':0,'south':0,'up':0,'down':0},
-               {'north':1,'south':1,'east':1,'west':1},
-               {'east':0,'west':0,'up':1,'down':1})[axis]
-    for name, uv_axis in uv_axes.items():
-        if name not in cube['uv']:
-            continue
-        face = cube['uv'][name]
-        if face.get('uv_rotation',0) % 180:
-            uv_axis = 1-uv_axis
-        face['uv'][uv_axis] += face['uv_size'][uv_axis]*fraction
-        face['uv_size'][uv_axis] *= 1-2*fraction
-    cube['origin'][axis] += amount
-    cube['size'][axis] -= 2*amount
-
-
-def separate_food_cap_faces(name, cubes):
-    """Two pinned food stages have rotated caps coplanar with their center bar."""
-    indices = {'ordertocook:block/food_plate_anim/2_1':(3,4,5,6),
-               'ordertocook:block/food_plate_anim/2_2':(3,4)}.get(name)
-    if indices is None:
-        return False
-    if len(cubes) != (10 if len(indices) == 4 else 8):
-        raise ValueError('Changed food cap source contract')
-    for index in indices:
-        cube = cubes[index]
-        if cube['size'] != [2,2,2] or cube.get('rotation') not in ([0,0,22.5],[0,0,-22.5]):
-            raise ValueError('Changed food cap source contract')
-        inset_cube_axis(cube,2,.015)
-    return True
-
-
-def convert_java_model(ctx, name, identifier, extra_models=()):
-    cubes, materials = [], {}
-    sources = []
-    food_caps_adapted = False
+def load_blockbench_model(ctx, name, identifier, extra_models=()):
+    cubes, materials, sources, authored_models = [], {}, [], []
     for model_name in (name, *extra_models):
+        relative = model_name.split(":", 1)[-1]
+        exported = read_json(BLOCKBENCH / "models" / f"{relative}.geo.json")["minecraft:geometry"][0]
+        for bone in exported.get("bones", []):
+            cubes.extend(bone["cubes"])
+        authored = BLOCKBENCH / "source" / f"{relative}.json"
+        has_authored_model = authored.is_file()
+        if has_authored_model:
+            authored_models.append(authored.relative_to(ROOT).as_posix())
         parent_name = model_name
         while parent_name.startswith(NS + ":"):
             source_path = model_path(ctx, parent_name)
             sources.append(source_path)
             parent_name = read_json(source_path).get("parent", "")
-        model = resolve_model(ctx, model_name)
-        converted = [java_cube(cube, model.get("textures", {})) for cube in model.get("elements", [])]
-        food_caps_adapted = separate_food_cap_faces(model_name, converted) or food_caps_adapted
-        cubes.extend(converted)
-        for tex in model.get("textures", {}).values():
-            resolved = resolve_texture(tex, model["textures"])
-            if texture_file(ctx, resolved).is_file():
-                materials[texture_tile(resolved)] = {"texture": texture_tile(resolved),
-                    "render_method": "alpha_test", "ambient_occlusion": False, "face_dimming": True}
+        textures = resolve_model(ctx, model_name).get("textures", {})
+        for texture in textures.values():
+            resolved = resolve_texture(texture, textures)
+            path = texture_file(ctx, resolved)
+            if path.is_file():
+                tile = texture_tile(resolved)
+                materials[tile] = {"texture": tile, "render_method": "alpha_test",
+                                   "ambient_occlusion": False, "face_dimming": True}
+                if has_authored_model:
+                    sources.append(path)
     if not materials:
-        materials[NS + "_block_order_machine"] = {"texture": NS + "_block_order_machine", "render_method": "alpha_test"}
+        tile = NS + "_block_order_machine"
+        materials[tile] = {"texture": tile, "render_method": "alpha_test"}
     materials["*"] = copy.deepcopy(next(iter(materials.values())))
-    operation = "Java elements, rescale, reflected coordinates and per-face UV conversion"
-    if food_caps_adapted:
-        operation += "; food cap Z inset 0.015px with side UV crop"
+    operation = "Blockbench 5.2.2 Bedrock block export"
+    if authored_models:
+        operation += " with model data from " + ", ".join(authored_models)
     ctx.geometry_sources[identifier] = (list(dict.fromkeys(sources)), operation)
     return geometry(identifier, [{"name": "root", "pivot": [0, 0, 0], "cubes": cubes}]), materials
 

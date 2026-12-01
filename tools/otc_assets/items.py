@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Item definitions, display bindings, thumbnails and attachables."""
 
+import copy
 import math
 import shutil
 
@@ -13,8 +14,7 @@ from .languages import block_display_key, item_display_key
 from .models import (
     auto_uv,
     geometry,
-    inset_cube_axis,
-    java_cube,
+    load_blockbench_model,
     model_path,
     resolve_model,
     resolve_texture,
@@ -184,13 +184,16 @@ def make_items(ctx):
 
 def make_helmet_attachable(ctx):
     """Original shell and visor on the armor head bone, without player.json."""
-    model = resolve_model(ctx, f"{NS}:item/helmet")
+    source_id = f"geometry.{NS}.helmet"
+    g, _ = load_blockbench_model(ctx, f"{NS}:item/helmet", source_id)
+    source_cubes = g["minecraft:geometry"][0]["bones"][0]["cubes"]
+    sources, operation = ctx.geometry_sources[source_id]
     geometries, textures = {}, {}
     controllers = {}
     for part, texture in (("shell", f"{NS}:item/delivery_helmet"), ("visor", f"{NS}:item/delivery_helmet_glass")):
         cubes = []
-        for element in model["elements"]:
-            cube = java_cube(element, model["textures"])
+        for original in source_cubes:
+            cube = copy.deepcopy(original)
             cube["uv"] = {direction: {k:v for k,v in face.items() if k != "material_instance"}
                           for direction,face in cube["uv"].items() if face["material_instance"] == texture_tile(texture)}
             if not cube["uv"]:
@@ -199,21 +202,11 @@ def make_helmet_attachable(ctx):
             if "pivot" in cube:
                 cube["pivot"][1] += 24
             cubes.append(cube)
-        if part == "visor":
-            # Side panels overlap 1/16px into the front pane at both corners.
-            # Trim the front pane to their inner edges, without changing the
-            # outer silhouette, source pixels, or the side-panel dimensions.
-            if (len(cubes) != 3 or cubes[0]['origin'] != [-5.2,29.1,-6.3]
-                    or cubes[0]['size'] != [10.4,3.4,.0625]):
-                raise ValueError('Changed helmet visor source contract')
-            inset_cube_axis(cubes[0],0,.0625)
         identifier = f"geometry.{NS}.helmet_{part}"
         dest = ctx.rp / "models/entity" / f"helmet_{part}.geo.json"
         write_json(dest, geometry(identifier, [{"name":"head","pivot":[0,24,0],"cubes":cubes}]))
-        operation = "Head armor attachment; source shell/visor materials retained"
-        if part == "visor":
-            operation += "; front visor joins side panels without overlap, UV cropped"
-        record(ctx, model_path(ctx, f"{NS}:item/helmet"), dest, operation)
+        for source in sources:
+            record(ctx, source, dest, operation + "; shell and visor bound to the head bone by material")
         geometries[part] = identifier
         textures[part] = "textures/" + NS + "/" + texture.split(":",1)[1]
         controllers[f"controller.render.{NS}.helmet_{part}"] = {"geometry": f"Geometry.{part}",

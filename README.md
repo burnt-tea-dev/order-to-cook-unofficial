@@ -278,7 +278,7 @@ python3 tools/convert_assets.py
 npm run verify
 ```
 
-轉換器預設使用 `upstream/reference/` 的固定來源子集，也可用 `--source /path/to/full/OrdertoCook` 指定完整上游 checkout。固定基準記錄於 [upstream/source.lock.json](upstream/source.lock.json)。
+轉換器預設使用 `upstream/reference/` 的固定來源子集，也可用 `--source /path/to/full/OrdertoCook` 指定完整上游 checkout。修改 Java 方塊模型或 Bedrock 適配模型時，先用 [Blockbench 批次轉換](docs/ASSET_PROVENANCE.md#轉換器與重現)更新匯出檔。固定基準記錄於 [upstream/source.lock.json](upstream/source.lock.json)。
 
 原生服務端測試需要從 [Minecraft 官方網站](https://www.minecraft.net/en-us/download/server/bedrock) 自行取得 Linux BDS，解壓到**沒有其他世界的獨立測試目錄**：
 

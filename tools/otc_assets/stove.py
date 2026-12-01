@@ -8,7 +8,7 @@ from PIL import Image
 from .animations import bake_pose
 from .blocks import block_definition, state_condition
 from .common import NS, read_json, record
-from .models import assert_block_bounds, convert_java_model, emit_geo, normalize_geo, texture_tile
+from .models import assert_block_bounds, load_blockbench_model, emit_geo, normalize_geo, texture_tile
 from .ui import make_stove_ui
 
 
@@ -68,7 +68,7 @@ def progress_geometry(identifier):
 
 
 def make_stove(ctx):
-    g, mats = convert_java_model(ctx, f"{NS}:block/stove", f"geometry.{NS}.stove")
+    g, mats = load_blockbench_model(ctx, f"{NS}:block/stove", f"geometry.{NS}.stove")
     mats[STOVE_PROGRESS_TILE] = {"texture": STOVE_PROGRESS_TILE, "render_method": "alpha_test",
                                 "ambient_occlusion": 0, "face_dimming": False}
     make_progress_texture(ctx)

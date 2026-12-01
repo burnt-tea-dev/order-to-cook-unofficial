@@ -12,6 +12,7 @@ from pathlib import Path
 NS = "ordertocook"
 ROOT = Path(__file__).resolve().parents[2]
 ASSET_REL = Path("common/src/main/resources/assets/ordertocook")
+BLOCKBENCH = ROOT / "assets/blockbench"
 
 
 @dataclass
