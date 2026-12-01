@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Source animation sampling, pose baking and entity clips."""
 
-import copy
 import math
 import re
 
 from .common import NS, read_json, record, rounded, sid, write_json
-from .models import geometry_transform3
 
 
 def sample_number(value, seconds):
@@ -123,105 +121,6 @@ def closest_cuboid_axes(matrix):
     return [math.degrees(value) for value in (-x,y,-z)], scale
 
 
-def preserve_scaled_descendants(original, baked, clip, seconds):
-    """Correct inherited scale after rotations using each cube's full affine.
-
-    This keeps rotated door dimensions and translations faithful instead of
-    applying a parent's Z squash in the child's already-rotated axes. Per-axis
-    deformation is exact for orthogonal transformed cubes; remaining shear is
-    approximated by the closest cuboid and measured in the validation report.
-    """
-    source = {bone["name"]: bone for bone in original["minecraft:geometry"][0]["bones"]}
-    target = {bone["name"]: bone for bone in baked["minecraft:geometry"][0]["bones"]}
-    channels = {}
-    for name,bone in source.items():
-        tracks = clip.get("bones", {}).get(name,{})
-        channels[name] = (sample_channel(tracks.get("position"),seconds,[0]*3),
-                          sample_channel(tracks.get("scale"),seconds,[1]*3),
-                          [a+b for a,b in zip(bone.get("rotation",[0]*3),sample_channel(tracks.get("rotation"),seconds,[0]*3))])
-    for name,bone in source.items():
-        chain = [name]
-        while "parent" in source[chain[-1]]:
-            chain.append(source[chain[-1]]["parent"])
-        if not any(max(channels[key][1])-min(channels[key][1]) > 1e-7 for key in chain):
-            continue
-        for cube,output in zip(bone.get("cubes",[]),target[name].get("cubes",[])):
-            def converted(point):
-                point = geometry_transform3(point,cube.get("rotation",[0]*3),cube.get("pivot",[0]*3))
-                for key in chain:
-                    position,scale,rotation = channels[key]; pivot = source[key]["pivot"]
-                    point = [pivot[i]+(point[i]-pivot[i])*scale[i] for i in range(3)]
-                    point = geometry_transform3(point,rotation,pivot)
-                    point = [a+b for a,b in zip(point,position)]
-                # Express exact world vertices in the baked bone's rigid frame.
-                for key in reversed(chain):
-                    node = target[key]
-                    for axis in (2,1,0):
-                        inverse = [0]*3; inverse[axis] = -node.get("rotation",[0]*3)[axis]
-                        point = geometry_transform3(point,inverse,node["pivot"])
-                return point
-            center = [a+b/2 for a,b in zip(cube["origin"],cube["size"])]
-            transformed = converted(center)
-            axes = []
-            for axis in range(3):
-                endpoint = center[:]; endpoint[axis] += 1
-                axes.append([a-b for a,b in zip(converted(endpoint),transformed)])
-            rotation,scale = closest_cuboid_axes([[axes[j][i] for j in range(3)] for i in range(3)])
-            size = [a*b for a,b in zip(cube["size"],scale)]
-            output.update({"origin":[a-b/2 for a,b in zip(transformed,size)],"size":size,
-                           "pivot":transformed,"rotation":rotation})
-
-
-def bake_pose(g, clip, seconds, identifier):
-    """Bake source bone motion, including per-axis squash/stretch.
-
-    Static cuboids retain dimensions, UVs, pivots and the source rotations.
-    Nonuniform scales are applied to the complete descendant subtree; local
-    translations inherit their ancestor scales. The full source affine then
-    corrects rotated descendants to the closest cuboid. Only residual shear,
-    which static cuboid geometry cannot encode, remains approximate. No texture
-    pixels are redrawn.
-    """
-    result = copy.deepcopy(g)
-    entry = result["minecraft:geometry"][0]
-    entry["description"]["identifier"] = identifier
-    bones = entry["bones"]
-    by_name = {bone["name"]: bone for bone in bones}
-
-    def under(bone, ancestor):
-        while True:
-            if bone["name"] == ancestor:
-                return True
-            if "parent" not in bone:
-                return False
-            bone = by_name[bone["parent"]]
-
-    inherited_scales = {}
-    for bone in bones:
-        channels = clip.get("bones", {}).get(bone["name"], {})
-        rotation = sample_channel(channels.get("rotation"), seconds, [0, 0, 0])
-        bone["rotation"] = [a+b for a, b in zip(bone.get("rotation", [0, 0, 0]), rotation)]
-        position = sample_channel(channels.get("position"), seconds, [0, 0, 0])
-        scale = sample_channel(channels.get("scale"), seconds, [1, 1, 1])
-        inherited = inherited_scales.get(bone.get("parent"), [1, 1, 1])
-        position = [a*b for a, b in zip(position, inherited)]
-        inherited_scales[bone["name"]] = [a*b for a, b in zip(scale, inherited)]
-        pivot = list(bone["pivot"])
-        for child in bones:
-            if not under(child, bone["name"]):
-                continue
-            child["pivot"] = [pivot[i]+(child["pivot"][i]-pivot[i])*scale[i]+position[i] for i in range(3)]
-            if max(scale) <= 0.00001:
-                child["cubes"] = []
-            for cube in child.get("cubes", []):
-                cube["origin"] = [pivot[i]+(cube["origin"][i]-pivot[i])*scale[i]+position[i] for i in range(3)]
-                cube["size"] = [size*factor for size, factor in zip(cube["size"], scale)]
-                if "pivot" in cube:
-                    cube["pivot"] = [pivot[i]+(cube["pivot"][i]-pivot[i])*scale[i]+position[i] for i in range(3)]
-    preserve_scaled_descendants(g, result, clip, seconds)
-    return rounded(result)
-
-
 def unwrap_vectors(value):
     if isinstance(value, dict):
         if "vector" in value:
@@ -234,7 +133,7 @@ def unwrap_vectors(value):
 
 def convert_animations(ctx):
     names = {}
-    # Other GeckoLib clips are inputs to sampled blocks or retargeted players.
+    # Equipment and retargeted player clips have their own generation paths.
     # Only the native customer and stage-zero plate actors use these imports.
     for filename in ("food_plate_placed.animation.json", "npc.animation.json", "npc.transition.animation.json"):
         source = ctx.assets / "animations" / filename

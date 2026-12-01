@@ -126,9 +126,6 @@
     },
     "ordertocook_dining_plate": {
       "textures": "textures/ordertocook/entity/dining_plate_atlas"
-    },
-    "ordertocook_stove_progress": {
-      "textures": "textures/ordertocook/block/stove_progress"
     }
   }
 }

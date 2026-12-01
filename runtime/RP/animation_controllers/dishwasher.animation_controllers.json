@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ordertocook.dishwasher": {
+      "initial_state": "placed",
+      "states": {
+        "placed": {
+          "animations": [
+            {
+              "empty_in": "q.property('ordertocook:phase') == 1"
+            },
+            {
+              "dirty_in": "q.property('ordertocook:phase') == 2"
+            },
+            {
+              "washing": "q.property('ordertocook:phase') == 3"
+            },
+            {
+              "clear_out": "q.property('ordertocook:phase') == 4 || q.property('ordertocook:phase') == 5"
+            },
+            {
+              "empty_out": "q.property('ordertocook:phase') == 6"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

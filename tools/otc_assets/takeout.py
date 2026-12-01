@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Placed takeout bag frames and container definition."""
+"""Placed takeout bag rig and container definition."""
 
-from .animations import bake_pose
-from .blocks import block_definition, state_condition
-from .common import NS, read_json, record
-from .models import assert_block_bounds, emit_geo, normalize_geo, texture_tile
+from .blocks import block_definition
+from .common import NS, record
+from .equipment_visual import int_property, item_and_hidden_block, make_display, pose_clock, property_ref
+from .models import normalize_geo, texture_tile
 
 
 def separate_takeout_bag_folds(g):
@@ -12,7 +12,7 @@ def separate_takeout_bag_folds(g):
 
     The original +/-22.5 degree folds have identical Z bounds, so their
     differently textured faces compete above the body. Inset only the inner
-    fold by 1/32 model pixel on each side before sampling the original motion.
+    fold by 1/32 model pixel on each side before applying the original motion.
     Keep its X/Y outline, pivot, rotation, all UVs and the source alpha mask.
     The imported geometry archive stays an unmodified source reference.
     """
@@ -29,30 +29,22 @@ def separate_takeout_bag_folds(g):
     inner["size"][2] -= 2 * inset
 
 
-def make_takeout_bag(ctx, *, include_block_definition=True):
-    # Java's placed bag has an empty block model and a complete Geo renderer.
-    # Keep frame zero settled for existing worlds; frames 1..10 play maked at
-    # one source tick each. Only an active placement requests native block ticks.
-    bag_source = ctx.assets / "geo/block/takeout_bag_placed.geo.json"
-    bag_animation = ctx.assets / "animations/takeout_bag_placed.animation.json"
-    bag = normalize_geo(bag_source, f"geometry.{NS}.takeout_bag_source")
-    separate_takeout_bag_folds(bag)
-    bag_clip = read_json(bag_animation)["animations"]["maked"]
-    bag_tile = texture_tile(f"{NS}:block/takeout_bag_placed")
-    mats = {"*": {"texture": bag_tile, "render_method": "alpha_test", "ambient_occlusion": False}}
-    variants = []
-    for frame in range(11):
-        name = "takeout_bag" if frame == 0 else f"takeout_bag_{frame}"
-        seconds = .5 if frame == 0 else (frame-1)/20
-        g = bake_pose(bag, bag_clip, seconds, f"geometry.{NS}.{name}")
-        assert_block_bounds(g)
-        identifier = emit_geo(ctx, name, g)
-        for source in (bag_source, bag_animation):
-            record(ctx, source, ctx.rp / "models/blocks" / f"{name}.geo.json", "Original placed-bag Geo, UVs and material; only the overlapping inner rim has 1/32px face separation; original 0.5s maked rise/scale/wobble sampled every tick; frame zero is the settled endpoint")
-        variants.append({"condition": state_condition({"frame": frame}), "components": {"minecraft:geometry": identifier}})
-    if not include_block_definition:
-        return
-    variants.append({"condition": f"q.block_state('{NS}:frame') > 0", "components": {
-        "minecraft:tick": {"interval_range": [1, 1], "looping": True}, f"{NS}:bag_motion": {}}})
-    block_definition(ctx, "takeout_bag", f"geometry.{NS}.takeout_bag", mats, {"frame": list(range(11))}, variants,
-                     False, {"origin": [-5, 0, -5], "size": [10, 10, 10]}, native_container={"slot_count": 1})
+def make_takeout_bag(ctx):
+    name = "takeout_bag"
+    source = ctx.assets / "geo/block/takeout_bag_placed.geo.json"
+    animation = ctx.assets / "animations/takeout_bag_placed.animation.json"
+    item = normalize_geo(source, f"geometry.{NS}.{name}_item")
+    separate_takeout_bag_folds(item)
+    materials = {"*": {"texture": texture_tile(f"{NS}:block/takeout_bag_placed"),
+                        "render_method": "alpha_test", "ambient_occlusion": False}}
+    hidden, item_visual = item_and_hidden_block(ctx, name, item, materials)
+    record(ctx, source, ctx.rp / f"models/blocks/{name}_item.geo.json", "Settled bag with the original fold separation")
+    block_definition(ctx, name, hidden, materials, {"frame": list(range(11))},
+                     collision=False, selection={"origin": [-5, 0, -5], "size": [10, 10, 10]},
+                     native_container={"slot_count": 1}, item_visual=item_visual)
+    mesh = normalize_geo(source, f"geometry.{NS}.{name}_visual")
+    separate_takeout_bag_folds(mesh)
+    stage = property_ref("pose_age")
+    make_display(ctx, name, source, mesh, animation, {"pose_age": int_property(10, 10), "pose_revision": int_property(65535)}, {
+        "maked": ("1.0", "math.min(v.pose_time, 0.5)"),
+    }, pose_clock(property_ref("pose_revision"), f"{stage} / 20"), {"default": f"textures/{NS}/block/takeout_bag_placed"})

@@ -61,12 +61,3 @@ export function stoveFireFrame(data) {
   if (data.firePhase === 3) return data.cycleFrame + 2;
   return 0;
 }
-
-/** Source clip age at 20Hz; zero also denotes its neutral endpoint after STOP.
- * The existing appliance service publishes every two ticks, not every frame.
- * This source countdown is deliberately independent of the texture/fuel phase.
- */
-export function stoveIgnitionFrame(data) {
-  const remaining = data.fireAnimationTicks;
-  return Number.isInteger(remaining) && remaining > 0 && remaining <= 20 ? 20 - remaining : 0;
-}

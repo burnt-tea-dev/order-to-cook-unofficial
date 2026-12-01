@@ -4,7 +4,7 @@
 
 Rasterizes source/candidate textured triangles with a depth buffer and nearest
 texel sampling. Source references evaluate the original bone hierarchy directly,
-including signed cubes and inherited affine scale; they do not use bake_pose.
+including signed cubes and inherited affine scale.
 This checks model/UV differences, not Bedrock lighting, networking or UI behavior.
 """
 from __future__ import annotations
@@ -146,7 +146,7 @@ def sample(channel, seconds, default, edge="post"):
 def expression(value, states):
     if isinstance(value, bool):
         return value
-    text = re.sub(r"q\.block_state\('([^']+)'\)", lambda m: repr(states.get(m[1], 0)), value)
+    text = re.sub(r"q\.(?:block_state|property)\('([^']+)'\)", lambda m: repr(states.get(m[1], 0)), value)
     text = text.replace("&&", " and ").replace("||", " or ").replace("true", "True").replace("false", "False")
     tree = ast.parse(text, mode="eval")
     allowed = (ast.Expression, ast.BoolOp, ast.BinOp, ast.UnaryOp, ast.Compare, ast.Constant,
@@ -197,6 +197,23 @@ class Pack:
         quads = geometry_quads(geo, materials, visible=visible, rotation=rotations, offset=offset)
         return {"quads": quads, "pack": self.label, "block": name, "states": states,
                 "geometry": str(geo_path.relative_to(self.root)), "geometry_identifier": identifier}
+
+    def equipment(self, name, clip_name, seconds, properties=None, facing="north"):
+        entity = read(self.rp / f"entity/{name}_visual.entity.json")["minecraft:client_entity"]["description"]
+        path, geo = self.models[entity["geometry"]["default"]]
+        record(path)
+        controller = read(self.rp / f"render_controllers/{name}.render_controllers.json")["render_controllers"]
+        entries = controller[entity["render_controllers"][0]].get("part_visibility", [])
+        visibility = {bone: condition for entry in entries for bone, condition in entry.items()}
+        states = {NS + key: value for key, value in (properties or {}).items()}
+        visible = lambda bone, index: expression(visibility.get(bone, True), states)
+        clips = read(self.rp / f"animations/{name}.animation.json")["animations"]
+        clip = clips[entity["animations"][clip_name]] if clip_name else None
+        pixels = texture(self.rp / (entity["textures"]["default"] + ".png"))
+        angle = {"north": 0, "south": 180, "west": 90, "east": -90}[facing]
+        quads = geometry_quads(geo, {"*": pixels}, clip, seconds, visible, rotation=(0, angle, 0))
+        return {"quads": quads, "pack": self.label, "entity": name, "geometry": str(path.relative_to(self.root)),
+                "clip": clip_name, "seconds": seconds, "properties": states}
 
     def fridge(self, frame=10, facing="north", closing=False):
         specs = {"frame": frame, "closing": closing, "minecraft:cardinal_direction": facing}
@@ -387,15 +404,15 @@ def focused(current, old, output):
         ("Refrigerator / both doors open", "t=0.70s; compare inside UVs and eased door angles", (3, 2.2, -5),
          source_model(source, "refrigerator", ["up_open", "down_open"], .7), old.fridge(7), current.fridge(7)),
         ("Dishwasher / one clean plate", "ready phase; source selects cube 2 only", (-4, 8, -2),
-         source_model(source, "dishwasher", "clear_out", 1.1667, 1), old.block("dishwasher", {"phase": 5, "plates": 1}), current.block("dishwasher", {"phase": 5, "plates": 1})),
+         source_model(source, "dishwasher", "clear_out", 1.1667, 1), old.block("dishwasher", {"phase": 5, "plates": 1}), current.equipment("dishwasher", "clear_out", 1.1667, {"phase": 5, "plates": 1})),
         ("Dishwasher / two clean plates", "ready phase; source selects cubes 2 and 5", (-4, 8, -2),
-         source_model(source, "dishwasher", "clear_out", 1.1667, 2), old.block("dishwasher", {"phase": 5, "plates": 2}), current.block("dishwasher", {"phase": 5, "plates": 2})),
-        ("Dishwasher / closing squash", "empty_in frame 8/15; exact source affine vs baked cubes", (3, 2.4, -4.2),
-         source_model(source, "dishwasher", "empty_in", .6667 * 8 / 15), old.block("dishwasher", {"phase": 1, "frame": 8}), current.block("dishwasher", {"phase": 1, "frame": 8})),
-        ("Order printer / paper feed and body motion", "t=0.20s / frame 3 of 15; baseline waiting frame 0 at global tick 4", (3, 2.7, -4.2),
-         source_model(source, "order_machine", "neworder", .2), old.block("order_machine", {"mode": "waiting", "frame": 0}), current.block("order_machine", {"mode": "printing", "frame": 3})),
-        ("Takeout bag / placed meal bag", "t=0.15s / frame 4; placed Geo texture and maked scale", (3, 3.5, -4.2),
-         source_model(source, "takeout_bag_placed", "maked", .15), old.block("takeout_bag"), current.block("takeout_bag", {"frame": 4})),
+         source_model(source, "dishwasher", "clear_out", 1.1667, 2), old.block("dishwasher", {"phase": 5, "plates": 2}), current.equipment("dishwasher", "clear_out", 1.1667, {"phase": 5, "plates": 2})),
+        ("Dishwasher / closing squash", "empty_in at 8/15 of the clip; source vs placed rig", (3, 2.4, -4.2),
+         source_model(source, "dishwasher", "empty_in", .6667 * 8 / 15), old.block("dishwasher", {"phase": 1, "frame": 8}), current.equipment("dishwasher", "empty_in", .6667 * 8 / 15, {"phase": 1})),
+        ("Order printer / paper feed and body motion", "t=0.20s; baseline waiting pose", (3, 2.7, -4.2),
+         source_model(source, "order_machine", "neworder", .2), old.block("order_machine", {"mode": "waiting", "frame": 0}), current.equipment("order_machine", "neworder", .2, {"mode": 1})),
+        ("Takeout bag / placed meal bag", "t=0.15s; placed Geo texture and maked scale", (3, 3.5, -4.2),
+         source_model(source, "takeout_bag_placed", "maked", .15), old.block("takeout_bag"), current.equipment("takeout_bag", "maked", .15)),
         ("Meal placement / stage zero", "t=0.1667s; original food and maked scale=1.05", (3, 4.4, -4.2),
          source_model(source, "food_plate_placed", "maked", .1667), old.plate(0), current.plate(0, .1667)),
     ]
@@ -449,7 +466,17 @@ def blocks(current, output):
     for row, (name, states) in enumerate(choices):
         scenes = []
         for facing in ("north", "east", "south", "west"):
-            scenes.append(current.fridge(10, facing) if name == "refrigerator" else current.block(name, {**states, "minecraft:cardinal_direction": facing}))
+            if name == "refrigerator":
+                scene = current.fridge(10, facing)
+            elif name == "dishwasher":
+                scene = current.equipment(name, "clear_out", 1.1667, {"phase": 5, "plates": 3}, facing)
+            elif name == "order_machine":
+                scene = current.equipment(name, "neworder", 1.0, {"mode": 2}, facing)
+            elif name in ("takeout_bag", "stove"):
+                scene = current.equipment(name, None, 0, facing=facing)
+            else:
+                scene = current.block(name, {**states, "minecraft:cardinal_direction": facing})
+            scenes.append(scene)
         y = top + row * rowh
         draw.line((20, y, image.width - 20, y), fill=(177, 190, 195))
         caption(draw, (20, y + 38), [name.replace("_", " "), *[f"{key}={value}" for key, value in states.items()]], 13)

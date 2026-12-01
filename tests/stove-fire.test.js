@@ -73,24 +73,16 @@ test('last burning tick still advances fire; the next unlit tick clears it and f
   assert.equal(tick(data), 'burst');
 });
 
-test('generated stove selects the six unmodified Java textures without global animation or extra light', () => {
+test('the stove actor selects all six fire textures independently of block state', () => {
   const root = new URL('../', import.meta.url);
   const json = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
   const block = json('runtime/BP/blocks/stove.json')['minecraft:block'];
-  const terrain = json('runtime/RP/textures/terrain_texture.json').texture_data;
-  assert.deepEqual(block.description.states['ordertocook:lit'], [false, true]);
   assert.deepEqual(block.description.states['ordertocook:fire_frame'], [0, 1, 2, 3, 4, 5]);
-  assert.equal(block.components['minecraft:light_emission'], undefined);
+  assert.ok(block.permutations.every(entry => !entry.condition.includes('fire_frame')));
+  const client = json('runtime/RP/entity/stove_visual.entity.json')['minecraft:client_entity'].description;
+  const render = json('runtime/RP/render_controllers/stove.render_controllers.json').render_controllers[client.render_controllers[0]];
   const textures = ['stove', 'stove_fire', 'stove_fire_0', 'stove_fire_1', 'stove_fire_2', 'stove_fire_3'];
-  for (let frame = 0; frame < textures.length; frame++) {
-    const components = frame === 0 ? block.components : block.permutations.find(
-      p => p.condition === `q.block_state('ordertocook:fire_frame') == ${frame}`).components;
-    assert.equal(components['minecraft:light_emission'], undefined);
-    for (const material of Object.values(components['minecraft:material_instances'])) {
-      assert.equal(terrain[material.texture].textures, `textures/ordertocook/block/${textures[frame]}`);
-    }
-    assert.deepEqual(readFileSync(new URL(`runtime/RP/textures/ordertocook/block/${textures[frame]}.png`, root)),
-      readFileSync(new URL(`upstream/reference/common/src/main/resources/assets/ordertocook/textures/block/${textures[frame]}.png`, root)));
-  }
-  assert.equal(json('runtime/RP/textures/flipbook_textures.json').some(entry => /stove/.test(entry.atlas_tile)), false);
+  assert.deepEqual(render.arrays.textures['Array.fire'].map(alias => client.textures[alias.slice('Texture.'.length)]),
+    textures.map(name => `textures/ordertocook/block/${name}_visual`));
+  assert.deepEqual(render.textures, ["Array.fire[q.property('ordertocook:fire_frame')]"]);
 });

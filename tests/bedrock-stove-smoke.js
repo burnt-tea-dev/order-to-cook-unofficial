@@ -49,6 +49,11 @@ function controlled(dimension, location, { restored, persist = false } = {}) {
   };
 }
 
+function stoveVisual(block) {
+  const location = { ...block.location, x: block.location.x + 0.5, z: block.location.z + 0.5 };
+  return block.dimension.getEntities({ type: 'ordertocook:stove_visual', location, maxDistance: 0.25 })[0];
+}
+
 function snapshotItem(item) {
   return item ? { typeId: item.typeId, amount: item.amount, name: item.nameTag ?? '', lore: item.getLore(),
     proof: item.getDynamicProperty('ordertocook:qa_stove_proof') ?? null } : null;
@@ -76,7 +81,8 @@ async function run(mode) {
       stored.appliance.litDuration === expected.litDuration,
       JSON.stringify({ expected: [expected.cookProgress, expected.litTime], actual: [stored.appliance.cookProgress, stored.appliance.litTime] }));
     const fixture = controlled(dimension, stored.location, { restored: stored, persist: true });
-    const resumedFrame = fixture.block.permutation.getState('ordertocook:fire_frame');
+    await WAIT(1);
+    const resumedFrame = stoveVisual(fixture.block)?.getProperty('ordertocook:fire_frame');
     fixture.advance(200 - expected.cookProgress);
     test('restored fuel and progress finish exactly one batch without repeating ignition or debiting fuel twice',
       resumedFrame >= 2 && resumedFrame <= 5 && fixture.inventory.getItem(4)?.typeId === 'minecraft:cooked_beef' &&
@@ -211,10 +217,12 @@ async function run(mode) {
 
   const states = [];
   for (let frame = 0; frame < 6; frame++) {
-    changed.block.setPermutation(changed.block.permutation.withState('ordertocook:fire_frame', frame));
-    states.push(changed.block.permutation.getState('ordertocook:fire_frame'));
+    const visual = stoveVisual(changed.block);
+    visual.setProperty('ordertocook:fire_frame', frame);
+    await WAIT(1);
+    states.push(visual.getProperty('ordertocook:fire_frame'));
   }
-  test('all six stove fire frames are valid native permutations', JSON.stringify(states) === '[0,1,2,3,4,5]');
+  test('all six stove fire textures can be selected by native actor properties', JSON.stringify(states) === '[0,1,2,3,4,5]');
 
   const persistent = controlled(dimension, { x: 12, y: 4, z: 10 }, { persist: true });
   const retained = new ItemStack('minecraft:beef', 3); retained.nameTag = 'Restart raw';

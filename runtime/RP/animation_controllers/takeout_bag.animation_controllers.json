@@ -1,0 +1,17 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ordertocook.takeout_bag": {
+      "initial_state": "placed",
+      "states": {
+        "placed": {
+          "animations": [
+            {
+              "maked": "1.0"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

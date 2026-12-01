@@ -2,55 +2,10 @@
 // Generated-resource contracts, not a substitute for client visual inspection.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const json = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
-const mesh = path => json(`runtime/RP/models/blocks/${path}.geo.json`)['minecraft:geometry'][0];
-const bone = (geometry, name) => geometry.bones.find(entry => entry.name === name);
-
-function rotate(point, angles = [0, 0, 0], pivot = [0, 0, 0]) {
-  let [x, y, z] = point.map((value, axis) => value - pivot[axis]);
-  for (let axis = 0; axis < 3; axis++) {
-    const r = angles[axis] * (axis === 1 ? 1 : -1) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
-    if (axis === 0) [y, z] = [y * c - z * s, y * s + z * c];
-    if (axis === 1) [x, z] = [x * c + z * s, -x * s + z * c];
-    if (axis === 2) [x, y] = [x * c - y * s, x * s + y * c];
-  }
-  return [x, y, z].map((value, axis) => value + pivot[axis]);
-}
-
-test('all 82 generated dishwasher poses fit the stable bounds after parent rotations', () => {
-  const paths = readdirSync(new URL('runtime/RP/models/blocks/', root)).filter(name => /^dishwasher_\d+_\d+\.geo\.json$/.test(name));
-  assert.equal(paths.length, 82);
-  for (const path of paths) {
-    const geometry = json(`runtime/RP/models/blocks/${path}`)['minecraft:geometry'][0];
-    const bones = new Map(geometry.bones.map(entry => [entry.name, entry]));
-    const corners = [];
-    for (const entry of geometry.bones) for (const cube of entry.cubes ?? []) for (let mask = 0; mask < 8; mask++) {
-      let point = cube.origin.map((value, axis) => value + ((mask >> axis) & 1) * cube.size[axis]);
-      point = rotate(point, cube.rotation, cube.pivot);
-      let parent = entry;
-      while (parent) { point = rotate(point, parent.rotation, parent.pivot); parent = bones.get(parent.parent); }
-      corners.push(point);
-    }
-    for (let axis = 0; axis < 3; axis++) {
-      const low = Math.min(...corners.map(point => point[axis])), high = Math.max(...corners.map(point => point[axis]));
-      assert.ok(high - low <= 30.00001 && low >= -30.00001 && high <= 30.00001, `${path} axis${axis}: ${low}..${high}`);
-    }
-  }
-});
-
-test('dishwasher terminal poses keep the original drawer translation and only the appropriate dish', () => {
-  const ready = mesh('dishwasher_5_0'), closed = mesh('dishwasher_1_15');
-  assert.equal(bone(ready, 'group3').pivot[2], -12);
-  assert.deepEqual(bone(ready, 'group3').rotation, [5, 0, 0]);
-  assert.deepEqual(bone(ready, 'group5').rotation, [92.5, 0, 0]);
-  assert.equal(ready.bones.filter(b => /^drity_dish_/.test(b.name) && b.cubes.length).length, 0); assert.equal(ready.bones.filter(b => /^clear_dish_/.test(b.name) && b.cubes.length).length, 6);
-  assert.equal(bone(closed, 'group3').pivot[2], 0); assert.deepEqual(bone(closed, 'group5').rotation, [0, 0, 0]);
-  assert.equal(bone(closed, 'drity_dish').cubes.length, 0); assert.equal(bone(closed, 'clear_dish').cubes.length, 0);
-});
-
 test('all dining stages use one valid entity atlas instead of block material names', () => {
   const plate = json('runtime/RP/models/entity/dining_plate.geo.json')['minecraft:geometry'];
   const atlas = readFileSync(new URL('runtime/RP/textures/ordertocook/entity/dining_plate_atlas.png', root));
