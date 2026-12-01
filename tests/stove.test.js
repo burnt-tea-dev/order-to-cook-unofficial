@@ -194,17 +194,20 @@ test('native input removal resets progress while same-identity stock keeps it', 
   assert.equal(f.saved.get(f.station.id).appliance.cookProgress, 0);
 });
 
-test('an observed unload saves the last loaded state and reload does not catch up unloaded time', () => {
+test('an observed unload keeps live progress without saving between checkpoints or counting unloaded time', () => {
   const f = makeStove();
   f.inventory.setItem(0, new FakeItem('minecraft:beef', 2));
   f.inventory.setItem(3, new FakeItem('minecraft:coal'));
-  advance(f.service, f.env, 37);
+  advance(f.service, f.env, 40);
+  const checkpoint = f.saved.get(f.station.id).appliance;
+  assert.equal(checkpoint.cookProgress, 40);
+  advance(f.service, f.env, 17);
   const before = { ...f.station.appliance };
   const getBlock = f.dimension.getBlock;
   f.dimension.getBlock = () => undefined;
   advance(f.service, f.env, 1);
-  assert.equal(f.saved.get(f.station.id).appliance.cookProgress, before.cookProgress);
-  assert.equal(f.saved.get(f.station.id).appliance.litTime, before.litTime);
+  assert.equal(f.saved.get(f.station.id).appliance, checkpoint);
+  assert.equal(checkpoint.litTime, before.litTime + 17);
   f.system.currentTick += 1000; f.service.tick();
   f.dimension.getBlock = getBlock;
   f.system.currentTick++; f.service.tick();

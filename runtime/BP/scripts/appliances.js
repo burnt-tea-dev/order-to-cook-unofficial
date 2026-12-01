@@ -809,11 +809,19 @@ export function createApplianceService(ctx) {
     const inventory = getStorage(station);
     if (!inventory) return;
     let changed = syncStoveInputs(station, inventory);
+    let advanced = false;
     for (let step = 0; step < ticks; step++) {
-      if (d.fireAnimationTicks > 0) changed = true;
+      const wasIgniting = d.fireAnimationTicks > 0;
       const effect = advanceStoveFire(d);
       if (effect) stoveFeedback(station, effect);
-      if (d.litTime > 0) { d.litTime--; changed = true; }
+      if (wasIgniting) {
+        advanced = true;
+        if (d.fireAnimationTicks === 0) changed = true;
+      }
+      if (d.litTime > 0) {
+        advanced = true;
+        if (--d.litTime === 0) changed = true;
+      }
       const possible = [0, 1, 2].some(lane => canCook(inventory, lane));
       if (d.litTime <= 0 && possible) {
         const fuel = inventory.getItem(3);
@@ -830,7 +838,7 @@ export function createApplianceService(ctx) {
       }
       if (d.litTime > 0 && possible) {
         d.cookProgress++;
-        changed = true;
+        advanced = true;
         if (d.cookProgress >= 200) {
           const before = [0, 1, 2, 4, 5, 6].map(slot => ({ slot, item: inventory.getItem(slot) }));
           try {
@@ -842,18 +850,19 @@ export function createApplianceService(ctx) {
             throw error;
           }
           d.cookProgress = 0;
+          changed = true;
           // Internal shrink is not a player changing the input identity.
           d.inputKeys = stoveInputKeys(inventory);
         }
       } else if (d.litTime <= 0 && d.cookProgress > 0) {
         d.cookProgress = Math.max(0, d.cookProgress - 2);
-        changed = true;
+        advanced = true;
+        if (d.cookProgress === 0) changed = true;
       }
     }
-    // Persist one processed update (normally two ticks), including ignition and
-    // the exact remaining fuel/progress. A shutdown before-event cannot write
-    // world state, and a 20-tick checkpoint would rewind an ordinary restart.
-    if (changed) ctx.saveStation(station);
+    // Fuel and cooked output change the native inventory, so save those
+    // transitions immediately. Between transitions batch the timer writes.
+    if (changed || (advanced && gameSystem.currentTick % 20 < ticks)) ctx.saveStation(station);
     updateVisual(station);
   }
 
