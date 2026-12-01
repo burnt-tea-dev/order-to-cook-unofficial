@@ -2,7 +2,8 @@
 // Bedrock adaptation of Order To Cook by breezeth-CN; see THIRD_PARTY_NOTICES.md.
 import { BlockPermutation, EquipmentSlot, GameMode, ItemStack, MolangVariableMap, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { advanceDoorMotion, fridgeRootFrame, dishwasherFrame, APPLIANCE_TICK_INTERVAL, FRIDGE_MOTION_TICKS, FRIDGE_LAST_FRAME } from "./appliance_motion.js";
+import { dishwasherFrame, APPLIANCE_TICK_INTERVAL } from "./appliance_motion.js";
+import { createBlockVisual } from "./block_visual.js";
 import { createNativeFridgeStorage, compactFridgeInventory, FRIDGE_UPPER, isFridge, isUpperFridge } from "./native_fridge.js";
 import { createNativeStoveStorage } from "./stove_controls.js";
 import { SMOKING_RECIPES } from "./smoking_recipes.js";
@@ -13,6 +14,8 @@ import { playEffects, playbackVolume, plateSound, fridgeDoorEffects, dishwasherT
 
 const NS = "ordertocook:";
 const FRIDGE = `${NS}refrigerator`;
+const FRIDGE_VISUAL = `${NS}fridge_visual`;
+const FRIDGE_FACING_YAW = { north: 180, south: 0, west: 90, east: -90 };
 const STOVE = `${NS}stove`;
 const STOVE_COOK_TICKS = 200;
 const SINK = `${NS}washingtable`;
@@ -259,7 +262,12 @@ export function createApplianceService(ctx) {
   const washing = new Map();
   const washingFeedback = new Map();
   const viewers = new Map();
-  const doorPositions = new Map();
+  const fridgeVisual = createBlockVisual(FRIDGE_VISUAL,
+    block => block.typeId === FRIDGE && !isUpperFridge(block),
+    block => FRIDGE_FACING_YAW[String(block.permutation.getState("minecraft:cardinal_direction"))] ?? FRIDGE_FACING_YAW.north);
+  // Entity properties written via Script API become readable next tick.
+  // Track the requested targets so opposite events in one tick still win.
+  const visualDoors = new WeakMap();
   const initializedStoves = new Set();
   const activeStations = new Set();
   const idleDishwashers = new Set();
@@ -310,7 +318,7 @@ export function createApplianceService(ctx) {
   function placeFridgeUpper(lower, upper) {
     upper.setPermutation(BlockPermutation.resolve(FRIDGE_UPPER, {
       "minecraft:cardinal_direction": lower.permutation.getState("minecraft:cardinal_direction") || "north",
-      [`${NS}half`]: "upper", [`${NS}open`]: false, [`${NS}frame`]: 0,
+      [`${NS}half`]: "upper", [`${NS}open`]: false,
     }));
   }
 
@@ -528,101 +536,103 @@ export function createApplianceService(ctx) {
     }
   }
 
-  function fridgeBlock(station, half) {
-    const lower = loadedStation(station);
-    if (!lower || half === "lower") return lower;
+  function upperFridgeBlock(lower) {
     try {
       const upper = lower.dimension.getBlock({ ...lower.location, y: lower.location.y + 1 });
       return isUpperFridge(upper) ? upper : undefined;
     } catch { return undefined; }
   }
 
-  function fridgeDoors(station, half, open) {
-    const block = fridgeBlock(station, half);
-    if (!block) return;
-    const changed = block.permutation.getState(`${NS}open`) !== open;
-    setState(block, `${NS}open`, open);
-    if (changed) playEffects(block.dimension, fridgeDoorEffects(station.location, half, open), MolangVariableMap);
+  function fridgeBlock(station, half) {
+    const lower = loadedStation(station);
+    return lower && half === "upper" ? upperFridgeBlock(lower) : lower;
+  }
+
+  function syncFridgeDoors(lower, upper, compartments) {
+    if (!upper) return false;
+    const visual = fridgeVisual.ensure(lower);
+    const previous = visualDoors.get(visual) ?? {};
+    visualDoors.set(visual, previous);
+    let synced = true;
+    for (const [half, block] of [["lower", lower], ["upper", upper]]) {
+      const open = (compartments?.[half].size ?? 0) > 0;
+      if (previous[half] !== open) {
+        visual.setProperty(`${NS}${half}_open`, open);
+        previous[half] = open;
+      }
+      const changed = block.permutation.getState(`${NS}open`) !== open;
+      if (!setState(block, `${NS}open`, open)) synced = false;
+      else if (changed) playEffects(block.dimension, fridgeDoorEffects(lower.location, half, open), MolangVariableMap);
+    }
+    return synced;
   }
 
   function resetFridgeSessions(station) {
     viewers.delete(station.id);
     nativeFridge.forget(station);
-    for (const half of ["lower", "upper"]) doorPositions.delete(`${station.id}:${half}`);
   }
 
-  function tickFridge(station, ticks) {
+  function tickFridge(station, lower) {
+    const upper = upperFridgeBlock(lower);
     const compartments = viewers.get(station.id);
-    const poses = {};
-    for (const half of ["lower", "upper"]) {
-      const block = fridgeBlock(station, half);
-      const key = `${station.id}:${half}`;
-      const sessions = compartments?.[half];
-      if (!block) { sessions?.clear(); doorPositions.delete(key); continue; }
+    if (!upper) compartments?.upper.clear();
+    for (const sessions of [compartments?.lower, compartments?.upper]) {
       for (const [id, session] of sessions ?? []) {
         if (!accessible(session.player, station)) sessions.delete(id);
       }
-      const open = (sessions?.size ?? 0) > 0;
-      const storedFrame = block.permutation.getState(`${NS}frame`);
-      const storedClosing = block.permutation.getState(`${NS}closing`) === true;
-      const frame = Number.isFinite(storedFrame) ? Number(storedFrame) : 0;
-      const previous = doorPositions.get(key) ?? {
-        position: (storedClosing ? FRIDGE_LAST_FRAME - frame : frame) / FRIDGE_LAST_FRAME * FRIDGE_MOTION_TICKS,
-        closing: storedClosing,
-      };
-      const motion = advanceDoorMotion(previous, open, ticks);
-      doorPositions.set(key, motion);
-      poses[half] = { block, motion, open };
     }
-    const root = fridgeRootFrame(poses.upper?.motion, poses.lower?.motion);
-    let settled = true;
-    for (const half of ["lower", "upper"]) {
-      if (!poses[half]) { settled = false; continue; }
-      const { block, motion, open } = poses[half];
-      if (open || motion.position !== 0 || motion.closing) settled = false;
-      fridgeDoors(station, half, open);
-      if (block.permutation.getState(`${NS}open`) !== open) settled = false;
-      // Each block gets one coherent door/root pose. Cross-block writes are not
-      // atomic: compare actual states every tick so a failed write is retried
-      // at the current pose on the next loaded tick, including idle endpoints.
-      try {
-        if (block.permutation.getState(`${NS}closing`) !== motion.closing ||
-            block.permutation.getState(`${NS}frame`) !== motion.frame ||
-            block.permutation.getState(`${NS}root_frame`) !== root)
-          block.setPermutation(block.permutation.withState(`${NS}closing`, motion.closing)
-            .withState(`${NS}frame`, motion.frame).withState(`${NS}root_frame`, root));
-      } catch { settled = false; /* Retry visual writes on the next tick. */ }
-    }
-    if (compartments && !compartments.lower.size && !compartments.upper.size) viewers.delete(station.id);
-    return settled;
+    return syncFridgeDoors(lower, upper, compartments) && !compartments?.lower.size && !compartments?.upper.size;
+  }
+
+  function onFridgeVisualLoad(entity) {
+    try {
+      const lower = fridgeVisual.onLoad(entity);
+      if (!lower) return;
+      const station = ctx.findStation(lower);
+      syncFridgeDoors(lower, upperFridgeBlock(lower), viewers.get(station?.id));
+    } catch { /* The native appliance recovery pass retries when the blocks are readable. */ }
+  }
+
+  function onVisualBreak(block, permutation) {
+    const typeId = permutation?.type?.id;
+    if (typeId !== FRIDGE && typeId !== FRIDGE_UPPER) return;
+    const upper = typeId === FRIDGE_UPPER || permutation.getState(`${NS}half`) === "upper";
+    const anchor = upper ? { ...block.location, y: block.location.y - 1 } : block.location;
+    removeFridgeVisual(block.dimension, anchor);
+  }
+
+  function removeFridgeVisual(dimension, anchor) {
+    try { fridgeVisual.remove(dimension, anchor); }
+    catch (error) { console.warn(`[OrderToCook] Refrigerator display cleanup: ${error}`); }
   }
 
   function onContainerOpened(event) {
     if (!isFridge(event.block)) return;
     const player = event.openSource?.entity;
     if (player?.typeId !== "minecraft:player") return;
-    const station = (ctx.stations?.() ?? []).find(value => value.dimensionId === event.block.dimension.id &&
-      sameLocation(value.location, normalizeApplianceBlock(event.block).location));
+    const lower = normalizeApplianceBlock(event.block);
+    const station = ctx.findStation(lower);
     if (!station || !nativeFridge.peek(station) || !accessible(player, station)) return;
     const half = isUpperFridge(event.block) ? "upper" : "lower";
     let compartments = viewers.get(station.id);
     if (!compartments) { compartments = { lower: new Map(), upper: new Map() }; viewers.set(station.id, compartments); }
     compartments[half].set(player.id, { player });
     wakeStation(station);
-    fridgeDoors(station, half, true);
+    syncFridgeDoors(lower, upperFridgeBlock(lower), compartments);
   }
 
   function onContainerClosed(event) {
     if (!isFridge(event.block)) return;
     const player = event.closeSource?.entity;
     if (!player) return;
-    const normalized = normalizeApplianceBlock(event.block);
-    const station = (ctx.stations?.() ?? []).find(value => value.dimensionId === normalized.dimension.id && sameLocation(value.location, normalized.location));
+    const lower = normalizeApplianceBlock(event.block);
+    const station = ctx.findStation(lower);
     if (!station) return;
     const half = isUpperFridge(event.block) ? "upper" : "lower";
     const active = viewers.get(station.id);
     active?.[half].delete(player.id);
-    if (!active?.[half].size) fridgeDoors(station, half, false);
+    wakeStation(station);
+    syncFridgeDoors(lower, upperFridgeBlock(lower), active);
     if (active && !active.lower.size && !active.upper.size) viewers.delete(station.id);
   }
 
@@ -1021,7 +1031,10 @@ export function createApplianceService(ctx) {
     const station = ctx.getStation(block);
     data(station);
     trackStation(station);
-    if (block.typeId === FRIDGE) nativeFridge.ensure(station);
+    if (block.typeId === FRIDGE) {
+      nativeFridge.ensure(station);
+      syncFridgeDoors(block, upperFridgeBlock(block), viewers.get(station.id));
+    }
     if (block.typeId === STOVE) nativeStove.ensure(station);
     updateVisual(station);
     return true;
@@ -1067,6 +1080,7 @@ export function createApplianceService(ctx) {
   function onBreak(block, station, permutation) {
     const typeId = permutation?.type?.id ?? station?.typeId;
     if (!KINDS.has(typeId)) return false;
+    onVisualBreak(block, permutation);
     let baseLocation = block.location;
     const upperHalf = typeId === FRIDGE_UPPER || (typeId === FRIDGE && permutation?.getState(`${NS}half`) === "upper");
     if (upperHalf) {
@@ -1130,7 +1144,14 @@ export function createApplianceService(ctx) {
         if (!lower || !upper) continue; // An unloaded half is not a removed half.
         const lowerPresent = lower.typeId === FRIDGE && !isUpperFridge(lower);
         const upperPresent = isUpperFridge(upper);
-        if (lowerPresent && upperPresent) continue;
+        if (lowerPresent && upperPresent) {
+          syncFridgeDoors(lower, upper, viewers.get(id));
+          continue;
+        }
+        // An unrecognized block may still hold saved data. Preserve the
+        // station and its other half until the original block can be read.
+        if (lower.typeId === "minecraft:unknown" || upper.typeId === "minecraft:unknown") continue;
+        removeFridgeVisual(dimension, station.location);
         if (lowerPresent) lower.setType("minecraft:air");
         if (upperPresent) upper.setType("minecraft:air");
         resetFridgeSessions(station);
@@ -1151,6 +1172,7 @@ export function createApplianceService(ctx) {
       const dimension = entity.dimension;
       const block = dimension.getBlock(anchor.location);
       if (!block || block.typeId === anchor.typeId) return;
+      if (anchor.typeId === FRIDGE && block.typeId === "minecraft:unknown") return;
       assertStorageIdentity(entity, { id: anchor.stationId, dimensionId: anchor.dimensionId, location: anchor.location });
       const inventory = entity.getComponent("minecraft:inventory")?.container;
       if (!inventory || dropContainerContents(inventory, dimension, center(anchor.location))) {
@@ -1212,11 +1234,11 @@ export function createApplianceService(ctx) {
           let inventory;
           try { inventory = nativeFridge.ensure(station); }
           catch (error) {
-            // Storage recovery failures must not retain an unreadable half's
-            // viewers/motion or its shared root on the still-loaded half.
+            // Storage recovery failures must not keep inaccessible viewers
+            // counted as holding a door open.
             console.warn(`[OrderToCook] ${station.id}: ${String(error)}`);
           }
-          if (!tickFridge(station, delta) || !inventory) continue;
+          if (!tickFridge(station, block) || !inventory) continue;
           resetFridgeSessions(station);
         } else if (!updateVisual(station)) continue;
         activeStations.delete(id);
@@ -1290,13 +1312,16 @@ export function createApplianceService(ctx) {
         try {
           const dimension = gameWorld.getDimension(dimensionId);
           for (const entity of dimension.getEntities({ type: STORAGE, tags: [`${NS}appliance_storage`] })) onStorageLoad(entity);
+          for (const entity of dimension.getEntities({ type: FRIDGE_VISUAL })) onFridgeVisualLoad(entity);
         } catch { /* A later entity load retries unavailable storage. */ }
       }
       gameSystem.runInterval(tick, APPLIANCE_TICK_INTERVAL);
     });
     gameWorld.afterEvents.entityLoad.subscribe(({ entity }) => {
       if (entity.typeId === STORAGE) onStorageLoad(entity);
+      else if (entity.typeId === FRIDGE_VISUAL) onFridgeVisualLoad(entity);
     });
+    gameWorld.afterEvents.entityRemove.subscribe(({ removedEntityId }) => fridgeVisual.forget(removedEntityId));
     gameWorld.afterEvents.blockContainerOpened.subscribe(onContainerOpened);
     gameWorld.afterEvents.blockContainerClosed.subscribe(onContainerClosed);
     gameWorld.afterEvents.playerLeave.subscribe(event => {
@@ -1310,6 +1335,6 @@ export function createApplianceService(ctx) {
     });
   }
 
-  return { init, tick, onPlace, onInteract, onBreak, getStorage, countFood, consumeFood, getWashingProgress,
+  return { init, tick, onPlace, onInteract, onBreak, onVisualBreak, getStorage, countFood, consumeFood, getWashingProgress,
     canOpenFridge, canOpenStove, handlesInteraction, onContainerOpened, onContainerClosed, normalizeBlock: normalizeApplianceBlock };
 }

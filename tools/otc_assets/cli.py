@@ -18,6 +18,7 @@ from .animations import convert_animations
 from .common import ConversionContext, ROOT, read_json, write_json
 from .creative import make_creative_catalog, make_creative_metadata
 from .entities import make_customer_animation_controller, make_customer_names, make_entities
+from .fridge import FRIDGE_ADAPTATION, make_fridge_only
 from .furniture import make_blocks
 from .items import make_display_names, make_guide_icons, make_helmet_attachable, make_items
 from .languages import make_languages
@@ -45,6 +46,7 @@ def main():
     parser.add_argument("--creative-only", action="store_true", help="Regenerate only creative menus, catalog and group labels")
     parser.add_argument("--languages-only", action="store_true", help="Regenerate only language files from upstream and owned localization sources")
     parser.add_argument("--item-names-only", action="store_true", help="Regenerate only native item/block-item display bindings and language files")
+    parser.add_argument("--fridge-only", action="store_true", help="Regenerate only refrigerator blocks, display actor, item and provenance")
     parser.add_argument("--bag-only", action="store_true", help="Regenerate only the placed bag frames and their existing provenance entries")
     parser.add_argument("--plates-only", action="store_true", help="Regenerate only placed meal geometry and its existing provenance entries")
     parser.add_argument("--stove-ui-only", action="store_true", help="Generate only native stove UI routing/layout and its RP UI definitions")
@@ -75,6 +77,9 @@ def main():
     if args.item_names_only:
         make_display_names(ctx)
         make_languages(ctx)
+        return
+    if args.fridge_only:
+        make_fridge_only(ctx)
         return
     if args.bag_only:
         make_takeout_bag(ctx, include_block_definition=False)
@@ -143,9 +148,8 @@ def main():
         "license":"GPL-3.0", "assets":ctx.provenance,
         "port_assets": [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                         for path in sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")]) if path.suffix in (".png", ".lang")],
-        "adaptations":["Two-part refrigerator with complete independent doors; separate 11-pose open/close source clips; at most 0.126px intermediate hinge translation bounds the sweep",
+        "adaptations":[FRIDGE_ADAPTATION,
             "Washing table includes the source renderer's static translucent water quad in all 11 plate states; whole-block blend and reverse-winding underside require native sorting/backface review",
-            "Original GeckoLib elastic/bounce easing and appliance squash retained in sampled static cuboids; refrigerator halves share four common-root samples with active-lower controller priority; residual descendant shear, reversal/STOP adaptation and non-atomic block writes remain documented",
             "Stove keeps six original textures and fuel phases; independent source 20-tick ignition countdown selects finite source-Geo wobble/squash poses at integer ages, published by the existing 10Hz service; neutral/item mesh unchanged; not continuous Java/client-packet or STOP-reset parity",
             "Dishwasher drawer, door, plate-count visibility and wash vibration sampled into 82 poses including look-target preview; preview geometry is shared rather than per-client",
             "Native dining plate uses the original two-part collision and forty block stages; the existing actor handles only stage-zero placement animation; canonical meal records own drops",

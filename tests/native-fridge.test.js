@@ -8,6 +8,8 @@ import { appliances, FakeItem, FakePlayer, FakeForm, makeEnvironment, place, adv
 
 const LOWER = 'ordertocook:refrigerator', UPPER = 'ordertocook:refrigerator_upper';
 const fingerprint = appliances.itemFingerprint;
+const VISUAL = 'ordertocook:fridge_visual';
+const displayActors = env => env.dimension.getEntities({ type: VISUAL });
 
 // Preserve native properties beyond an ID/count pair, including an unstackable
 // carrier's proof and the enchantment/placement data read by the real fingerprint.
@@ -71,10 +73,10 @@ test('new refrigerator uses two bounded native inventories and keeps them across
   joined.setItem(80, new FakeItem('minecraft:apple', 64));
   assert.equal(fingerprint(upper.getItem(26)), fingerprint(item)); assert.equal(lower.getItem(53).amount, 64);
   assert.throws(() => upper.setItem(27, new FakeItem('minecraft:apple')), /slot bounds/);
-  f.upper.setPermutation(f.upper.permutation.withState('ordertocook:frame', 10));
+  f.service.onContainerOpened({ block: f.upper, openSource: { entity: new FakePlayer(f.dimension) } });
   assert.equal(f.upper.getComponent('minecraft:inventory').container, upper);
   assert.equal(f.service.getStorage(f.station), joined); assert.equal(joined.emptySlotsCount, 79);
-  assert.equal(f.station.storageId, undefined); assert.equal(f.dimension.spawnCount, 0); assert.equal(f.dimension.drops.length, 0);
+  assert.equal(f.station.storageId, undefined); assert.equal(f.dimension.getEntities({ type: "ordertocook:storage" }).length, 0); assert.equal(f.dimension.drops.length, 0);
 });
 
 test('legacy 81-slot helper migrates upper/lower boundary slots with full metadata exactly once', () => {
@@ -89,7 +91,7 @@ test('legacy 81-slot helper migrates upper/lower boundary slots with full metada
   assert.equal(fingerprint(f.upper.container.getItem(26)), fingerprint(entries[1][1]));
   assert.equal(fingerprint(f.lower.container.getItem(0)), fingerprint(entries[2][1]));
   f.service.getStorage(f.station); f.service.onPlace(f.lower);
-  assert.equal(moves, 4); assert.equal(f.dimension.spawnCount, 1); assert.equal(f.dimension.drops.length, 0);
+  assert.equal(moves, 4); assert.equal(displayActors(f).length, 1); assert.equal(f.dimension.getEntities({ type: "ordertocook:storage" }).length, 0); assert.equal(f.dimension.drops.length, 0);
   assert.deepEqual(allCargo(f), entries.map(([, item]) => fingerprint(item)).sort());
 });
 
@@ -131,12 +133,9 @@ test('migration refuses an occupied destination instead of overwriting either ph
   assert.throws(() => f.service.getStorage(f.station), /目的格已有物品/);
   const lowerContainer = f.lower.container, upperContainer = f.upper.container, helperContainer = f.helper.container;
   const beforeNative = f.station.nativeFridge;
-  f.lower.setPermutation(f.lower.permutation.withState('ordertocook:closing', true).withState('ordertocook:frame', 4));
   f.service.tick();
-  advance(f.service, f, 2);
-  assert.equal(f.lower.permutation.getState('ordertocook:frame'), 5);
-  assert.equal(f.lower.permutation.getState('ordertocook:root_frame'), 2);
-  assert.equal(f.upper.permutation.getState('ordertocook:root_frame'), 2);
+  assert.equal(displayActors(f)[0].getProperty('ordertocook:lower_open'), false);
+  assert.equal(displayActors(f)[0].getProperty('ordertocook:upper_open'), false);
   assert.equal(f.station.nativeFridge, beforeNative, 'Failed migration cannot be marked complete.');
   assert.equal(f.lower.container, lowerContainer); assert.equal(f.upper.container, upperContainer);
   assert.equal(f.helper.container, helperContainer);
@@ -180,7 +179,7 @@ test('without the native container component a fridge preserves legacy cargo and
       const f = setup({ legacy, nativeContainers: false }), player = new FakePlayer(f.dimension), entries = legacy ? seedLegacy(f) : [];
       f.service.onInteract(player, f.lower);
       assert.equal(f.service.getStorage(f.station), undefined); assert.equal(f.service.canOpenFridge(player, f.lower), false);
-      assert.equal(f.dimension.spawnCount, legacy ? 1 : 0);
+      assert.equal(f.dimension.getEntities({ type: "ordertocook:storage" }).length, legacy ? 1 : 0);
       assert.notEqual(f.station.nativeFridge, true);
       if (legacy) {
         assert.equal(f.station.storageId, f.helper.id);
@@ -213,13 +212,16 @@ test('breaking either half spills each native stack once and drops only one refr
     const f = setup();
     const first = new MetadataItem('ordertocook:takeout_bag', 1, 'upper-drop'), second = new MetadataItem('minecraft:apple', 13, 'lower-drop');
     f.upper.container.setItem(0, first); f.lower.container.setItem(53, second);
+    const actor = displayActors(f)[0];
     const block = half === 'upper' ? f.upper : f.lower, permutation = await emulatePlayerBreak(f, block);
+    assert.ok(actor);
+    assert.equal(actor.isValid, false);
     assert.equal(f.lower.isAir, true); assert.equal(f.upper.isAir, true); assert.equal(f.records.has(f.station.id), false);
     const cargo = f.dimension.drops.filter(drop => drop.stack.typeId !== LOWER);
     assert.deepEqual(cargo.map(drop => fingerprint(drop.stack)).sort(), [fingerprint(first), fingerprint(second)].sort());
     assert.equal(f.dimension.drops.filter(drop => drop.stack.typeId === LOWER).reduce((sum, drop) => sum + drop.stack.amount, 0), 1);
     f.service.onBreak(block, undefined, permutation);
-    assert.equal(f.dimension.drops.length, 3); assert.equal(f.dimension.spawnCount, 0);
+    assert.equal(f.dimension.drops.length, 3); assert.equal(displayActors(f).length, 0);
   }
 });
 
@@ -232,7 +234,7 @@ test('command removal cleans the remaining half without replaying automatic nati
     f.service.tick();
     assert.equal(f.lower.isAir, true); assert.equal(f.upper.isAir, true); assert.equal(f.records.has(f.station.id), false);
     assert.deepEqual(f.dimension.drops.map(drop => fingerprint(drop.stack)).sort(), [fingerprint(first), fingerprint(second)].sort());
-    advance(f.service, f, 101); assert.equal(f.dimension.drops.length, 2); assert.equal(f.dimension.spawnCount, 0);
+    advance(f.service, f, 101); assert.equal(f.dimension.drops.length, 2); assert.equal(displayActors(f).length, 0);
   }
 });
 
@@ -291,4 +293,66 @@ test('compaction restores full slot snapshots when a write throws before or afte
     assert.equal(failed, true); assert.deepEqual(snapshot(), before);
     assert.equal(f.dimension.drops.length, 0);
   }
+});
+
+test('native container events request each synced door target in the same server tick', () => {
+  const f = setup();
+  f.service.init();
+  const first = new FakePlayer(f.dimension), second = new FakePlayer(f.dimension);
+  const [open] = f.world.afterEvents.blockContainerOpened.subscriptions;
+  const [close] = f.world.afterEvents.blockContainerClosed.subscriptions;
+  const [visual] = displayActors(f);
+  const lower = 'ordertocook:lower_open', upper = 'ordertocook:upper_open';
+  const writes = [];
+  const setProperty = visual.setProperty.bind(visual);
+  visual.setProperty = (key, value) => {
+    writes.push([f.system.currentTick, key, value]);
+    setProperty(key, value);
+  };
+  const tick = f.system.currentTick;
+  open({ block: f.lower, openSource: { entity: first } });
+  assert.deepEqual(writes, [[tick, lower, true]]);
+  open({ block: f.lower, openSource: { entity: second } });
+  open({ block: f.upper, openSource: { entity: first } });
+  close({ block: f.lower, closeSource: { entity: first } });
+  assert.equal(visual.getProperty(lower), true);
+  close({ block: f.lower, closeSource: { entity: second } });
+  assert.equal(visual.getProperty(upper), true);
+  close({ block: f.upper, closeSource: { entity: first } });
+  assert.deepEqual(writes, [[tick, lower, true], [tick, upper, true], [tick, lower, false], [tick, upper, false]]);
+});
+
+test('entity load reconnects the cabinet and resets stale doors without replacing cargo', () => {
+  const f = setup();
+  const old = displayActors(f)[0];
+  f.upper.container.setItem(0, new MetadataItem('minecraft:apple', 4, 'reload'));
+  old.setProperty('ordertocook:upper_open', true);
+  const restarted = appliances.createApplianceService(f.ctx);
+  restarted.init();
+  const [load] = f.world.afterEvents.entityLoad.subscriptions;
+  old.teleport({ x: 1.5, y: 0, z: 0.5 });
+  load({ entity: old });
+  assert.deepEqual(displayActors(f), [old]);
+  assert.deepEqual(old.location, { x: 0.5, y: 0, z: 0.5 });
+  assert.equal(old.getRotation().y, 90);
+  assert.equal(old.getProperty('ordertocook:upper_open'), false);
+  assert.equal(f.upper.container.getItem(0).amount, 4);
+});
+
+
+test('recovery preserves the other compartment and old storage when a saved fridge block is unknown', () => {
+  const f = setup({ legacy: true, nativeUpper: true });
+  const cargo = new MetadataItem('minecraft:apple', 4, 'unreadable-block');
+  f.helper.container.setItem(0, cargo);
+  f.upper.container.setItem(0, cargo);
+  f.lower.setType('minecraft:unknown');
+  f.service.init();
+  const [load] = f.world.afterEvents.entityLoad.subscriptions;
+  load({ entity: f.helper });
+  f.service.tick();
+  assert.equal(f.records.get(f.station.id), f.station);
+  assert.equal(f.helper.isValid, true);
+  assert.equal(fingerprint(f.helper.container.getItem(0)), fingerprint(cargo));
+  assert.equal(fingerprint(f.upper.container.getItem(0)), fingerprint(cargo));
+  assert.deepEqual(f.dimension.drops, []);
 });

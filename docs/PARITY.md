@@ -1,6 +1,10 @@
 # 可行性與原作還原對照
 
-## 現有模型 PR 的來源整合範圍（2026-11-16）
+## 冰箱顯示（2026-12-01，來源修改）
+
+上下 27／54 格原生冰箱沿用既有方塊與庫存。櫃身與兩扇門由同一個顯示實體繪製，各門的開關由各層容器事件帶動。第一人稱左右手使用 Java 模型的 0.4 縮放。冰箱內的食品陳列仍待移植。試玩要核對四個朝向、上下門獨立開關、中途反向、重新進入區塊與手持比例。舊世界存過的 `frame`、`closing`、`root_frame` 組合如何載入，仍待 Bedrock 26.60 的舊世界副本確認。素材映射詳見 [資產來源](ASSET_PROVENANCE.md#冰箱)。
+
+## 模型 PR 的歷史整合範圍（2026-11-16）
 
 生成器沿 #87 的原數值去掉一根完全重複椅腿，將餐點階段5／6端塊沿Z各端內縮0.015模型像素，面罩前片沿X各端裁去0.0625，並將機車箱底連接塊沿Y上移0.015。端塊與面罩同步裁切UV，原貼圖不改。除椅腿去重外，這些是明列的幾何適配，不能稱Java原頂點完全相等。機車的來源映射與適配分界見[MOTORCYCLE_SOURCE_MAPPING.md](MOTORCYCLE_SOURCE_MAPPING.md#connector-clearance)。
 
@@ -264,7 +268,7 @@ Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製�
 | Jade 顯示（Java 可選相容） | 未發布來源已移除自加的設備視線 action bar；手洗操作回饋、外送導航及互動後訊息保留。來源依據與未部署界線見[設備準星資訊](RUNTIME_ADAPTATIONS.md#設備準星資訊與個人進度)。 |
 | 女僕、航空學等API | 沒有直接移植。需要對相應基岩附加包建立各自的協議。 |
 | 多人資料 | 餐廳、設備與個人進度用固定 UUID 下的分片 world dynamic properties；冰箱與新爐灶實物在方塊原生 inventory，載具沿用實體 inventory；爐灶舊 helper 遷移未完成時保留原來源。兩 buffer 最後提交 manifest；原生容器已開視窗不具有即時撤權保證。 |
-| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；門姿態與廚電剩餘 tick 恢復。執行範圍見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
+| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；冰箱門依仍有效的容器查看者還原，其他廚電沿用剩餘 tick。執行範圍見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
 
 存檔分片保證單筆記錄切換完整快照；**世界磁碟、玩家背包、方塊庫存和實體庫存並不是可跨服務提交的同一筆資料庫交易**。目前同步操作預檢及回退能防止常見競態／扣物失敗，不能把它描述成任何強制斷電時刻都絕不丟失物品的保證。
 

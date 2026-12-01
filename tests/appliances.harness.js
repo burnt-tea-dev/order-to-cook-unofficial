@@ -147,6 +147,7 @@ export class FakeEntity {
   setProperty(key, value) { this.properties[key] = value; }
   setRotation(value) { this.rotation = { ...value }; }
   getRotation() { return { ...this.rotation }; }
+  teleport(location) { this.location = { ...location }; }
   addTag(tag) { this.tags.add(tag); }
   hasTag(tag) { return this.tags.has(tag); }
   remove() { this.isValid = false; this.dimension.entities.delete(this.id); }

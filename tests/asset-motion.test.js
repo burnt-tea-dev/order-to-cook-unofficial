@@ -20,9 +20,9 @@ function rotate(point, angles = [0, 0, 0], pivot = [0, 0, 0]) {
   return [x, y, z].map((value, axis) => value + pivot[axis]);
 }
 
-test('all 258 generated appliance poses fit the stable bounds after parent rotations', () => {
-  const paths = readdirSync(new URL('runtime/RP/models/blocks/', root)).filter(name => /^(refrigerator_(lower|upper)_(?:close_)?\d+(?:_root_[1-3])?|dishwasher_\d+_\d+)\.geo\.json$/.test(name));
-  assert.equal(paths.length, 258);
+test('all 82 generated dishwasher poses fit the stable bounds after parent rotations', () => {
+  const paths = readdirSync(new URL('runtime/RP/models/blocks/', root)).filter(name => /^dishwasher_\d+_\d+\.geo\.json$/.test(name));
+  assert.equal(paths.length, 82);
   for (const path of paths) {
     const geometry = json(`runtime/RP/models/blocks/${path}`)['minecraft:geometry'][0];
     const bones = new Map(geometry.bones.map(entry => [entry.name, entry]));
@@ -39,17 +39,6 @@ test('all 258 generated appliance poses fit the stable bounds after parent rotat
       assert.ok(high - low <= 30.00001 && low >= -30.00001 && high <= 30.00001, `${path} axis${axis}: ${low}..${high}`);
     }
   }
-});
-
-test('independent refrigerator meshes retain the whole lower door across the cabinet seam', () => {
-  const source = json('upstream/reference/common/src/main/resources/assets/ordertocook/geo/block/refrigerator.geo.json')['minecraft:geometry'][0];
-  const lower = mesh('refrigerator_lower_0'), upper = mesh('refrigerator_upper_0');
-  assert.deepEqual(bone(lower, 'bone3').cubes, bone(source, 'bone3').cubes);
-  assert.equal(bone(upper, 'bone3').cubes.length, 0);
-  assert.equal(bone(lower, 'bone2').cubes.length, 0);
-  assert.equal(bone(upper, 'bone2').cubes.length, bone(source, 'bone2').cubes.length);
-  assert.equal(bone(mesh('refrigerator_lower_10'), 'bone3').rotation[1], -125);
-  assert.equal(bone(mesh('refrigerator_upper_10'), 'bone2').rotation[1], -135);
 });
 
 test('dishwasher terminal poses keep the original drawer translation and only the appropriate dish', () => {

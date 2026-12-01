@@ -1,0 +1,47 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ordertocook:fridge_visual",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/ordertocook/block/refrigerator"
+      },
+      "geometry": {
+        "default": "geometry.ordertocook.fridge_visual"
+      },
+      "animations": {
+        "up_open": "animation.ordertocook.fridge.up_open",
+        "up_close": "animation.ordertocook.fridge.up_close",
+        "down_open": "animation.ordertocook.fridge.down_open",
+        "down_close": "animation.ordertocook.fridge.down_close",
+        "cabinet_close": "animation.ordertocook.fridge.cabinet_close",
+        "doors": "controller.animation.ordertocook.fridge"
+      },
+      "scripts": {
+        "initialize": [
+          "v.fridge_initialized = 0;"
+        ],
+        "pre_animation": [
+          "v.upper_target = q.property('ordertocook:upper_open');",
+          "v.upper_closing = v.fridge_initialized && (v.upper_closing || (v.upper_phase >= 1 && !v.upper_target));",
+          "v.upper_phase = v.fridge_initialized ? math.clamp(v.upper_phase + (v.upper_target ? q.delta_time : -q.delta_time), 0, 1) : v.upper_target;",
+          "v.upper_closing = v.upper_closing && v.upper_phase > 0 && v.upper_phase < 1;",
+          "v.lower_target = q.property('ordertocook:lower_open');",
+          "v.lower_closing = v.fridge_initialized && (v.lower_closing || (v.lower_phase >= 1 && !v.lower_target));",
+          "v.lower_phase = v.fridge_initialized ? math.clamp(v.lower_phase + (v.lower_target ? q.delta_time : -q.delta_time), 0, 1) : v.lower_target;",
+          "v.lower_closing = v.lower_closing && v.lower_phase > 0 && v.lower_phase < 1;",
+          "v.fridge_initialized = 1;"
+        ],
+        "animate": [
+          "doors"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

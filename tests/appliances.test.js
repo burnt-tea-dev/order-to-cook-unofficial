@@ -51,7 +51,7 @@ test('saved unloaded inventory is never replaced by a new empty helper', () => {
   assert.equal(service.getStorage(station), undefined); assert.equal(env.dimension.spawnCount, 0); assert.equal(station.storageId, 'not-loaded-yet');
 });
 
-test('double fridge initialization preserves the 27/54 native inventories without creating helpers', () => {
+test('double fridge initialization preserves the 27/54 native inventories without creating a storage helper', () => {
   const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx);
   const block = place(env, 'ordertocook:refrigerator', undefined, { 'ordertocook:half': 'lower' });
   service.onPlace(block); const station = env.ctx.getStation(block);
@@ -62,7 +62,7 @@ test('double fridge initialization preserves the 27/54 native inventories withou
   assert.equal(upper.permutation.getState('ordertocook:half'), 'upper');
   assert.equal(lowerInventory.size, 54); assert.equal(upperInventory.size, 27);
   assert.equal(block.getComponent('minecraft:inventory').container, lowerInventory); assert.equal(upper.getComponent('minecraft:inventory').container, upperInventory);
-  assert.equal(station.storageId, undefined); assert.equal(env.dimension.spawnCount, 0); assert.equal(service.getStorage(station).getItem(0).amount, 4); assert.equal(env.dimension.drops.length, 0);
+  assert.equal(station.storageId, undefined); assert.equal(env.dimension.getEntities({ type: "ordertocook:storage" }).length, 0); assert.equal(service.getStorage(station).getItem(0).amount, 4); assert.equal(env.dimension.drops.length, 0);
 });
 
 test('three stove lanes cook together after 200 ticks using one fuel supply', () => {

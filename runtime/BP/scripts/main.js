@@ -1672,9 +1672,10 @@ system.beforeEvents.startup.subscribe(event => {
     },
     onPlace: event => system.run(() => { try { onPlace(event.block); } catch (error) { console.warn(`[OrderToCook] Place: ${error}`); } }),
     onBreak: event => {
-      if (['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, 'ordertocook:food_plate_display', 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {
-        try { onBreak(event); } catch (error) { console.warn(`[OrderToCook] Device break: ${error}`); }
-      }
+      try {
+        appliances?.onVisualBreak(event.block, event.brokenBlockPermutation);
+        if (['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, 'ordertocook:food_plate_display', 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) onBreak(event);
+      } catch (error) { console.warn(`[OrderToCook] Device break: ${error}`); }
     },
     onPlayerBreak: event => {
       if (!['ordertocook:board', 'ordertocook:order_machine', DINING_BLOCK, 'ordertocook:food_plate_display', 'ordertocook:takeout_bag'].includes(event.brokenBlockPermutation.type.id)) {

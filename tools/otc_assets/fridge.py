@@ -1,27 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Refrigerator geometry, pose data and native containers."""
+"""Refrigerator block, item and client-side door animation."""
 
 import copy
-import itertools
-import json
+import math
+import re
 
-from .animations import bake_pose, sample_channel
+from .animations import sample_channel
 from .blocks import block_definition, state_condition
 from .common import NS, read_json, record, rounded, write_json
-from .models import (
-    assert_block_bounds,
-    convert_java_model,
-    emit_geo,
-    geometry_bounds,
-    normalize_geo,
-    resolve_model,
-    texture_tile,
-)
+from .models import assert_block_bounds, convert_java_model, emit_geo, normalize_geo, resolve_model, texture_tile
+
+
+FRIDGE_ADAPTATION = "One original refrigerator rig; client interpolates GeckoLib-eased door and shared cabinet keyframes"
+LEGACY_FRIDGE_ADAPTATIONS = ("Two-part refrigerator with complete independent doors", "Original GeckoLib elastic/bounce easing and appliance squash")
+LEGACY_FRIDGE_MODEL = re.compile(r"refrigerator_(?:lower|upper)_(?:close_)?[0-9]+(?:_root_[0-9]+)?[.]geo[.]json")
+FRIDGE_VISUAL = f"{NS}:fridge_visual"
+DOORS = (("upper", "up"), ("lower", "down"))
 
 
 def uv_crop_y(face, old_top, old_bottom, new_top, new_bottom):
-    # The refrigerator cut intersects only unrotated vertical UV rectangles.
-    # Crop the actual texels instead of stretching the same door over both halves.
+    """Crop the vertical face UV rectangle used by the player pose converter."""
     result = copy.deepcopy(face)
     old_height = old_top-old_bottom
     if not old_height:
@@ -33,115 +31,6 @@ def uv_crop_y(face, old_top, old_bottom, new_top, new_bottom):
     return result
 
 
-def split_fridge_geo(g, half):
-    """Split the cabinet at Y=16, but keep each entire door on one block.
-
-    The lower door ends at Y=19.5. Clipping it at the cabinet seam makes
-    independently opening compartments tear that door into two moving pieces.
-    Its complete 19.5-pixel mesh still fits the stable block geometry bounds.
-    """
-    result = copy.deepcopy(g)
-    lower, upper = (0, 16) if half == "lower" else (16, 32)
-    offset = 0 if half == "lower" else 16
-    for bone in result["minecraft:geometry"][0]["bones"]:
-        kept = []
-        for cube in bone.get("cubes", []):
-            y0, y1 = cube["origin"][1], cube["origin"][1]+cube["size"][1]
-            door_half = {"bone3": "lower", "bone2": "upper"}.get(bone["name"])
-            if door_half and door_half != half:
-                continue
-            a, b = (y0, y1) if door_half else (max(y0, lower), min(y1, upper))
-            if a >= b:
-                continue
-            part = copy.deepcopy(cube)
-            part["origin"][1] = a-offset
-            part["size"][1] = b-a
-            for face_name, uv in list(part["uv"].items()):
-                if face_name not in ("up", "down"):
-                    part["uv"][face_name] = uv_crop_y(uv, y1, y0, b, a)
-            if b < y1:
-                part["uv"].pop("up", None)
-            if a > y0:
-                part["uv"].pop("down", None)
-            if "pivot" in part:
-                part["pivot"][1] -= offset
-            kept.append(part)
-        bone["cubes"] = kept
-        bone["pivot"][1] -= offset
-    return rounded(result)
-
-
-def fridge_root_samples(clips):
-    """Unique common-root transforms, in sampled close-clip time order.
-
-    Open clips have no root channels. Both close controllers author the same
-    root; runtime chooses the last active controller, including neutral poses.
-    Keep full precision until geometry serialization, just like door sampling.
-    """
-    roots = []
-    frame_roots = []
-    for frame in range(11):
-        sampled = []
-        for prefix in ("up_", "down_"):
-            tracks = clips[prefix+"close"]["bones"]["bone"]
-            sampled.append({key: sample_channel(tracks.get(key), frame/10, default)
-                            for key, default in (("position", [0]*3), ("scale", [1]*3), ("rotation", [0]*3))})
-            if "bone" in clips[prefix+"open"]["bones"]:
-                raise ValueError("Refrigerator open clip unexpectedly authors the common root")
-        if sampled[0] != sampled[1]:
-            raise ValueError("Refrigerator close roots differ; shared sample mapping needs review")
-        root = sampled[0]
-        if root["position"][:2] != [0, 0] or root["scale"][:2] != [1, 1] or root["rotation"] != [0]*3:
-            raise ValueError("Refrigerator root no longer has only Z scale/translation")
-        if root not in roots:
-            roots.append(root)
-        frame_roots.append(roots.index(root))
-    if len(roots) != 4 or frame_roots != [0, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0]:
-        raise ValueError("Refrigerator common-root state contract changed")
-    return roots, frame_roots
-
-
-def fridge_pose_clip(clips, half, closing, root):
-    """Combine one door's own source clip with the selected common root."""
-    name = ("up_" if half == "upper" else "down_")+("close" if closing else "open")
-    clip = copy.deepcopy(clips[name])
-    # Preserve the existing opening meshes byte-for-byte at neutral root.
-    if closing or root["scale"] != [1]*3 or root["position"] != [0]*3:
-        clip["bones"]["bone"] = copy.deepcopy(root)
-    return clip
-
-
-def fridge_pose_name(half, closing, frame, root_frame):
-    # Retain the existing neutral identifiers; additional root states are new.
-    return f"refrigerator_{half}_{'close_' if closing else ''}{frame}" + (f"_root_{root_frame}" if root_frame else "")
-
-
-def bound_fridge_swing(g, half):
-    """Keep the complete door's sampled elastic sweep inside native bounds.
-
-    The source door can exceed the 30px extent by under 0.126px at two points:
-    depth near a right angle, and X near the upper door's elastic overshoot.
-    Translate only that complete door by the excess; never resize it or crop
-    its UV. Endpoints need no correction. The 1/1024px guard survives rounding.
-    """
-    low, high = geometry_bounds(g)
-    guard = 1 / 1024
-    correction = [0.0, 0.0, 0.0]
-    correction[2] = max(0.0, high[2]-low[2]-(30-guard), (-22+guard)-low[2])
-    correction[0] = -max(0.0, high[0]-low[0]-(30-guard), high[0]-(22-guard))
-    if max(abs(value) for value in correction) > 0.126:
-        raise ValueError(f"Unexpected refrigerator swing bound correction: {correction}")
-    if any(correction):
-        for bone in g["minecraft:geometry"][0]["bones"]:
-            if bone["name"] == ("bone2" if half == "upper" else "bone3"):
-                bone["pivot"] = [a+b for a, b in zip(bone["pivot"], correction)]
-                for cube in bone.get("cubes", []):
-                    cube["origin"] = [a+b for a, b in zip(cube["origin"], correction)]
-                    if "pivot" in cube:
-                        cube["pivot"] = [a+b for a, b in zip(cube["pivot"], correction)]
-    return rounded(g)
-
-
 def make_fridge_item_visual(ctx):
     """Use Java's complete block item, independently of the two placed halves."""
     model_name = f"{NS}:item/refrigerator"
@@ -149,8 +38,8 @@ def make_fridge_item_visual(ctx):
     g, materials = convert_java_model(ctx, model_name, identifier)
     entry = g["minecraft:geometry"][0]
     # The complete 32px cabinet exceeds the block-item geometry envelope.
-    # Halve it around the item centre (0,8,0), then compensate in each source
-    # display scale. Keep all faces/UVs; never clip it to a placed half.
+    # Halve it around the item centre (0,8,0) to fit Bedrock. Apply the
+    # original Java display transforms to this mesh for every item view.
     for cube in entry["bones"][0]["cubes"]:
         cube["origin"] = [cube["origin"][0]/2, 4+cube["origin"][1]/2, cube["origin"][2]/2]
         cube["size"] = [value/2 for value in cube["size"]]
@@ -158,13 +47,11 @@ def make_fridge_item_visual(ctx):
     entry["item_display_transforms"] = {}
     for context in ("gui", "ground", "fixed", "firstperson_righthand", "firstperson_lefthand",
                     "thirdperson_righthand", "thirdperson_lefthand"):
-        transform = copy.deepcopy(display[context])
-        transform["scale"] = [value*2 for value in transform["scale"]]
-        entry["item_display_transforms"][context] = transform
+        entry["item_display_transforms"][context] = copy.deepcopy(display[context])
     for material in materials.values():
         material["ambient_occlusion"] = 0
     sources, _ = ctx.geometry_sources[identifier]
-    operation = "Complete Java refrigerator item parent, all faces/UVs; half-size mesh about item centre with compensated source display scales; independent of placed halves"
+    operation = "Complete Java refrigerator item parent, all faces/UVs; half-size mesh about item centre with original Java display transforms; independent of placed halves"
     ctx.geometry_sources[identifier] = (sources, operation)
     item_visual = {"geometry": emit_geo(ctx, "refrigerator_item", g), "material_instances": materials}
     for source in sources:
@@ -172,53 +59,165 @@ def make_fridge_item_visual(ctx):
     return item_visual
 
 
+def bedrock_track(track):
+    """Keep source keys and subdivide only the spans with GeckoLib easing."""
+    keys = sorted((float(time), value) for time, value in track.items())
+    times = []
+    for index, (time, value) in enumerate(keys):
+        if index and "easing" in value:
+            start = keys[index - 1][0]
+            steps = math.ceil((time - start) * 60)
+            times.extend(start + (time - start) * step / steps for step in range(1, steps))
+        times.append(time)
+    return {str(rounded(time)): rounded(sample_channel(track, time, [])) for time in times}
+
+
+def make_fridge_visual(ctx, source, geometry):
+    identifier = geometry["minecraft:geometry"][0]["description"]["identifier"]
+    path = ctx.rp / "models/entity/fridge_visual.geo.json"
+    write_json(path, geometry)
+    record(ctx, source, path, "Original full refrigerator rig, with signed cavity geometry normalized for Bedrock")
+
+    animation = ctx.assets / "animations/refrigerator.animation.json"
+    clips = read_json(animation)["animations"]
+    shared_root = clips["up_close"]["bones"]["bone"]
+    if shared_root != clips["down_close"]["bones"]["bone"]:
+        raise ValueError("Refrigerator close clips disagree on the shared cabinet tracks")
+    aliases = {}
+    animations = {}
+
+    def add_clip(name, bones, clock, length):
+        aliases[name] = f"animation.{NS}.fridge.{name}"
+        animations[aliases[name]] = {
+            "loop": "hold_on_last_frame", "animation_length": length, "anim_time_update": clock,
+            "bones": {bone: {channel: bedrock_track(track) for channel, track in channels.items()}
+                      for bone, channels in bones.items()},
+        }
+
+    active_clips = []
+    update = []
+    for half, prefix in DOORS:
+        target = f"v.{half}_target"
+        closing = f"v.{half}_closing"
+        phase = f"v.{half}_phase"
+        update.extend([
+            f"{target} = q.property('{NS}:{half}_open');",
+            f"{closing} = v.fridge_initialized && ({closing} || ({phase} >= 1 && !{target}));",
+            f"{phase} = v.fridge_initialized ? math.clamp({phase} + ({target} ? q.delta_time : -q.delta_time), 0, 1) : {target};",
+            f"{closing} = {closing} && {phase} > 0 && {phase} < 1;",
+        ])
+        for mode, clock, weight in (("open", phase, f"!{closing}"), ("close", f"1 - {phase}", closing)):
+            name = f"{prefix}_{mode}"
+            clip = clips[name]
+            add_clip(name, {bone: tracks for bone, tracks in clip["bones"].items() if bone != "bone"},
+                     clock, clip["animation_length"])
+            active_clips.append({name: weight})
+    # A single cabinet track prevents two simultaneous closes applying squash
+    # twice. The lower controller takes precedence, as it does in Java.
+    add_clip("cabinet_close", {"bone": shared_root},
+             "1 - (v.lower_closing ? v.lower_phase : v.upper_phase)", clips["down_close"]["animation_length"])
+    active_clips.append({"cabinet_close": "v.upper_closing || v.lower_closing"})
+    path = ctx.rp / "animations/refrigerator.animation.json"
+    write_json(path, {"format_version": "1.8.0", "animations": animations})
+    record(ctx, animation, path, "Original door and shared cabinet tracks; GeckoLib easing expanded into client-interpolated keys")
+
+    controller = f"controller.animation.{NS}.fridge"
+    path = ctx.rp / "animation_controllers/fridge.animation_controllers.json"
+    write_json(path, {"format_version": "1.10.0", "animation_controllers": {
+        controller: {"initial_state": "doors", "states": {"doors": {"animations": active_clips}}},
+    }})
+    record(ctx, animation, path, "Independent reversible source door clips with one shared cabinet track")
+    path = ctx.rp / "entity/fridge_visual.entity.json"
+    write_json(path, {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": FRIDGE_VISUAL,
+        "materials": {"default": "entity_alphatest"},
+        "textures": {"default": f"textures/{NS}/block/refrigerator"},
+        "geometry": {"default": identifier},
+        "animations": {**aliases, "doors": controller},
+        "scripts": {
+            "initialize": ["v.fridge_initialized = 0;"],
+            "pre_animation": [*update, "v.fridge_initialized = 1;"],
+            "animate": ["doors"],
+        },
+        "render_controllers": ["controller.render.default"],
+    }}})
+    record(ctx, source, path, "Bind the source refrigerator rig and texture to the client-owned door animation")
+    write_json(ctx.bp / "entities/fridge_visual.json", {"format_version": "1.26.60", "minecraft:entity": {
+        "description": {
+            "identifier": FRIDGE_VISUAL,
+            "is_spawnable": False,
+            "is_summonable": True,
+            "properties": {f"{NS}:{half}_open": {"type": "bool", "default": False, "client_sync": True}
+                           for half, _ in DOORS},
+        },
+        "components": {
+            "minecraft:persistent": {},
+            "minecraft:health": {"value": 20, "max": 20},
+            "minecraft:physics": {"has_gravity": False, "has_collision": False},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+            "minecraft:collision_box": {"width": 0, "height": 0},
+            "minecraft:damage_sensor": {"triggers": [{"deals_damage": "no"}]},
+        },
+    }})
+
+
 def make_fridge(ctx):
-    # Each complete door has its own frame, but both halves receive the same
-    # selected common root. Prebake the cross product rather than introducing
-    # an unverified native scale/translation order or changing collision.
-    fridge_source = ctx.assets / "geo/block/refrigerator.geo.json"
-    fridge_animation = ctx.assets / "animations/refrigerator.animation.json"
-    fridge = normalize_geo(fridge_source, f"geometry.{NS}.refrigerator_source")
-    fridge_clips = read_json(fridge_animation)["animations"]
-    fridge_roots, root_frames = fridge_root_samples(fridge_clips)
-    tile = texture_tile(f"{NS}:block/refrigerator")
-    # Format >= 1.26.20 requires a numeric AO exponent; 0 disables the effect.
-    mats = {"*": {"texture": tile, "render_method": "alpha_test", "ambient_occlusion": 0}}
-    variants = []
-    upper_variants = []
-    for half, closing, frame, root_frame in itertools.product(("lower", "upper"), (False, True), range(11), range(len(fridge_roots))):
-        name = fridge_pose_name(half, closing, frame, root_frame)
-        clip = fridge_pose_clip(fridge_clips, half, closing, fridge_roots[root_frame])
-        g = bound_fridge_swing(bake_pose(split_fridge_geo(fridge, half), clip, frame/10, f"geometry.{NS}.{name}"), half)
-        assert_block_bounds(g)
-        identifier = emit_geo(ctx, name, g)
-        for source in (fridge_source, fridge_animation):
-            record(ctx, source, ctx.rp / "models/blocks" / f"{name}.geo.json", "Complete independent door times four common-root samples; GeckoLib elastic opening/bounce closing sampled at 0.1s; signed interior UV preserved; shared cabinet squash; bounded hinge sweep")
-        components = {"minecraft:geometry": identifier}
-        if half == "upper":
-            components["minecraft:loot"] = "loot_tables/empty.json"
-        variant = {"condition": state_condition({"half": half, "closing": closing, "frame": frame, "root_frame": root_frame}), "components": components}
-        variants.append(variant)
-        if half == "upper":
-            upper_variants.append(variant)
-    # block_entity is not allowed in permutations. Two identifiers give each
-    # compartment its actual capacity; the old upper state remains migratable.
-    block_definition(ctx, "refrigerator", f"geometry.{NS}.refrigerator_lower_0", mats,
-                     {"half": ["lower", "upper"], "open": [False, True], "closing": [False, True], "frame": list(range(11)), "root_frame": list(range(len(fridge_roots)))}, variants,
+    source = ctx.assets / "geo/block/refrigerator.geo.json"
+    geometry = normalize_geo(source, f"geometry.{NS}.fridge_visual")
+    make_fridge_visual(ctx, source, geometry)
+
+    # The whole original rig is visible on the entity. Keep one bounded
+    # block geometry for both container cells so the cabinet is never drawn twice.
+    bones = [{"name": bone["name"], "pivot": [0, 0, 0]} for bone in geometry["minecraft:geometry"][0]["bones"]]
+    cabinet = copy.deepcopy(geometry["minecraft:geometry"][0]["bones"][0]["cubes"][0])
+    cabinet["size"][1] = 16
+    bones[0]["cubes"] = [cabinet]
+    static = {"format_version": geometry["format_version"], "minecraft:geometry": [{
+        "description": {"identifier": f"geometry.{NS}.refrigerator_static", "texture_width": 96, "texture_height": 96},
+        "bones": bones,
+    }]}
+    assert_block_bounds(static)
+    static_id = emit_geo(ctx, "refrigerator_static", static)
+    record(ctx, source, ctx.rp / "models/blocks/refrigerator_static.geo.json", "One block-sized cabinet proxy; the display actor owns all visible surfaces")
+    # The doors and cabinet are hidden on both blocks. The collision, selection,
+    # particles and separate native inventories still belong to the blocks.
+    block_geo = {"identifier": static_id, "bone_visibility": {bone["name"]: False for bone in bones}}
+    mats = {"*": {"texture": texture_tile(f"{NS}:block/refrigerator"), "render_method": "alpha_test", "ambient_occlusion": 0}}
+    block_definition(ctx, "refrigerator", block_geo, mats, {"half": ["lower", "upper"], "open": [False, True]},
                      native_container={"slot_count": 54, "title": f"container.{NS}.refrigerator.lower"},
                      item_visual=make_fridge_item_visual(ctx))
-    block_definition(ctx, "refrigerator_upper", f"geometry.{NS}.refrigerator_upper_0", mats,
-                     {"half": ["upper"], "open": [False, True], "closing": [False, True], "frame": list(range(11)), "root_frame": list(range(len(fridge_roots)))}, upper_variants,
+    lower_path = ctx.bp / "blocks/refrigerator.json"
+    definition = read_json(lower_path)
+    permutations = definition["minecraft:block"]["permutations"]
+    # North is the identity. Use that slot for the legacy upper half's empty
+    # loot so breaking an unmigrated two-block fridge cannot give two items.
+    del permutations[0]
+    permutations.append({"condition": state_condition({"half": "upper"}),
+                         "components": {"minecraft:loot": "loot_tables/empty.json"}})
+    write_json(lower_path, definition)
+    block_definition(ctx, "refrigerator_upper", block_geo, mats, {"half": ["upper"], "open": [False, True]},
                      native_container={"slot_count": 27, "title": f"container.{NS}.refrigerator.upper"},
                      hidden=True, loot_table="loot_tables/empty.json")
-    # Shared data keeps script reversal selection tied to the actual baked
-    # source angles, rather than duplicating a second easing implementation.
-    progress = {mode: [rounded(sample_channel(fridge_clips["down_"+mode]["bones"]["bone3"]["rotation"], frame/10, [0, 0, 0])[1]/-125)
-                       for frame in range(11)] for mode in ("open", "close")}
-    pose_data = ctx.bp / "scripts/appliance_pose_data.js"
-    pose_data.parent.mkdir(parents=True, exist_ok=True)
-    pose_data.write_text("// SPDX-License-Identifier: GPL-3.0-only\n// Generated from pinned refrigerator.animation.json by tools/convert_assets.py.\n"
-                        + "export const FRIDGE_POSE_PROGRESS = " + json.dumps(progress, indent=2) + ";\n"
-                        + "export const FRIDGE_ROOT_BY_CLOSE_FRAME = " + json.dumps(root_frames) + ";\n", encoding="utf-8")
-    record(ctx, fridge_animation, pose_data, "Normalized source door angles and common-root sample mapping for runtime motion")
-    write_json(ctx.bp / "loot_tables" / "empty.json", {"pools": []})
+    write_json(ctx.bp / "loot_tables/empty.json", {"pools": []})
+
+    for path in (ctx.rp / "models/blocks").glob("refrigerator_*.geo.json"):
+        if LEGACY_FRIDGE_MODEL.fullmatch(path.name):
+            path.unlink()
+    (ctx.bp / "scripts/appliance_pose_data.js").unlink(missing_ok=True)
+
+
+def make_fridge_only(ctx):
+    path = ctx.out / "asset_conversion_manifest.json"
+    manifest = read_json(path)
+    make_fridge(ctx)
+    outputs = {entry["output"] for entry in ctx.provenance}
+    manifest["assets"] = [
+        entry for entry in manifest["assets"]
+        if entry["output"] not in outputs
+        and not (entry["output"].startswith("RP/models/blocks/") and LEGACY_FRIDGE_MODEL.fullmatch(entry["output"].rsplit("/", 1)[-1]))
+        and entry["output"] != "BP/scripts/appliance_pose_data.js"
+    ] + ctx.provenance
+    manifest["adaptations"] = [FRIDGE_ADAPTATION, *(
+        text for text in manifest["adaptations"] if text != FRIDGE_ADAPTATION and not text.startswith(LEGACY_FRIDGE_ADAPTATIONS)
+    )]
+    write_json(path, manifest)

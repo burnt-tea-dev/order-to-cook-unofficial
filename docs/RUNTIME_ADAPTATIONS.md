@@ -26,16 +26,12 @@
 | 儲存 | **上層 27 格、下層 54 格**直接保存在各方塊的原生 inventory，共 81 格。點哪一半就開哪一半的原生視窗，沒有儲物翻頁選單。 |
 | 可存物品 | 遵守原生容器規則；26.60 schema 不提供食品限定槽，其他物品也可存入。操作台仍僅按訂單所需的有效食品及變體取料。 |
 | 存取 | 引擎處理格子移物；腳本在 before-event 檢查入口、權限與遷移完成狀態。該取消是否可靠阻止 26.60 原生 GUI，仍需真 Player 驗收；已開容器無可用強制關閉 API。 |
-| 開門 | stable `blockContainerOpened`／`blockContainerClosed` 驅動各分區觀看者；每扇門開／關各 11 姿態，正常 20 TPS 下約 1 秒完成，途中可反轉。移除無效觀看者只管理動畫，不代表強制關閉原生視窗。 |
-| 拆除 | 破壞任一半會清理另一半，只掉一個冰箱物品；原生容器內容交由引擎掉落，腳本不能再複製一份貨物。舊 helper 的清理另依遷移狀態處理。 |
+| 開門 | `blockContainerOpened`／`blockContainerClosed` 分別追蹤上下層觀看者。開櫃後同步對應的門屬性，客戶端播放約一秒的原作動畫。已開的原生視窗仍由引擎管理。 |
+| 拆除 | 破壞任一半會移除顯示實體。玩家拆除時也會清理另一半，只掉一個冰箱物品；原生容器內容交由引擎掉落，腳本不能再複製一份貨物。舊 helper 的清理另依遷移狀態處理。 |
 
 原版源碼 `block/entity/RefrigeratorBlockEntity.java` 額外允許每疊 128 件。**本版遵守各 Bedrock 物品自己的最大堆疊數**，一般食品通常為 64；因此相同格數不代表相同的總件數。
 
-模型只把櫃體在 Y=16 分格，整扇下門保留在下半模型並跨至 Y=19.5。上下門分別取樣原 open／close 片段，保留 −135°／−125° 開門終點、GeckoLib Elastic／Bounce 曲線及關門機身縮放。`closing` 表示目前使用哪個片段，不是目標方向；中途反轉倒播當前片段，避免切到另一條曲線時跳角度。從端點開始才換用對應的原開／關片段。負尺寸內壁的面與 UV 已一起正規化。少數姿態平移完整門片不足 0.126 像素以符合幾何邊界；尺寸、UV 及端點不變。詳見 [素材轉換說明](ASSET_PROVENANCE.md#冰箱)。
-
-仍缺原 Java 上／下層各最多 8 件庫存食品的內部陳列。Java 關門縮放作用於整座櫃體；本版改以四態 `root_frame` 同步兩半，保留各自門姿態，active lower close（包含中性樣本）優先。兩方塊寫入非原子，瞬間差異在下一個成功 tick 收斂；下方 anchor 缺失時暫停整站，重載由各門保存姿態重算。有限取樣、靜態 cuboid 剪切近似與既有反轉／STOP 行為不等於 Java 逐幀 renderer，見[驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)。
-
-門 frame 保存在方塊狀態，重啟後從該姿態收回；觀看者不跨重啟保留。玩家離線、離開、失去權限或區塊卸載會清理動畫觀看者。**這不是原生 GUI 撤權**：26.60 沒有公開的 native container close API，不能把移除觀看者當作已阻止取物。權限變更須考慮已開容器仍可操作的限制；其他腳本取料／表單操作會重新核對權限。入口取消及原生多人畫面列為待驗收。
+顯示實體以冰箱下半格為定位點。區塊載入時接回原實體，缺少實體的已登記冰箱會在設備恢復時補上。舊庫存遷移仍由原生容器服務處理。舊世界讀回界線見 [還原對照](PARITY.md#冰箱顯示2026-12-01來源修改)，動畫映射見 [素材轉換說明](ASSET_PROVENANCE.md#冰箱)。
 
 新冰箱直接使用兩個方塊 inventory；81 格介面只是按「上層 0–26、下層 27–80」映射原生槽位，沒有另一份虛擬庫存。舊世界的不可見 `ordertocook:storage` helper 使用 [Container.moveItem](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable) 逐槽移入；不以 ID＋數量重造物品，訂單 proof、動態屬性、名稱、lore、耐久等 native ItemStack 資料隨物品移動。遷移中途失敗可從來源剩餘槽繼續；目的槽有物品時停止，不能覆寫。
 
