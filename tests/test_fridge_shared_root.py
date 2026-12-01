@@ -7,7 +7,6 @@ Run directly with --report PATH to save measurements; no client renderer claims.
 import copy
 import functools
 import hashlib
-import importlib.util
 import itertools
 import json
 import math
@@ -17,10 +16,12 @@ from types import SimpleNamespace
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('converter', ROOT/'tools/convert_assets.py')
-c = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(c)
-c.ASSETS = ROOT/'upstream/reference'/c.ASSET_REL
+sys.path.insert(0, str(ROOT))
+
+from tools.otc_assets import animations, fridge, models
+from tools.otc_assets.common import ASSET_REL, read_json
+
+ASSETS = ROOT / 'upstream/reference' / ASSET_REL
 # Independent source keyframe arithmetic: bounce at .4 gives .3025; .6 is
 # linear recovery from .5 to .6667. Do not use the production root selector.
 ROOTS = [(1, 0), (.984875, .075625), (.95, .25),
@@ -30,15 +31,15 @@ ROOTS = [(1, 0), (.984875, .075625), (.95, .25),
 def corner(bones, name, cube, mask, tracks=None, seconds=0):
     """Forward source S-R-T hierarchy; never invert or fit an affine matrix."""
     point = [v+s*f for v,s,f in zip(cube['origin'], cube['size'], mask)]
-    point = c.geometry_transform3(point, cube.get('rotation', [0]*3), cube.get('pivot', [0]*3))
+    point = models.geometry_transform3(point, cube.get('rotation', [0]*3), cube.get('pivot', [0]*3))
     while name:
         bone = bones[name]
         channels = (tracks or {}).get(name, {})
-        scale = c.sample_channel(channels.get('scale'), seconds, [1]*3)
-        position = c.sample_channel(channels.get('position'), seconds, [0]*3)
-        rotation = [a+b for a,b in zip(bone.get('rotation', [0]*3), c.sample_channel(channels.get('rotation'), seconds, [0]*3))]
+        scale = animations.sample_channel(channels.get('scale'), seconds, [1]*3)
+        position = animations.sample_channel(channels.get('position'), seconds, [0]*3)
+        rotation = [a+b for a,b in zip(bone.get('rotation', [0]*3), animations.sample_channel(channels.get('rotation'), seconds, [0]*3))]
         point = [bone['pivot'][i]+(point[i]-bone['pivot'][i])*scale[i] for i in range(3)]
-        point = [a+b for a,b in zip(c.geometry_transform3(point, rotation, bone['pivot']), position)]
+        point = [a+b for a,b in zip(models.geometry_transform3(point, rotation, bone['pivot']), position)]
         name = bone.get('parent')
     return point
 
@@ -51,24 +52,24 @@ def turn(point, facing):
 
 @functools.lru_cache(maxsize=1)
 def measure():
-    source = c.normalize_geo(c.ASSETS/'geo/block/refrigerator.geo.json', 'geometry.source')
-    clips = c.read_json(c.ASSETS/'animations/refrigerator.animation.json')['animations']
-    roots, _ = c.fridge_root_samples(clips)
+    source = models.normalize_geo(ASSETS/'geo/block/refrigerator.geo.json', 'geometry.source')
+    clips = read_json(ASSETS/'animations/refrigerator.animation.json')['animations']
+    roots, _ = fridge.fridge_root_samples(clips)
     metrics = {'poses': 0, 'facings': 4, 'vertices_per_facing': 0,
                'affine_to_fit_max_px': 0, 'bounds_shift_max_px': 0,
                'affine_to_bounded_max_px': 0, 'cabinet_seam_max_px': 0,
                'uv_changed_cubes': 0, 'shifted_poses': []}
     meshes = {}
     for half, closing, frame, root_id in itertools.product(('lower','upper'), (False,True), range(11), range(4)):
-        name = c.fridge_pose_name(half, closing, frame, root_id)
-        original = c.split_fridge_geo(source, half)
+        name = fridge.fridge_pose_name(half, closing, frame, root_id)
+        original = fridge.split_fridge_geo(source, half)
         clip_name = ('up_' if half == 'upper' else 'down_')+('close' if closing else 'open')
         expected = copy.deepcopy(clips[clip_name]['bones'])
         sz, pz = ROOTS[root_id]
         expected['bone'] = {'scale': [1,1,sz], 'position': [0,0,pz]}
-        fitted = c.bake_pose(original, c.fridge_pose_clip(clips, half, closing, roots[root_id]), frame/10, 'geometry.ordertocook.'+name)
-        bounded = c.read_json(ROOT/f'runtime/RP/models/blocks/{name}.geo.json')
-        if bounded != c.bound_fridge_swing(copy.deepcopy(fitted), half):
+        fitted = animations.bake_pose(original, fridge.fridge_pose_clip(clips, half, closing, roots[root_id]), frame/10, 'geometry.ordertocook.'+name)
+        bounded = read_json(ROOT/f'runtime/RP/models/blocks/{name}.geo.json')
+        if bounded != fridge.bound_fridge_swing(copy.deepcopy(fitted), half):
             raise AssertionError('Shipped geometry is not the final factory output: '+name)
         meshes[half, closing, frame, root_id] = bounded
         before, fit, after = [{b['name']:b for b in g['minecraft:geometry'][0]['bones']} for g in (original,fitted,bounded)]
@@ -91,7 +92,7 @@ def measure():
         if local_shift > 1e-6:
             metrics['shifted_poses'].append({'pose': name, 'shift_px': local_shift})
         metrics['poses'] += 1
-        c.assert_block_bounds(bounded)
+        models.assert_block_bounds(bounded)
     # Every independently posed pair has the same Y=16 cabinet seam. Door
     # crossings are intentionally not split at that seam. Use actual vertices.
     for root_id in range(4):
@@ -119,12 +120,12 @@ class FridgeSharedRootTests(unittest.TestCase):
         pins = {'geo/block/refrigerator.geo.json': '30a92337a06df621d66c3156d1d81be537626a65',
                 'animations/refrigerator.animation.json': 'a8c06567396965b28ef214d50760b6953f525387'}
         for path,pin in pins.items():
-            data = (c.ASSETS/path).read_bytes()
+            data = (ASSETS/path).read_bytes()
             self.assertEqual(hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(), pin)
-        clips = c.read_json(c.ASSETS/'animations/refrigerator.animation.json')['animations']
-        source = c.read_json(c.ASSETS/'geo/block/refrigerator.geo.json')
+        clips = read_json(ASSETS/'animations/refrigerator.animation.json')['animations']
+        source = read_json(ASSETS/'geo/block/refrigerator.geo.json')
         self.assertEqual(source['minecraft:geometry'][0]['bones'][0]['pivot'], [0,0,0])
-        roots, mapping = c.fridge_root_samples(clips)
+        roots, mapping = fridge.fridge_root_samples(clips)
         self.assertEqual(mapping, [0,0,0,0,1,2,3,0,0,0,0])
         for actual,(sz,pz) in zip(roots,ROOTS):
             self.assertAlmostEqual(actual['scale'][2], sz, places=14)
@@ -134,7 +135,7 @@ class FridgeSharedRootTests(unittest.TestCase):
         broken = copy.deepcopy(clips)
         broken['up_close']['bones']['bone']['scale']['0.5']['vector'][2] = .9
         with self.assertRaisesRegex(ValueError, 'close roots differ'):
-            c.fridge_root_samples(broken)
+            fridge.fridge_root_samples(broken)
 
     def test_all_176_poses_keep_affine_fit_bounds_uv_and_seam_limits_separate(self):
         result = measure()
@@ -149,7 +150,7 @@ class FridgeSharedRootTests(unittest.TestCase):
     def test_all_2112_bp_states_resolve_exactly_one_own_door_times_common_root(self):
         total = 0
         for block_name, halves in [('refrigerator', ('lower','upper')), ('refrigerator_upper', ('upper',))]:
-            definition = c.read_json(ROOT/f'runtime/BP/blocks/{block_name}.json')['minecraft:block']
+            definition = read_json(ROOT/f'runtime/BP/blocks/{block_name}.json')['minecraft:block']
             geometry_rows = [r for r in definition['permutations'] if 'minecraft:geometry' in r['components']]
             self.assertEqual(len(geometry_rows), len(halves)*88)
             self.assertEqual(len(definition['permutations']), len(geometry_rows)+4)

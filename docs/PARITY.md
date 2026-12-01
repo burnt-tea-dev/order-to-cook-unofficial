@@ -168,7 +168,7 @@ Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCoo
 
 | 路徑 | 已讀來源可確定的事實 | 仍缺什麼 |
 | --- | --- | --- |
-| 乘客位置 | 兩個Java分支 `MotorcycleEntity::positionRider` 都用旋轉後 `(0,0.6,0.45)`；Bedrock [生成 owner](../tools/convert_assets.py) 的 `make_motorcycle_entity` 保留反轉Z後的 `[0,0.6,-0.45]`。 | 這是乘客附著位置，不是獨立眼位；不能據此重加Y補償。 |
+| 乘客位置 | 兩個Java分支 `MotorcycleEntity::positionRider` 都用旋轉後 `(0,0.6,0.45)`；Bedrock [motorcycle.py](../tools/otc_assets/motorcycle.py) 的 `make_motorcycle_entity` 保留反轉Z後的 `[0,0.6,-0.45]`。 | 這是乘客附著位置，不是獨立眼位；不能據此重加Y補償。 |
 | 車體及裁切 | [Forge 車體 renderer](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/render/MotorcycleRenderer.java)與NeoForge同路徑均畫完整模型／燈面，沒有依FP隱藏車頭或整車的分支；座標詳見[車體來源](MOTORCYCLE_SOURCE_MAPPING.md#authority-and-coordinate-frame)。 | 來源沒這個分支不等於已量出遊戲 near plane 或眼位；目前遮擋的完整根因仍未知。 |
 | 相機高度 | [Forge CameraMixin](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/mixin/client/vehicle/CameraMixin.java)與NeoForge同類只對無機車parent的普通椅子FP降低 `8/16`；直接騎機車或機車parent seat均跳過。 | 機車沿原版camera／玩家眼位路徑，沒有可從此抽出的機車eye補償值；不能套普通椅子的下降量。 |
 | TP模型與FP雙臂 | 55已有TP接線；Java另由 `HeldItemRendererMixin → RiderFirstPersonArmRenderer` 用 `FirstPersonArmCalibration.Profile.DRIVE` 的左右獨立矩陣、原drive骨鏈、喇叭附加變換及 `ROOT_Y=-27/16` 畫FP雙臂。這些都是人物renderer，不會設定Camera。 | TP exporter沒有輸出這條FP consumer；須由既有共享人物owner協調，不能再造player覆寫。補手臂不能直接算車體遮擋修復。 |
@@ -198,7 +198,7 @@ Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCoo
 
 本批反例、執行版本與來源檢查結果見 [0.1.26 驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.26-alpha.1/PLAYER_ACTIONS.md)。
 
-目前共用 `tools/convert_assets.py::player_action_pose`／`player_limb_pose` 轉換洗盤、安坐與拍手。body根位移／縮放轉到native root；原head、手臂是torso的同級，native則在body下面，因此手洗先消除父torso變換，避免重算一次。native腿在root下；腿網格／pivot中心為±1.9，原rig為±2，已修正原先0.1像素的中心差。拍手／安坐使用原body下移2像素，前臂與foot的旋轉／位移參與末端目標。這是模型局部位置的轉換；沒有改玩家碰撞、椅子世界錨點或直接照抄Java世界高度。
+目前共用 [player_poses.py](../tools/otc_assets/player_poses.py) 的 `player_action_pose`／`player_limb_pose` 轉換洗盤、安坐與拍手。body根位移／縮放轉到native root；原head、手臂是torso的同級，native則在body下面，因此手洗先消除父torso變換，避免重算一次。native腿在root下；腿網格／pivot中心為±1.9，原rig為±2，已修正原先0.1像素的中心差。拍手／安坐使用原body下移2像素，前臂與foot的旋轉／位移參與末端目標。這是模型局部位置的轉換；沒有改玩家碰撞、椅子世界錨點或直接照抄Java世界高度。
 
 兩組完整原rig一直保留在 `player-presentation.json.rig_references` 指向的RP檔案，由 `preserve_imported_geometry` 生成；classic與slim都是64×64皮膚UV，手臂寬分別4／3像素。兩者都有 `body → upper arm → hand` 與 `body → leg → foot`；其中 `hand` 是分段前臂。native參考骨架為 `root → waist → body → Arm/head`、`root → Leg`。因此不能直接替換Geometry.default：原rig的body是根，現native clip的body是胸部。保留rig檔案不代表它已成為玩家有效geometry；本次沒有切換geometry，rigid轉換仍以經核對的classic native骨架為準。
 

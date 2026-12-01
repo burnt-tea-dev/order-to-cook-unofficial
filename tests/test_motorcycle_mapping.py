@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Regenerate actual converter output, compare against independent source oracle."""
 import copy
-import importlib.util
 import json
 from pathlib import Path
 import tempfile
@@ -12,6 +11,11 @@ import base64
 from motorcycle_oracle import compare, parse_java, jfaces, jworld, rpfaces, bbrect, verify_scene_graph
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.otc_assets.common import ConversionContext
+from tools.otc_assets.motorcycle import make_motorcycle_geo
+
 MODEL = Path('forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/render/model/MotorcycleModel.java')
 SOURCE = (ROOT / 'upstream/reference' / MODEL).read_text()
 EXPECTED_OFFSETS = {('chest',4):(0,.015,0)}
@@ -19,19 +23,14 @@ GEOMETRY = ROOT / 'runtime/RP/models/entity/motorcycle.geo.json'
 
 
 def regenerate(text):
-    spec = importlib.util.spec_from_file_location('production_motorcycle', ROOT / 'tools/convert_assets.py')
-    converter = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(converter)
     with tempfile.TemporaryDirectory() as temp:
         base = Path(temp)
-        converter.SOURCE = base / 'source'
-        converter.OUT = base / 'runtime'
-        converter.RP = converter.OUT / 'RP'
-        source = converter.SOURCE / MODEL
+        ctx = ConversionContext(base / 'source', base / 'runtime')
+        source = ctx.source / MODEL
         source.parent.mkdir(parents=True)
         source.write_text(text)
-        converter.make_motorcycle_geo()
-        return json.loads((converter.RP / 'models/entity/motorcycle.geo.json').read_text())
+        make_motorcycle_geo(ctx)
+        return json.loads((ctx.rp / 'models/entity/motorcycle.geo.json').read_text())
 
 
 class MotorcycleMapping(unittest.TestCase):
