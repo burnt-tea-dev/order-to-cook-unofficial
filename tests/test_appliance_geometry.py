@@ -58,10 +58,6 @@ def native_player_rig():
 
 
 class ApplianceGeometryTests(unittest.TestCase):
-    def setUp(self):
-        self.source = models.normalize_geo(ASSETS / "geo/block/refrigerator.geo.json", "geometry.source")
-        self.clips = read_json(ASSETS / "animations/refrigerator.animation.json")["animations"]
-
     def test_creative_catalog_groups_real_entries_and_hides_internal_display(self):
         with TemporaryDirectory() as temp:
             ctx = ConversionContext(SOURCE, Path(temp))
@@ -340,71 +336,12 @@ class ApplianceGeometryTests(unittest.TestCase):
                     actual = posed_point(native, clip, seconds, new, new_point)
                     self.assertLess(math.dist(expected, actual), .02, (action, seconds, old, expected, actual))
 
-    def pose(self, half, frame, closing=False):
-        clip = ("up_" if half == "upper" else "down_") + ("close" if closing else "open")
-        return animations.bake_pose(fridge.split_fridge_geo(self.source, half),
-            self.clips[clip], frame/10,
-            f"geometry.ordertocook.refrigerator_{half}_{'close_' if closing else ''}{frame}")
-
-    def test_all_176_committed_fridge_poses_reproduce_from_the_converter(self):
-        roots, _ = fridge.fridge_root_samples(self.clips)
-        for half in ("lower", "upper"):
-            for closing in (False, True):
-                for frame in range(11):
-                    for root_frame, root in enumerate(roots):
-                        with self.subTest(half=half, closing=closing, frame=frame, root_frame=root_frame):
-                            name = fridge.fridge_pose_name(half, closing, frame, root_frame)
-                            clip = fridge.fridge_pose_clip(self.clips, half, closing, root)
-                            result = fridge.bound_fridge_swing(animations.bake_pose(
-                                fridge.split_fridge_geo(self.source, half), clip, frame/10, f'geometry.ordertocook.{name}'), half)
-                            models.assert_block_bounds(result)
-                            expected = read_json(ROOT / f"runtime/RP/models/blocks/{name}.geo.json")
-                            self.assertEqual(result, expected)
-
-    def test_guard_preserves_door_sizes_uvs_angles_and_cabinet(self):
-        for half, frame, closing, axis in (("lower", 2, True, 2), ("upper", 3, False, 2), ("upper", 6, False, 0)):
-            original = self.pose(half, frame, closing)
-            result = fridge.bound_fridge_swing(copy.deepcopy(original), half)
-            name = "bone3" if half == "lower" else "bone2"
-            for before, after in zip(original["minecraft:geometry"][0]["bones"], result["minecraft:geometry"][0]["bones"]):
-                if before["name"] != name:
-                    self.assertEqual(before, after)
-                    continue
-                self.assertEqual(before["rotation"], after["rotation"])
-                shift = after["pivot"][axis] - before["pivot"][axis]
-                self.assertGreater(abs(shift), 0)
-                self.assertLess(abs(shift), 0.126)
-                for a, b in zip(before["cubes"], after["cubes"]):
-                    self.assertEqual(a["size"], b["size"])
-                    self.assertEqual(a["uv"], b["uv"])
-                    for other in set(range(3))-{axis}:
-                        self.assertEqual(a["origin"][other], b["origin"][other])
-                    self.assertAlmostEqual(b["origin"][axis] - a["origin"][axis], shift, places=6)
-            low, high = models.geometry_bounds(result)
-            self.assertGreaterEqual(low[axis], -22 + 1/2048)
-            self.assertLessEqual(high[axis]-low[axis], 30 - 1/2048)
-
-    def test_closed_and_fully_open_source_poses_are_unchanged(self):
-        for half in ("lower", "upper"):
-            for frame in (0, 10):
-                original = self.pose(half, frame)
-                self.assertEqual(fridge.bound_fridge_swing(copy.deepcopy(original), half), original)
-
     def test_native_position_limits_are_not_confused_with_total_extent(self):
         for axis, value in ((0, -23), (0, 22.1), (1, -15), (1, 30.1), (2, -23), (2, 22.1)):
             origin = [0, 0, 0]; origin[axis] = value
             model = models.geometry("geometry.invalid", [{"name": "root", "pivot": [0,0,0], "cubes": [{"origin": origin, "size": [0.5]*3, "uv": {}}]}])
             with self.subTest(axis=axis, value=value), self.assertRaises(ValueError):
                 models.assert_block_bounds(model)
-
-    def test_excessive_swing_is_rejected_instead_of_silently_distorting_the_model(self):
-        model = self.pose("lower", 2, True)
-        door = next(b for b in model["minecraft:geometry"][0]["bones"] if b["name"] == "bone3")
-        door["pivot"][2] -= 1
-        for cube in door["cubes"]:
-            cube["origin"][2] -= 1
-        with self.assertRaises(ValueError):
-            fridge.bound_fridge_swing(model, "lower")
 
     def test_geometry_rotation_matches_the_blockbench_loader_coordinate_conversion(self):
         # Official loader reflects X positions/pivots and negates X/Y angles.
@@ -418,18 +355,7 @@ class ApplianceGeometryTests(unittest.TestCase):
         # A positive-X appliance hinge opens forwards (-Z), not into the body.
         self.assertEqual([round(v,6) for v in models.geometry_transform3([0,1,0],[90,0,0])], [0,0,-1])
 
-    def test_source_elastic_and_bounce_curves_are_distinct_and_keep_exact_endpoints(self):
-        opening = self.clips["down_open"]["bones"]["bone3"]["rotation"]
-        closing = self.clips["down_close"]["bones"]["bone3"]["rotation"]
-        # GeckoLib's elastic reaches its endpoint at halfway then overshoots.
-        self.assertAlmostEqual(animations.sample_channel(opening, .5, [0]*3)[1], -125)
-        self.assertLess(animations.sample_channel(opening, .6, [0]*3)[1], -125)
-        # Bounce argument .1 is materially different from a linear reverse.
-        self.assertAlmostEqual(animations.sample_channel(closing, .2, [0]*3)[1], -87.1875)
-        self.assertEqual(animations.sample_channel(closing, 1, [0]*3), [0,0,0])
-        self.assertEqual(animations.sample_channel(opening, 0, [0]*3), [0,0,0])
-
-    def test_dishwasher_and_fridge_keep_original_per_axis_squash(self):
+    def test_dishwasher_keeps_original_per_axis_squash(self):
         machine = models.normalize_geo(ASSETS / "geo/block/dishwasher.geo.json", "geometry.test")
         clips = read_json(ASSETS / "animations/dishwasher.animation.json")["animations"]
         cabinet = machine["minecraft:geometry"][0]["bones"][0]["cubes"][0]
@@ -439,10 +365,56 @@ class ApplianceGeometryTests(unittest.TestCase):
             self.assertEqual(cube["size"][:2], cabinet["size"][:2])
             self.assertAlmostEqual(cube["size"][2], cabinet["size"][2]*factor)
             self.assertEqual(cube["uv"], cabinet["uv"])
-        normal = self.pose("lower", 0)
-        closed = self.pose("lower", 5, True)
-        self.assertAlmostEqual(closed["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][2],
-                               normal["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][2]*.95)
+
+    def test_fridge_visual_generated_assets_use_original_bones_and_interpolated_keys(self):
+        with TemporaryDirectory() as temp:
+            ctx = ConversionContext(SOURCE, Path(temp))
+            fridge.make_fridge(ctx)
+            for path in ctx.out.rglob("*.json"):
+                self.assertEqual(read_json(path), read_json(ROOT / "runtime" / path.relative_to(ctx.out)))
+            lower = read_json(ctx.bp / "blocks/refrigerator.json")["minecraft:block"]
+            upper = read_json(ctx.bp / "blocks/refrigerator_upper.json")["minecraft:block"]
+            geometry = lower["components"]["minecraft:geometry"]
+            self.assertEqual(geometry, upper["components"]["minecraft:geometry"])
+            self.assertFalse(geometry["bone_visibility"]["bone2"])
+            self.assertFalse(geometry["bone_visibility"]["bone3"])
+            for block in (lower, upper):
+                self.assertLessEqual(len(block["permutations"]), 4)
+                self.assertEqual(set(block["description"]["states"]), {"ordertocook:half", "ordertocook:open"})
+            self.assertEqual(sorted(p.name for p in (ROOT / "runtime/RP/models/blocks").glob("refrigerator_*.geo.json")),
+                             ["refrigerator_item.geo.json", "refrigerator_static.geo.json"])
+            entity = read_json(ctx.bp / "entities/fridge_visual.json")["minecraft:entity"]["description"]
+            client = read_json(ctx.rp / "entity/fridge_visual.entity.json")["minecraft:client_entity"]["description"]
+            for half in ("upper", "lower"):
+                self.assertTrue(entity["properties"][f"ordertocook:{half}_open"]["client_sync"])
+            self.assertEqual(client["identifier"], entity["identifier"])
+            geometry_path = ASSETS / "geo/block/refrigerator.geo.json"
+            visual_model = read_json(ctx.rp / "models/entity/fridge_visual.geo.json")
+            self.assertEqual(visual_model, models.normalize_geo(geometry_path, client["geometry"]["default"]))
+            controller = read_json(ctx.rp / "animation_controllers/fridge.animation_controllers.json")
+            controller = controller["animation_controllers"][client["animations"]["doors"]]
+            animations_file = read_json(ctx.rp / "animations/refrigerator.animation.json")["animations"]
+            self.assertEqual({client["animations"][alias] for entry in controller["states"]["doors"]["animations"]
+                              for alias in entry}, set(animations_file))
+
+            source = read_json(ASSETS / "animations/refrigerator.animation.json")["animations"]
+            for name, bone in (("up_open", "bone2"), ("up_close", "bone2"), ("down_open", "bone3"), ("down_close", "bone3")):
+                converted = animations_file[client["animations"][name]]["bones"][bone]["rotation"]
+                track = source[name]["bones"][bone]["rotation"]
+                self.assertGreater(len(converted), len(track))
+                for time in (0.0, 0.2, 0.5, 0.6, 1.0):
+                    self.assertAlmostEqual(converted[str(time)][1], animations.sample_channel(track, time, [])[1], places=5)
+            cabinet = animations_file[client["animations"]["cabinet_close"]]["bones"]["bone"]
+            self.assertEqual(cabinet["scale"]["0.5"], [1, 1, 0.95])
+            self.assertEqual(cabinet["position"]["0.5"], [0, 0, 0.25])
+
+    def test_fridge_item_all_display_transforms_use_java_scales(self):
+        item = read_json(ROOT / "runtime/RP/models/blocks/refrigerator_item.geo.json")["minecraft:geometry"][0]
+        source = read_json(ASSETS / "models/block/refrigerator.json")["display"]
+        display = item["item_display_transforms"]
+        for view in ("firstperson_righthand", "firstperson_lefthand"):
+            self.assertEqual(display[view]["scale"], [0.4, 0.4, 0.4])
+        self.assertEqual(display, {view: transform for view, transform in source.items() if view != "on_shelf"})
 
     def test_signed_cavity_normalization_preserves_every_physical_texel_corner_in_four_facings(self):
         # Independent GeckoLib VertexSet quad order, including the reflected X.
@@ -477,48 +449,45 @@ class ApplianceGeometryTests(unittest.TestCase):
                             self.assertEqual(corners(cube,facing),corners(fixed,facing))
         self.assertEqual(affected,4)
 
-    def test_source_affine_shear_residual_remains_below_one_third_texel(self):
+    def test_dishwasher_affine_shear_residual_remains_below_one_third_texel(self):
         # Full source S->R->T hierarchy is independent of the cuboid fitting.
-        for name in ("dishwasher", "refrigerator"):
-            source = models.normalize_geo(ASSETS / f"geo/block/{name}.geo.json", "geometry.test")
-            clips = read_json(ASSETS / f"animations/{name}.animation.json")["animations"]
-            maximum = 0
-            for clip_name, clip in clips.items():
-                count = 11 if name == "refrigerator" else 16
-                for frame in range(count):
-                    seconds = clip["animation_length"] * frame / (16 if clip_name == "washing" else count-1)
-                    original = fridge.split_fridge_geo(source, "upper" if clip_name.startswith("up") else "lower") if name == "refrigerator" else source
-                    result = animations.bake_pose(original, clip, seconds, "geometry.test")
-                    before = {b["name"]: b for b in original["minecraft:geometry"][0]["bones"]}
-                    after = {b["name"]: b for b in result["minecraft:geometry"][0]["bones"]}
-                    for bone_name, bone in before.items():
-                        if name == "dishwasher" and ((bone_name == "drity_dish" and clip_name != "dirty_in") or (bone_name == "clear_dish" and clip_name != "clear_out")):
-                            continue
-                        for cube, baked in zip(bone.get("cubes", []), after[bone_name].get("cubes", [])):
-                            for signs in itertools.product((0,1), repeat=3):
-                                point = [a+b*c for a,b,c in zip(cube["origin"],cube["size"],signs)]
-                                point = models.geometry_transform3(point,cube.get("rotation",[0]*3),cube.get("pivot",[0]*3))
-                                current = bone
-                                while True:
-                                    tracks = clip.get("bones",{}).get(current["name"],{})
-                                    position = animations.sample_channel(tracks.get("position"),seconds,[0]*3)
-                                    scale = animations.sample_channel(tracks.get("scale"),seconds,[1]*3)
-                                    rotation = [a+b for a,b in zip(current.get("rotation",[0]*3),animations.sample_channel(tracks.get("rotation"),seconds,[0]*3))]
-                                    pivot = current["pivot"]
-                                    point = [pivot[i]+(point[i]-pivot[i])*scale[i] for i in range(3)]
-                                    point = [a+b for a,b in zip(models.geometry_transform3(point,rotation,pivot),position)]
-                                    if "parent" not in current: break
-                                    current = before[current["parent"]]
-                                actual = [a+b*c for a,b,c in zip(baked["origin"],baked["size"],signs)]
-                                actual = models.geometry_transform3(actual,baked.get("rotation",[0]*3),baked.get("pivot",[0]*3))
-                                current = after[bone_name]
-                                while True:
-                                    actual = models.geometry_transform3(actual,current.get("rotation",[0]*3),current["pivot"])
-                                    if "parent" not in current: break
-                                    current = after[current["parent"]]
-                                maximum = max(maximum, math.dist(point,actual))
-            with self.subTest(machine=name):
-                self.assertLess(maximum, 1/3)
+        source = models.normalize_geo(ASSETS / "geo/block/dishwasher.geo.json", "geometry.test")
+        clips = read_json(ASSETS / "animations/dishwasher.animation.json")["animations"]
+        maximum = 0
+        for clip_name, clip in clips.items():
+            count = 16
+            for frame in range(count):
+                seconds = clip["animation_length"] * frame / (16 if clip_name == "washing" else count-1)
+                result = animations.bake_pose(source, clip, seconds, "geometry.test")
+                before = {b["name"]: b for b in source["minecraft:geometry"][0]["bones"]}
+                after = {b["name"]: b for b in result["minecraft:geometry"][0]["bones"]}
+                for bone_name, bone in before.items():
+                    if ((bone_name == "drity_dish" and clip_name != "dirty_in") or (bone_name == "clear_dish" and clip_name != "clear_out")):
+                        continue
+                    for cube, baked in zip(bone.get("cubes", []), after[bone_name].get("cubes", [])):
+                        for signs in itertools.product((0,1), repeat=3):
+                            point = [a+b*c for a,b,c in zip(cube["origin"],cube["size"],signs)]
+                            point = models.geometry_transform3(point,cube.get("rotation",[0]*3),cube.get("pivot",[0]*3))
+                            current = bone
+                            while True:
+                                tracks = clip.get("bones",{}).get(current["name"],{})
+                                position = animations.sample_channel(tracks.get("position"),seconds,[0]*3)
+                                scale = animations.sample_channel(tracks.get("scale"),seconds,[1]*3)
+                                rotation = [a+b for a,b in zip(current.get("rotation",[0]*3),animations.sample_channel(tracks.get("rotation"),seconds,[0]*3))]
+                                pivot = current["pivot"]
+                                point = [pivot[i]+(point[i]-pivot[i])*scale[i] for i in range(3)]
+                                point = [a+b for a,b in zip(models.geometry_transform3(point,rotation,pivot),position)]
+                                if "parent" not in current: break
+                                current = before[current["parent"]]
+                            actual = [a+b*c for a,b,c in zip(baked["origin"],baked["size"],signs)]
+                            actual = models.geometry_transform3(actual,baked.get("rotation",[0]*3),baked.get("pivot",[0]*3))
+                            current = after[bone_name]
+                            while True:
+                                actual = models.geometry_transform3(actual,current.get("rotation",[0]*3),current["pivot"])
+                                if "parent" not in current: break
+                                current = after[current["parent"]]
+                            maximum = max(maximum, math.dist(point,actual))
+        self.assertLess(maximum, 1/3)
 
     def test_dishwasher_count_culling_matches_one_two_and_many_source_plates(self):
         definition = read_json(ROOT / "runtime/BP/blocks/dishwasher.json")["minecraft:block"]

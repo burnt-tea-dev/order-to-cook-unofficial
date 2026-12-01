@@ -31,7 +31,7 @@ python tools/convert_assets.py
 
 若要在獨立目錄驗證產物，使用 `python tools/convert_assets.py --output ./offline-rebuild`。也可繼續以 `--source ../upstream-order-to-cook` 指向上述提交的完整本機 checkout。轉換器優先讀取來源目錄內 `UPSTREAM.json` 的 commit；沒有此檔才讀取該 checkout 的 Git HEAD，避免將本移植的提交誤記為上游版本。
 
-轉換器只讀取本機上游內容，不執行 Java、Gradle 或上游腳本。它寫入 `runtime/BP` 的方塊、物品、實體、配方、掉落表與生成的 `scripts/appliance_pose_data.js` 姿態資料，以及 `runtime/RP` 資源；不覆寫兩個 pack manifest 或手寫的服務程式。`--output` 可選另一個輸出目錄。相同來源和工具版本可重現相同輸出。
+轉換器只讀取本機上游內容，不執行 Java、Gradle 或上游腳本。它寫入 `runtime/BP` 的方塊、物品、實體、配方與掉落表，以及 `runtime/RP` 資源；不覆寫兩個 pack manifest 或手寫的服務程式。`--output` 可選另一個輸出目錄。相同來源和工具版本可重現相同輸出。
 
 Pillow 用於把四張原始爐火畫格縱向拼接、車燈的 alpha 編碼轉換、組合用餐餐盤的單張 atlas，以及把原始模型投影成物品欄縮圖。餐盤 atlas 按原像素複製並外擴邊緣；縮圖加入一般面向明暗，沒有重繪物件。獨立的原始 PNG 仍完整保留，便於後續修正渲染。
 
@@ -44,8 +44,8 @@ Pillow 用於把四張原始爐火畫格縱向拼接、車燈的 alpha 編碼轉
 | 全部 67 張紋理 | 原檔複製到 `RP/textures/ordertocook/`，包括 block、item、entity、gui；GUI 圖集保留但原 Java GUI 沒有直接套用到表單 |
 | 全部 12 個 OGG | 原檔複製；由 `RP/sounds/sound_definitions.json` 註冊 11 個 `ordertocook:` 音效事件 |
 | 玩家兩種骨架參照 | 依 `player-presentation.json` 生成至 `RP/models/entity/imported/`；其他 Java 模型留在固定的上游來源 |
-| 36 個原始動畫片段 | 正規化後全部保留；顧客使用 8 個等待／坐姿及 7 個 action，餐盤使用原放置片段；冰箱、洗碗機、打單機及外賣袋另從來源動畫取樣方塊姿態 |
-| Java／Geo 家具及餐盤模型 | 解析元素、旋轉與逐面 UV，生成 241 個方塊 geometry，覆蓋 12 類方塊；數量只記錄輸出規模，不作還原完成證據 |
+| 36 個原始動畫片段 | 原片段隨固定來源保留；顧客使用等待／坐姿及 action，餐盤使用原放置片段。冰箱由顯示實體播放來源動畫，洗碗機、打單機及外賣袋取樣為方塊姿態 |
+| Java／Geo 家具及餐盤模型 | 解析元素、旋轉與逐面 UV，生成方塊 geometry，現有數量由資源檢查器依輸出計算 |
 | 用餐餐盤 helper | 41 個 entity geometry；stage 0 使用原放盤食物 Geo 與動畫，stage 1–40 按原 blockstate 映射，逐面 UV 寫入 256×256 原像素 atlas |
 | 電單車 | 從原 Java `CubeListBuilder`／`PartPose` 轉出 16 個骨骼、41 個立方體，保留原 128×128 紋理座標 |
 | 白／紅／藍／黃車身 | 使用原 `motorcycle` 及三張 `electric_motorcycle_*` 紋理，依實體 color property 切換 |
@@ -74,15 +74,11 @@ geometry 統一使用 `1.21.0` 格式，以支援原作已使用的逐面 `uv_ro
 
 ### 冰箱
 
-原冰箱高 32 像素；Bedrock 自訂方塊幾何有尺寸邊界，因此把櫃體在 `y = 16` 分成上下兩個真正方塊。切到的垂直面按比例裁切原 UV，移除人造切面的內側面，上半部幾何和支點下移 16。兩個原始內壁立方體帶有負 Z 尺寸；候選同步調整原點、面位置和 UV 方向，修正舊轉換把不透明背板貼到開口的問題，原材質像素不變。
+上下兩格各自提供碰撞、選取與原生庫存，並共用一份隱藏骨骼的靜態幾何。顯示實體 `ordertocook:fridge_visual` 放在下半格的底面中心，一次畫出完整原作 32 像素模型與兩扇門。兩個帶負 Z 尺寸的內壁仍沿用逐面 UV 正規化，原貼圖直接使用。
 
-原下門跨越上下格的分界。alpha.2 把整扇下門留在下半 geometry，最高到 Y=19.5，上半 geometry 只擁有上門；櫃體仍分格。如此上下門可以各自開合而不在 Y=16 斷裂，不需讓上門狀態跟著下門改變。儲物仍分上層 27 格、下層 54 格。
+客戶端以 `upper_open`、`lower_open` 驅動原作四段一秒動畫。轉換器保留原關鍵格，在 GeckoLib Elastic 和 Bounce 區間補上間距至多 1/60 秒的關鍵格，由客戶端插值。兩扇門同時關閉時，櫃身採下門的縮放和位移；開關中途反向沿當前片段播放。上下門開到 −135°、−125°。Java 的 STOP 重設與門內食品陳列仍有差異。
 
-`refrigerator.animation.json` 的上下門 open／close 四段各在 0–1 秒取 11 個姿態，形成 44 個門姿態，再與四個共同 root 組合成 **176 個模型**，保留原 −135°／−125° 開門終點、Elastic 開門、帶 `easingArgs=[0.1]` 的 Bounce 關門與關門機身縮放。採用固定 GeckoLib 4 的實際公式，並非用另一套同名曲線猜測。各半 `frame` 為 0–10，`closing` 選擇活動片段；途中反轉倒播當前片段，端點才改用原另一段。部分中間姿態對完整門片平移不足 0.126 像素以符合原生邊界，保持尺寸、UV、角度及端點。全部生成模型另以四方向及 Float32 運算檢查邊界。
-
-非均勻縮放完整作用於子部件，再用最接近的靜態立方體表示無法直接輸出的剪切；完整 own-frame × root 取樣的冰箱最大頂點殘差為 0.201556444 像素，邊界平移另為最多 0.086115 像素。兩半共用 `root_frame`，下門活動 close（含中性）覆寫上門；仍缺上下層各最多 8 件食品陳列，有限取樣、反向／STOP 差異及兩方塊非原子寫入仍須實機驗收。見[共同 root 來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)。來源和每個衍生姿態均記入 conversion manifest，沒有另畫門模型。
-
-參考：[官方自訂方塊幾何邊界](https://learn.microsoft.com/en-us/minecraft/creator/documents/customblockoversized?view=minecraft-bedrock-stable)、[固定 GeckoLib 曲線實作](https://github.com/bernie-g/geckolib/blob/7d6f32db9168a24e14b327c0ad9f8f87dfc204de/core/src/main/java/software/bernie/geckolib/core/animation/EasingType.java)。
+物品使用完整外形的縮半網格以符合 Bedrock 物品模型邊界，並套用 Java `models/block/refrigerator.json` 的視角變形。左右手第一人稱都用 0.4。以 `python3 tools/convert_assets.py --fridge-only` 可重產冰箱及對應的素材來源記錄。
 
 ### 洗碗機
 
@@ -128,7 +124,7 @@ helper 無庫存、重力、物理碰撞或自動掉落。`minecraft:custom_hit_
 
 匯入的動畫 JSON 將 GeckoLib `{ "vector": [...] }` 包裝轉為原生向量，正規化 `&` 等識別碼字元，移除原生 schema 不接受的 `easing`／`easingArgs`；保留骨骼姿態與時間。使用 easing 的方塊另由來源原檔取樣，並未因匯入 JSON 移除標籤而失去曲線。顧客原骨骼軌跡保持，action 另加入時鐘定位及末幀保持。來源洗碗動畫引用未定義粒子效果 `3`，該孤立事件不輸出；實際遊戲粒子由服務端音效／粒子邏輯接線。
 
-玩家安坐、拍手與刷盤已由原片段生成可達的native姿勢；原rig及classic／slim64UV入口、上臂／前臂與整臂端點適配、FP相機及共享接線的實際範圍統一查 [PARITY](PARITY.md#玩家動作的來源與骨架)。`preserve_imported_geometry`另保留兩組完整原rig，不代表玩家Geometry.default已切換。5個騎車姿勢／喇叭動作仍只保存；爐灶GeckoLib片段另取樣為可達的點火方塊姿態。餐盤放置已作實體動畫；冰箱、洗碗機、打單機與外賣袋已用原片段生成方塊姿態，保留JSON本身不會逐幀驅動方塊。線上下載玩家皮膚及女僕模組替換不在本包實作範圍內。
+玩家安坐、拍手與刷盤已由原片段生成可達的native姿勢；原rig及classic／slim64UV入口、上臂／前臂與整臂端點適配、FP相機及共享接線的實際範圍統一查 [PARITY](PARITY.md#玩家動作的來源與骨架)。`preserve_imported_geometry`另保留兩組完整原rig，不代表玩家Geometry.default已切換。5個騎車姿勢／喇叭動作仍只保存；爐灶GeckoLib片段另取樣為可達的點火方塊姿態。餐盤放置已作實體動畫；冰箱使用實體動畫；洗碗機、打單機與外賣袋已用原片段生成方塊姿態，保留JSON本身不會逐幀驅動方塊。線上下載玩家皮膚及女僕模組替換不在本包實作範圍內。
 
 ## Block state 與實體契約
 
@@ -143,7 +139,7 @@ helper 無庫存、重力、物理碰撞或自動掉落。`minecraft:custom_hit_
 | washingtable | `plates`: 0–10 |
 | food_plate_display | `stage` + 16 × `stage_high`: 0–40 |
 | dishwasher | `phase`: 0–6；6 只作預覽，持久工作 phase 為 0–5；`frame`: 0–15；`plates` + 16 × `plates_high`: 0–16 |
-| refrigerator | `half`: lower／upper；`open`: 目標開關；`closing`: 活動關門片段；`frame`: 0–10 |
+| refrigerator | `half`: lower／upper；`open`: 目標開關。顯示實體依同步屬性播放動畫。 |
 | stove | `lit`: false／true；`fire_frame`: 0–5（原六張貼圖）；`ignition_frame`: 0–15＋`ignition_frame_high`: false／true（0–19 tick age） |
 
 超過 16 個值的整數狀態拆成低位與高位，以免單一 block state 超出允許值數。`plates_high` 是布林值，`stage_high` 是 0–2；真實數量仍由 script 保存。盤數 16 必須寫低位 0、高位 true，不能寫低位 15、高位 true。未使用的高低位組合不由 script 產生。
