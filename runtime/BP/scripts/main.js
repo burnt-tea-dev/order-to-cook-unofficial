@@ -35,7 +35,7 @@ import { writePortableBlock, readPortableBlock } from './portable_blocks.js';
 import { createMachineTiming } from './machine_timing.js';
 import { defaultRestaurantName, restaurantNameIsDefault, sanitizeRestaurantName } from './restaurant_name.js';
 import { SHOP_KINDS, SHOP_ADDONS, normalizeShopType, shopOrderPool, shopTypeCounts } from './shop_type.js';
-import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME } from './carried_order_alerts.js';
+import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME, ORDER_CARRIER_ITEMS } from './carried_order_alerts.js';
 
 const PREFIX = 'ordertocook:';
 const ITEM_RESTAURANT = 'ordertocook:restaurant';
@@ -60,6 +60,7 @@ let ready = false;
 /** @type {any} */ let progression;
 /** @type {any} */ let machineTiming;
 const activeHudPlayers = new Set();
+const orderCarriers = new Set();
 const interactionTicks = new Map();
 // Cosmetic playback only: the restaurant/order store remains authoritative.
 // Java raises the paper for 20 ticks, then holds it through a 45-tick PRINTING state.
@@ -1330,10 +1331,7 @@ function tickMachine(block) {
 
 function tickRestaurants() {
   if (!ready) return;
-  // Ordinary carried paper/bags only, before independent world housekeeping.
-  // At most 36P slot reads per 20 ticks; linked records are indexed once/pass.
-  try { tickCarriedOrderAlerts(world.getAllPlayers(), orderTime(), getRestaurant); }
-  catch { /* Player enumeration unavailable; independent expiry still proceeds. */ }
+  tickCarriedOrderAlerts(orderCarriers, orderTime(), getRestaurant, player => orderCarriers.delete(player));
   adoptLegacyDisplays();
   const now = Date.now();
   for (const restaurant of restaurants()) {
@@ -1649,8 +1647,13 @@ function onPlayerPlace(event) {
   }
 }
 world.afterEvents.playerPlaceBlock.subscribe(onPlayerPlace);
+world.afterEvents.playerInventoryItemChange.subscribe(({ player }) => {
+  if (ready) orderCarriers.add(player);
+}, { includeItems: ORDER_CARRIER_ITEMS });
 world.afterEvents.playerSpawn.subscribe(event => {
-  if (!ready || !event.initialSpawn) return;
+  if (!ready) return;
+  orderCarriers.add(event.player);
+  if (!event.initialSpawn) return;
   system.runTimeout(() => {
     const player = event.player;
     if (!player.isValid || player.getDynamicProperty('ordertocook:welcomed')) return;
@@ -1662,6 +1665,7 @@ world.afterEvents.playerSpawn.subscribe(event => {
 world.afterEvents.playerLeave.subscribe(event => {
   interactionTicks.delete(event.playerId);
   activeHudPlayers.delete(event.playerId);
+  for (const player of orderCarriers) if (player.id === event.playerId) orderCarriers.delete(player);
 });
 world.afterEvents.weatherChange.subscribe(event => {
   weatherByDimension.set(event.dimension.replace('minecraft:', ''), event.newWeather);
@@ -1738,6 +1742,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       interruptCustomerMeal: (...args) => entities.interruptCustomerMeal?.(...args)
     });
     ready = true;
+    for (const player of world.getAllPlayers()) orderCarriers.add(player);
     adoptLegacyDisplays();
     appliances.init?.();
     entities.init?.();
