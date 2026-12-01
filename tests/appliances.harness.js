@@ -237,6 +237,7 @@ export function makeEnvironment() {
       return records.get(id);
     },
     getStationById: id => records.get(id),
+    findStation: block => records.get(`${block.dimension.id}_${block.location.x}_${block.location.y}_${block.location.z}`),
     stations: () => [...records.values()], saveStation: station => records.set(station.id, station),
     deleteStation: station => records.delete(typeof station === 'string' ? station : station.id),
     getRestaurant: id => restaurants.get(id), restaurants: () => [...restaurants.values()], saveRestaurant: restaurant => restaurants.set(restaurant.id, restaurant),
