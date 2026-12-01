@@ -6,7 +6,7 @@
 保留原像素 PNG／OGG，不生成替代插畫。本輪不處理玩家骨骼。
 
 **這是可重現的來源／資源修正候選，並非已完成真客戶端視聽驗收。**
-離線比較圖和 BDS 探針的證據層級見 [本輪驗證](validation/0.1.6-alpha.1/VISUAL_RETEST.md)。
+離線比較圖和 BDS 探針的證據層級見 [本輪驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.6-alpha.1/VISUAL_RETEST.md)。
 
 ## 12 類方塊：方向、材質與掉落
 
@@ -22,7 +22,7 @@ Java 各水平 blockstate 的 north/east/south/west 為 0/90/180/270 度。
 | 操作台 countertop | 原幾何、UV、四向、木材聲音族；成品冒煙位置修正 | 本體一個；台上帶身份成品由既有顯示記錄處理。 |
 | 包裝架 shelf | 原 0–10 份包材外形、四向 | 本體＋尚存皮革；未改容量。 |
 | 餐盤架 plate_shelf | 原 0–18 盤外形、高低位 state、四向 | 本體＋尚存乾淨盤；未改容量。 |
-| 洗碗池 washingtable | 原 0–10 髒盤、四向；補入原 renderer 的靜態半透明水面，物品保留乾檯；水花／泡泡改為池內旋轉座標 | 本體＋尚存髒盤；原手洗操作仍為點擊開始。世界材質共用 blend，透明排序／背面尚待原生驗收，見[水面契約](validation/UNRELEASED-washingtable-water.md)。 |
+| 洗碗池 washingtable | 原 0–10 髒盤、四向；補入原 renderer 的靜態半透明水面，物品保留乾檯；水花／泡泡改為池內旋轉座標 | 本體＋尚存髒盤；原手洗操作仍為點擊開始。世界材質共用 blend，透明排序／背面尚待原生驗收，見[水面契約](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md)。 |
 | 椅子 chair | 原背板、腿、UV、四向；既有乘座 helper 保留 | 本體一個，既有騎乘清理。 |
 | 洗碗機 dishwasher | 修負 X cuboid 的物理面／UV、非均勻變形、盤數可見性與預覽；見下節 | 本體＋機內盤子，clear_out／ready 為乾淨盤；未新增自動掉落。 |
 | 冰箱 refrigerator | 修負 Z 內壁、上下門、獨立開關曲線；見下節 | 拆任一半只給一個冰箱＋原生庫存，頂半 loot 為空。 |
@@ -53,7 +53,7 @@ Java 各水平 blockstate 的 north/east/south/west 為 0/90/180/270 度。
 來源：固定 Java 的 `OrderMachineRenderer.java`、`OrderMachineBlockEntity.java`、
 `OrderMachineBlock.java`、`TakeoutBagPlacedRenderer.java` 及對應 `*.animation.json`。
 
-2026-11-09 補充：[六個放置／姿態比較](validation/visual-audio/placement-poses-20261109/README.md)
+2026-11-09 補充：[六個放置／姿態比較](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/placement-poses-20261109/README.md)
 核對打單機兩個實際 NORTH 有限幀、外送袋正負晃動及 stage 0 餐盤。
 數值與編輯器證據分開記錄；六景已有八張原始 GUI 比較圖及相機／Double 控制證據。
 畫面左側為 RP、右側為 SOURCE；未見新增外形／可見 UV 差異，餐盤保留既有 +0.2 像素偏移。
@@ -86,12 +86,12 @@ Java 各水平 blockstate 的 north/east/south/west 為 0/90/180/270 度。
 剪切，靜態 cuboid 只能近似。與來源完整 affine 變換的最大頂點差，冰箱為
 本次完整 own-frame × root 量測為 0.201556444 像素（舊 0.086177 上限不再適用）、洗碗機既有量測為 0.259642 像素；這是數學量測，不是遊戲畫面驗收。
 
-兩半現在共用根樣本；完整 176 姿態的邊界平移最大為 0.086115 像素，與 affine→cuboid 殘差分開量測，櫃體接縫差為零。兩個方塊寫入仍非原子，失敗後下一次成功 tick 才收斂；下方 anchor 不可讀時整個站點暫停。原食品陳列尚未加入，Java 的 STOP/reset 及 reopen 起點也非完全等價。見[共同 root 修復驗證](validation/fridge-shared-root/README.md)，不能以模型數量代替原生驗收。
+兩半現在共用根樣本；完整 176 姿態的邊界平移最大為 0.086115 像素，與 affine→cuboid 殘差分開量測，櫃體接縫差為零。兩個方塊寫入仍非原子，失敗後下一次成功 tick 才收斂；下方 anchor 不可讀時整個站點暫停。原食品陳列尚未加入，Java 的 STOP/reset 及 reopen 起點也非完全等價。見[共同 root 修復驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)，不能以模型數量代替原生驗收。
 
 來源：[RefrigeratorBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/RefrigeratorBlockEntity.java)
 及同提交 `refrigerator.geo.json`、`refrigerator.animation.json`。
 
-2026-11-09 補充：[食品陳列來源／API 契約](validation/visual-audio/FRIDGE_ITEM_DISPLAY_CONTRACT_20261109.md)
+2026-11-09 補充：[食品陳列來源／API 契約](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/FRIDGE_ITEM_DISPLAY_CONTRACT_20261109.md)
 釐清每半部前八個非空疊、關門期間可見及共同 root。Bedrock 有原生 held-item／attachable
 能力，但自訂 holder 的通用呈現、普通取出／掉落與生命週期仍未驗證；本次沒有新增實作。
 
@@ -143,7 +143,7 @@ stage 0 從舊的乾淨盤替代品改回原 `food_plate_placed.geo.json` 的九
 來源：[FoodPlateBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java)、
 同提交 `FoodPlatePlacedRenderer.java` 和共用 `food_plate_display.json`。
 
-2026-11-09 補充的[餐盤 settled／rebound 比較](validation/visual-audio/placement-poses-20261109/README.md)
+2026-11-09 補充的[餐盤 settled／rebound 比較](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/placement-poses-20261109/README.md)
 保留九個 cube、原 PNG→atlas 像素與刻意 +0.2 model-pixel 高度。此偏移是既有防穿插設計，
 不是本次新增缺陷；anchor-local 比較不證明原生 actor yaw、接地觀感或切換時沒有跳動。
 
@@ -178,7 +178,7 @@ stage 0 從舊的乾淨盤替代品改回原 `food_plate_placed.geo.json` 的九
 
 事件接線、音量／音高、數量、顏色、旋轉座標及時點在 `runtime/BP/scripts/audiovisual.js`
 集中描述，正式設備／餐盤／顧客服務執行這些描述；不是只檢查 OGG 檔案是否存在。
-詳細逐項對照見 [音效與粒子事件審核](validation/visual-audio/SOUND_PARTICLE_AUDIT.md)。原音檔 bytes 不變。
+詳細逐項對照見 [音效與粒子事件審核](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/SOUND_PARTICLE_AUDIT.md)。原音檔 bytes 不變。
 
 粒子改為本包明確數量的短發射器，引用遊戲自帶 particle atlas，不打包 Minecraft 原貼圖。
 這避免把需要原生 emitter 資料的 manual-rate vanilla particle 當作「呼叫一次就有一粒」。
@@ -213,15 +213,15 @@ python tests/check_release_policy.py
 
 ## Later stove ignition repair
 
-Version .46 restores the registered Java stove renderer’s sampled ignition poses rather than only its texture phases. [Source/service and version scope](validation/0.1.46-alpha.1/STOVE_IGNITION.md) and [actual cloud editor comparisons](validation/visual-audio/blockbench-20261108/remaining-static/README.md) retain the 10Hz publication, continuous animation, packet/reset and native-rendering limitations. Other unreviewed assets and real clients remain open.
+Version .46 restores the registered Java stove renderer’s sampled ignition poses rather than only its texture phases. [Source/service and version scope](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.46-alpha.1/STOVE_IGNITION.md) and [actual cloud editor comparisons](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/blockbench-20261108/remaining-static/README.md) retain the 10Hz publication, continuous animation, packet/reset and native-rendering limitations. Other unreviewed assets and real clients remain open.
 
 ## Later customer static-pose review
 
-[Seven frozen customer scenes and eight original editor photographs](validation/visual-audio/customer-static-20261109/README.md) add independently inspected wrist, eating, shrink, boom, spawn-rebound, standing-take and synthetic idle3 body-turn samples. This is source/RP data in the same Blockbench cube renderer, not native Java/Bedrock acceptance. The original preparation and earlier GUI receipts remain unchanged; three renderer diagnostics are separate. No runtime change is proposed, and the known mathematical 1 ms pre/post edge is not a demonstrated native defect.
+[Seven frozen customer scenes and eight original editor photographs](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/customer-static-20261109/README.md) add independently inspected wrist, eating, shrink, boom, spawn-rebound, standing-take and synthetic idle3 body-turn samples. This is source/RP data in the same Blockbench cube renderer, not native Java/Bedrock acceptance. The original preparation and earlier GUI receipts remain unchanged; three renderer diagnostics are separate. No runtime change is proposed, and the known mathematical 1 ms pre/post edge is not a demonstrated native defect.
 
 ### Additional customer frozen poses (2026-11-09)
 
-[Seven additional customer scenes and nine original model photographs](validation/visual-audio/customer-remaining-20261109/README.md)
+[Seven additional customer scenes and nine original model photographs](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/customer-remaining-20261109/README.md)
 now have separate capture and independent pixel-review records, plus one Render
 Sides Auto diagnostic. The source/RP pair uses the same Blockbench renderer;
 scene05's shared sleeve stippling is retained with a reproducible coplanar-overlap
@@ -233,18 +233,18 @@ sound or particle acceptance is added.
 
 ### Later helmet inactive-pivot diagnostic (2026-11-09)
 
-A separate [helmet A → B → A control](validation/visual-audio/blockbench-20261108/helmet-pivot-control/README.md) records reversible visor-preview behavior after changing only fifteen inactive SOURCE shell cube origins. Independent inspection covers all three original photographs, exact scene differences, unchanged runtime/source inputs and 320 matching corners. This is a common-editor preview diagnostic, not a runtime repair, proof of an internal sorting algorithm or native/worn-head transparency acceptance. The earlier static-review result is retained unchanged.
+A separate [helmet A → B → A control](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/blockbench-20261108/helmet-pivot-control/README.md) records reversible visor-preview behavior after changing only fifteen inactive SOURCE shell cube origins. Independent inspection covers all three original photographs, exact scene differences, unchanged runtime/source inputs and 320 matching corners. This is a common-editor preview diagnostic, not a runtime repair, proof of an internal sorting algorithm or native/worn-head transparency acceptance. The earlier static-review result is retained unchanged.
 
 ## 小電驢靜態來源映射補驗（2026-11-09）
 
-[9 張原始 Blockbench 圖與可重現 fixture](validation/visual-audio/motorcycle-source-mapping-20261109/README.md)
+[9 張原始 Blockbench 圖與可重現 fixture](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/motorcycle-source-mapping-20261109/README.md)
 確認舊版前柱的 V 形折位；候選修正 7 根靜態骨骼的 X 旋轉符號與 41 個 box UV 鏡像。
 白色前後斜視／頂視、最小辨識控制及紅藍黃候選色均保留原圖。這是中立姿態的模型與
 貼圖配置驗證，不代表轉向、輪速、發光、透明／背面或原生遊戲已通過；既有動態差距仍保留。
 
 ## 顧客 standing idle2／seated idle3：四個靜態姿態
 
-[新增公開證據包](validation/visual-audio/customer-missing-idles-20261109/README.md)
+[新增公開證據包](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/customer-missing-idles-20261109/README.md)
 補上 `customer_wait_2` 與 `customer_sit_3` 的 wide／slim 組合，包含八張原始模型照片
 及一張 Auto 設定診斷，均已逐張獨立檢視。可見面未發現新的 port-only 大面積缺紋理
 或破面；遮擋面仍未驗收。來源與 RP 共用 Blockbench CubeRenderer；query 和時間是

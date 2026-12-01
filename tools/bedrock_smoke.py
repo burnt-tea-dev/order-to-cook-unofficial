@@ -21,7 +21,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--server-dir', type=Path, required=True)
 parser.add_argument('--mode', choices=['initial', 'reload', 'upgrade'], default='initial')
 parser.add_argument('--suite', choices=['full', 'stove', 'fridge'], default='full')
-parser.add_argument('--output-dir', type=Path, help='Report directory; stove defaults to docs/validation/stove-integration, without replacing historical reports.')
+parser.add_argument('--output-dir', type=Path, help='Report directory; stove defaults to dist/validation/stove-integration, without replacing historical reports.')
 parser.add_argument('--timeout', type=int, default=75)
 parser.add_argument('--offline', action='store_true', help='Loopback-only isolated network namespace required')
 parser.add_argument('--world-metadata', type=Path, help='Initial QA level.dat only; no world DB is copied')
@@ -174,7 +174,7 @@ if args.suite == 'stove':
                    for name in ['tools/bedrock_smoke.py', 'tests/bedrock-stove-smoke.js']},
                    'scope': 'Real BDS ItemStacks, inventories, block states, main scheduling and supplier script-event ingress. Most edge cases use a controlled service clock over native objects. Initial/reload are separate server processes with real disk persistence. Two synthetic QA item IDs only; this does not certify an installed Grilling pack, real Player forms, client rendering/sound, or physical chunk unload.'})
 report['passed'] = report['passed'] and not addon_errors
-output = args.output_dir.resolve() if args.output_dir else ROOT / 'docs/validation' / (args.suite + '-integration' if args.suite != 'full' else pack_version)
+output = args.output_dir.resolve() if args.output_dir else ROOT / 'dist/validation' / (args.suite + '-integration' if args.suite != 'full' else pack_version)
 output.mkdir(exist_ok=True, parents=True)
 (output / (report_name + '.json')).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 if not report['passed']:

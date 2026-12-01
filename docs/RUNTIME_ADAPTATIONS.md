@@ -16,7 +16,7 @@
 
 ## 新打單機放置
 
-預設只容許區域內一台：當另一台已登記且目前可讀的打單機，其舊位置減新位置在三軸皆為 [-24, +25]（含邊界，排除自身），便於放置前取消。這是 Java 一格 AABB 膨脹 24 後的閉區間；不是球形距離。設備最近餐廳查找仍是半徑 24 的球形，權限及舊有密集世界不變。未登記／未載入機器的探索、Java 可調數量及原生同時放置排序仍未完成或未驗證。詳見 [放置來源驗證](validation/0.1.39-alpha.1/MACHINE_PLACEMENT.md)。
+預設只容許區域內一台：當另一台已登記且目前可讀的打單機，其舊位置減新位置在三軸皆為 [-24, +25]（含邊界，排除自身），便於放置前取消。這是 Java 一格 AABB 膨脹 24 後的閉區間；不是球形距離。設備最近餐廳查找仍是半徑 24 的球形，權限及舊有密集世界不變。未登記／未載入機器的探索、Java 可調數量及原生同時放置排序仍未完成或未驗證。詳見 [放置來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.39-alpha.1/MACHINE_PLACEMENT.md)。
 
 ## 冰箱
 
@@ -33,7 +33,7 @@
 
 模型只把櫃體在 Y=16 分格，整扇下門保留在下半模型並跨至 Y=19.5。上下門分別取樣原 open／close 片段，保留 −135°／−125° 開門終點、GeckoLib Elastic／Bounce 曲線及關門機身縮放。`closing` 表示目前使用哪個片段，不是目標方向；中途反轉倒播當前片段，避免切到另一條曲線時跳角度。從端點開始才換用對應的原開／關片段。負尺寸內壁的面與 UV 已一起正規化。少數姿態平移完整門片不足 0.126 像素以符合幾何邊界；尺寸、UV 及端點不變。詳見 [素材轉換說明](ASSET_PROVENANCE.md#冰箱)。
 
-仍缺原 Java 上／下層各最多 8 件庫存食品的內部陳列。Java 關門縮放作用於整座櫃體；本版改以四態 `root_frame` 同步兩半，保留各自門姿態，active lower close（包含中性樣本）優先。兩方塊寫入非原子，瞬間差異在下一個成功 tick 收斂；下方 anchor 缺失時暫停整站，重載由各門保存姿態重算。有限取樣、靜態 cuboid 剪切近似與既有反轉／STOP 行為不等於 Java 逐幀 renderer，見[驗證報告](validation/fridge-shared-root/README.md)。
+仍缺原 Java 上／下層各最多 8 件庫存食品的內部陳列。Java 關門縮放作用於整座櫃體；本版改以四態 `root_frame` 同步兩半，保留各自門姿態，active lower close（包含中性樣本）優先。兩方塊寫入非原子，瞬間差異在下一個成功 tick 收斂；下方 anchor 缺失時暫停整站，重載由各門保存姿態重算。有限取樣、靜態 cuboid 剪切近似與既有反轉／STOP 行為不等於 Java 逐幀 renderer，見[驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)。
 
 門 frame 保存在方塊狀態，重啟後從該姿態收回；觀看者不跨重啟保留。玩家離線、離開、失去權限或區塊卸載會清理動畫觀看者。**這不是原生 GUI 撤權**：26.60 沒有公開的 native container close API，不能把移除觀看者當作已阻止取物。權限變更須考慮已開容器仍可操作的限制；其他腳本取料／表單操作會重新核對權限。入口取消及原生多人畫面列為待驗收。
 
@@ -183,7 +183,7 @@ Java 這兩種方塊的 blockstate 是空模型，由完整 Geo renderer 顯示�
 | 4 至不足 5 秒 | 第 3 階段 | 4 × v + 3 |
 | 5 秒起，直到收盤 | 第 4 階段，髒盤 | 4 × v + 4 |
 
-Java stage 0 的 blockstate 為空，實際由 `FoodPlatePlacedRenderer` 顯示食物。本版stage 0沿用原 `ordertocook:dining_plate` helper、32×32材質與0.5秒 `maked`，按 `placement_age` 恢復；stage 1–40由方塊直接顯示原模型及256×256原像素atlas，移除舊helper。027把零cube的方塊空模型改成unit內有合法邊界的mesh，透過原生geometry bone_visibility隱藏，仍只讓helper顯示stage 0；可見階段與未用編碼值的範圍、客戶端限制見 [027來源驗證](validation/0.1.27-alpha.1/CLIENT_ASSETS.md)。原實體ID與屬性保留以讀取舊世界，已不用實體命中／互動元件收盤。
+Java stage 0 的 blockstate 為空，實際由 `FoodPlatePlacedRenderer` 顯示食物。本版stage 0沿用原 `ordertocook:dining_plate` helper、32×32材質與0.5秒 `maked`，按 `placement_age` 恢復；stage 1–40由方塊直接顯示原模型及256×256原像素atlas，移除舊helper。027把零cube的方塊空模型改成unit內有合法邊界的mesh，透過原生geometry bone_visibility隱藏，仍只讓helper顯示stage 0；可見階段與未用編碼值的範圍、客戶端限制見 [027來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.27-alpha.1/CLIENT_ASSETS.md)。原實體ID與屬性保留以讀取舊世界，已不用實體命中／互動元件收盤。
 
 碰撞保留 `FoodPlateBlock.SHAPE` 的兩部分：底盤14×2×14像素、中央10×3×10像素（中央頂部高5像素）。26.60原生collision array承載兩層；選取框元件只用一個外接長方體14×5×14，因此角落的游標框不是Java的聯集形狀。原作沒有重力，本版亦不因下方桌面拆掉而下墜。用餐餐盤仍由餐廳記錄核准一次新髒盤，沒有新增可領取的helper庫存；未交付展示成品的完整ItemStack已由025原生庫存保存，分界見 [PARITY](PARITY.md#未交付的展示餐點)。客戶端畫面、UV朝向及硬體輸入仍不由服務端探針推定。
 
@@ -193,7 +193,7 @@ Java stage 0 的 blockstate 為空，實際由 `FoodPlatePlacedRenderer` 顯示�
 
 站立堂食仍會放盤，但顧客使用 action 4，在約 3 秒離場；餐盤獨立到第 5 秒變髒。這是原 [TakeoutBagItem.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/item/TakeoutBagItem.java) 中 `submitDineInWithPlacedPlate`、`resolveCompletionAnimation` 與餐盤獨立 tick 組合出的行為。
 
-普通椅上堂食按原 10% 機率選 action 5，加賞為 1–4 加實際餐廳級別；只有明確標記彩蛋顧客才使用原 60%，目前來源會透過既有顧客選擇器生成彩蛋人物，皮膚限制見[PARITY.md](PARITY.md)。0.1.16起，加賞在約6秒用餐結束後另付，0.1.17提前收盤改依原作的附近方盒查找第一位進食者，取消該人的加賞，可能是另一桌；食品進度與顧客反應時間分開。第5秒後取髒盤或直接打破方塊不取消待付加賞。離線者不收個人幣／收益，餐廳仍計入加賞。保存、重啟、舊版已付款與原生範圍由[用餐加賞](validation/0.1.16-alpha.1/MEAL_BONUS.md)負責。效果不產生傷害或破壞方塊。
+普通椅上堂食按原 10% 機率選 action 5，加賞為 1–4 加實際餐廳級別；只有明確標記彩蛋顧客才使用原 60%，目前來源會透過既有顧客選擇器生成彩蛋人物，皮膚限制見[PARITY.md](PARITY.md)。0.1.16起，加賞在約6秒用餐結束後另付，0.1.17提前收盤改依原作的附近方盒查找第一位進食者，取消該人的加賞，可能是另一桌；食品進度與顧客反應時間分開。第5秒後取髒盤或直接打破方塊不取消待付加賞。離線者不收個人幣／收益，餐廳仍計入加賞。保存、重啟、舊版已付款與原生範圍由[用餐加賞](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.16-alpha.1/MEAL_BONUS.md)負責。效果不產生傷害或破壞方塊。
 
 收盤先持久化 claim，再把髒盤寫入背包或生成原生世界掉落。可堆疊髒盤不能寫ItemStack動態屬性；掉落失敗時以同一同步呼叫前後的原生物品實體識別已接受寫入，只有確認未生成才回退重試。可識別的同步失敗會回退；無法確認世界物品生成回執時保留已領狀態。原生 inventory 與世界動態屬性沒有共同原子提交：若程序恰在 claim 保存後、給物之前中止，可能損失該一個盤子，不能保證任意強制關服都零損失。拆除餐廳遇到未載入錨點時會保留「移除中」記錄並封鎖新交易，待舊盤清理後才移除餐廳。
 
@@ -237,6 +237,6 @@ Microsoft 的 [ItemFoodComponent 文件](https://learn.microsoft.com/en-us/minec
 
 回歸測試直接匯入正式腳本，並用可控配接器代替 Minecraft／表單依賴；它能檢查交易分支、回退及狀態，但不能證明原生 GUI 的真 Player 事件順序。原生服務端探針使用真方塊、容器與 ItemStack，仍不能代替玩家連線、原生拖放、觸控、手把、雙人競爭及 RP 渲染驗收。
 
-**0.1.5-alpha.1 的實際命令、結果、指紋及尚未執行的案例以 [CONTAINER_GUI.md](validation/0.1.5-alpha.1/CONTAINER_GUI.md) 為準。** 本文不把腳本實作描述當作已通過測試的聲明。26.60 入口 before-event 取消原生容器、各輸入裝置及雙人視窗仍需真 Player 證據；已開視窗即時撤權屬已知引擎限制。
+**0.1.5-alpha.1 的實際命令、結果、指紋及尚未執行的案例以 [CONTAINER_GUI.md](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md) 為準。** 本文不把腳本實作描述當作已通過測試的聲明。26.60 入口 before-event 取消原生容器、各輸入裝置及雙人視窗仍需真 Player 證據；已開視窗即時撤權屬已知引擎限制。
 
 [VALIDATION.md](VALIDATION.md)、[DOT_HANDOFF.md](DOT_HANDOFF.md) 及 [PLAYTEST.md](PLAYTEST.md) 保留歷史版本的結果與交接範圍。alpha.2 原生斷言及 alpha.3 限定客戶端結果均不直接套用到 0.1.5-alpha.1；較新服務端通過也不能證明所有客戶端／裝置相容。

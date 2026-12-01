@@ -34,49 +34,49 @@
 
 - Correct only the motorcycle static source mapping: seven X-rotation signs and 41 box mirror flags. Preserve original images, hierarchy, pivots, inflation, dimensions and all gameplay/steering/wheel behavior.
 - Add strict fully consumed converter grammar, independent world-corner/physical-UV regeneration tests and source mutations. Preserve nine raw editor photographs and ten reproducible collision-free source/current/candidate scenes. Native rendering and vehicle motion remain untested.
-- Freeze paired .48 identity with stable UUIDs/APIs and append-only payload history. Integrate the reviewed source and evidence onto actual main after #75 merged, preserving its customer/helmet documentation. The .48 candidate remains unpublished; packages bind to its exact source commit, and later source changes require fresh build proofs. [Validation and limits](docs/validation/0.1.48-alpha.1/MOTORCYCLE_STATIC_MAPPING.md).
+- Freeze paired .48 identity with stable UUIDs/APIs and append-only payload history. Integrate the reviewed source and evidence onto actual main after #75 merged, preserving its customer/helmet documentation. The .48 candidate remains unpublished; packages bind to its exact source commit, and later source changes require fresh build proofs. [Validation and limits](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.48-alpha.1/MOTORCYCLE_STATIC_MAPPING.md).
 
 ## 0.1.47-alpha.1
 
 - Restore the refrigerator's common root across both blocks while retaining independent door clips/frames. Prebake 176 own-door/root combinations; preserve lower-close controller priority even at neutral samples and zero-elapsed restored endpoints.
 - Keep cosmetic root recovery running after upper-block storage lookup exceptions. Clear the unavailable half's viewer/motion cache and restore persisted poses without weakening native inventory migration checks or changing cargo.
 - Preserve all textures, facing/collision/selection components, UUIDs and APIs. Record the full-cross-product affine-to-cuboid residual of 0.201556443707 modelpx separately from the maximum 0.086115px bounds translation.
-- Freeze paired 0.1.47 identity with append-only payload history. Keep finite sampling, Java STOP/reversal differences, non-atomic two-block writes and untested native/material timing explicit. This does not publish a Release or claim full parity. See [validation](docs/validation/0.1.47-alpha.1/FRIDGE_SHARED_ROOT.md).
+- Freeze paired 0.1.47 identity with append-only payload history. Keep finite sampling, Java STOP/reversal differences, non-atomic two-block writes and untested native/material timing explicit. This does not publish a Release or claim full parity. See [validation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.47-alpha.1/FRIDGE_SHARED_ROOT.md).
 
 ## 0.1.46-alpha.1
 
 - Restore source stove ignition wobble/squash with an independent 20-tick countdown, atomic age/material state writes, 19 generated poses and unchanged two-tick appliance scheduling. Keep fuel, cooking, inventory, textures, idle/item geometry and existing appliance geometry unchanged.
 - Correct the Gecko default step easing exact midpoint in both source evaluators. Preserve source-pose sampling, Java packet/reset, native material and client limitations.
 - Record 19 stove GUI captures, 19 furniture/supply-shelf/helmet captures and two washing-table inactive-pivot controls. Keep the helmet isometric transparency discrepancy explicit.
-- Freeze paired 0.1.46 with stable UUIDs/APIs and append-only payload history. This does not publish a Release or establish full Java parity. See [validation](docs/validation/0.1.46-alpha.1/STOVE_IGNITION.md).
+- Freeze paired 0.1.46 with stable UUIDs/APIs and append-only payload history. This does not publish a Release or establish full Java parity. See [validation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.46-alpha.1/STOVE_IGNITION.md).
 
 ## 0.1.45-alpha.1
 
 - Restore the pinned Java renderer’s washing-table water quad in all 11 plate states, with original RGBA, two physical UV-correct faces and uniform world blend materials. Preserve the dry item through item_visual; body/plates and gameplay scripts stay unchanged.
 - Preserve dine-in bagging guide text through real asset regeneration by synchronizing 12 editable language values, with fallback/repeated-generation/provenance regressions in both Python CI stages.
 - Record 8 cloud Blockbench review scenes and 16 unmodified GUI screenshots. Keep the observed five-plate preview occlusion discrepancy and native sorting/backface/item-display gates explicit; no Minecraft, BDS, LIVE or full-parity acceptance is claimed.
-- Integrate onto merged .44 with unchanged UUIDs/APIs and append-only paired .45 payload identity. See [source and limitations](docs/validation/UNRELEASED-washingtable-water.md).
+- Integrate onto merged .44 with unchanged UUIDs/APIs and append-only paired .45 payload identity. See [source and limitations](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md).
 
 ## 0.1.44-alpha.1
 
 - Add localized, customer-named five-minute, one-minute and expired notices for ordinary carried paper orders and dine-in/delivery bags. Keep severity-first selection, durable per-item flags and fresh flags on newly prepared bags; plates, dropped items and world containers are excluded.
 - Preserve full native stacks and existing tick/legacy deadline semantics. Reject retained terminal/stale/proof-mismatched work; keep orphan paper silent and disclose that self-contained orphan bags cannot reconstruct pruned history. Mark-before-chat suppresses routine replay but does not guarantee atomic or exactly-once delivery.
 - Reuse the existing 20-tick callback with at most 36P inventory reads. Build an ephemeral lookup once per referenced restaurant per pass; CPU/memory scale with its retained record count, without a persistent cache, arbitrary history cap or native performance claim.
-- Integrate reviewed alert source onto merged .43 without changing rename logic/tests or prior visual evidence. Freeze paired .44 identity with unchanged UUIDs/APIs and append-only payload history. No client/LIVE/BDS probe, NPC/vehicle/artwork change or full Java-parity claim. [Contract, source checks and limitations](docs/validation/0.1.44-alpha.1/CARRIED_ORDER_ALERTS.md).
+- Integrate reviewed alert source onto merged .43 without changing rename logic/tests or prior visual evidence. Freeze paired .44 identity with unchanged UUIDs/APIs and append-only payload history. No client/LIVE/BDS probe, NPC/vehicle/artwork change or full Java-parity claim. [Contract, source checks and limitations](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.44-alpha.1/CARRIED_ORDER_ALERTS.md).
 
 ## 0.1.43-alpha.1
 
 - Match current-name restaurant pricing: first/cleared naming is free; confirming a current custom name costs one physical currency unit, including same-name and empty submissions. Preserve cancel separately, custom currencies and denomination change.
 - Restrict renaming to owners and the existing explicit Bedrock admin/Creative override. Revalidate canonical machine, range, ownership, name state and quoted currency after forms; rejected saves refund the exact touched native ItemStacks without resaving a detached record. Cross-layer native atomicity is not claimed.
 - Preserve the optional default/custom marker through JSON and version-1 portable placement. Interpret missing legacy markers using the saved-owner generated name; document unavoidable ambiguity. Malformed explicit markers fail closed without deleting records. Correct obsolete settings help about portable level/statistics loss.
-- Freeze paired 0.1.43 manifests with unchanged UUIDs/APIs and append-only payload history. Retain the separate visual-documentation evidence; no model, texture, animation, NPC, vehicle or deadline-alert changes. Source/adapter checks and independent review are not native/client acceptance. [Rename contract, validation and limitations](docs/validation/0.1.43-alpha.1/RESTAURANT_RENAME.md).
+- Freeze paired 0.1.43 manifests with unchanged UUIDs/APIs and append-only payload history. Retain the separate visual-documentation evidence; no model, texture, animation, NPC, vehicle or deadline-alert changes. Source/adapter checks and independent review are not native/client acceptance. [Rename contract, validation and limitations](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.43-alpha.1/RESTAURANT_RENAME.md).
 
 ## 0.1.42-alpha.1
 
 - Expose server-global `deliveryRate` through the existing Server/creative/`otc_admin` operator event. Accept only finite JSON probabilities in `0..1`, with default/reset `0.3` and no coercion; preserve malformed saved settings.
 - Apply the current global value at every machine generation entry, with canonical identity validation, and initialize ordinary/portable machines with it. Reload, partial restaurant propagation and later restaurant rollback cannot restore an obsolete generation rate.
 - Preserve existing order types, proof, deadlines and carriers; ordinary walk-ins remain dine-in. Keep .40 uncertain native-write boundaries and .41 count-only no-migration behavior; this is not an atomic multi-record configuration update.
-- No other probability controls, assets, vehicle/NPC changes or native/client acceptance. [Source validation and operator-interface adaptation](docs/validation/0.1.42-alpha.1/DELIVERY_RATE.md).
+- No other probability controls, assets, vehicle/NPC changes or native/client acceptance. [Source validation and operator-interface adaptation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.42-alpha.1/DELIVERY_RATE.md).
 
 ## 0.1.41-alpha.1
 
@@ -84,20 +84,20 @@
 - Count registered, currently readable same-dimension machines in the existing inclusive [-24,+25] box until the threshold, with metadata-first filtering, self exclusion and current canonical membership. No sorting, world-cell scan, persistent cache or equipment-binding change.
 - A limit of two allows first/second placement and cancels third without consuming the ordinary/portable item. Reset affects future attempts only; count-only commands never rewrite dense restaurant records. Retained removal journals still block their exact position.
 - Extend setting readback, count-aware placement translations and the three guidebook languages. Preserve .40 leather behavior and its uncertain-native-write limitations.
-- Source/adapter evidence only. Registered/unloaded discovery and actual multiplayer ordering remain limitations; no new client, LIVE, BDS, performance or full-parity claim. See [validation](docs/validation/0.1.41-alpha.1/MACHINE_COUNT.md).
+- Source/adapter evidence only. Registered/unloaded discovery and actual multiplayer ordering remain limitations; no new client, LIVE, BDS, performance or full-parity claim. See [validation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.41-alpha.1/MACHINE_COUNT.md).
 
 ## 0.1.40-alpha.1
 
 - Honor Java's global `countertopConsumeLeather` through the existing server/creative/`otc_admin` configuration event. Strict booleans, default true for legacy/invalid saved field values, persistence and post-form revalidation keep it a world setting.
 - Disabled leather skips all shelf discovery and transactions for delivery and explicit dine-in bags. Food, native full-ItemStack output, permissions, canonical order/proof/deadline checks and clean-plate requirements remain.
 - Preserve shelf stock/records and malformed settings. Regressions exercise actual preparation commit failures with no supply object, safe retry, cancelled/stale forms and reset/reload. Existing restaurant-wide refresh/upgrade propagation is not made atomic by this patch.
-- Retain .38 carrier and .39 placement behavior. No client, LIVE world or BDS acceptance, configurable machine count, delivery-rate setting or 100% parity claim. [Source validation](docs/validation/0.1.40-alpha.1/LEATHER_CONFIG.md).
+- Retain .38 carrier and .39 placement behavior. No client, LIVE world or BDS acceptance, configurable machine count, delivery-rate setting or 100% parity claim. [Source validation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.40-alpha.1/LEATHER_CONFIG.md).
 
 ## 0.1.39-alpha.1
 
 - Match Java’s default machine-placement box: another registered, readable machine blocks placement when existing-minus-new offsets are in [-24, +25] on all axes, inclusive, excluding self. Filter current records before world reads and stop at the first live machine. Keep equipment’s 24-block spherical nearest lookup unchanged.
 - Preserve portable-item cancellation/retry, removal journals and existing dense worlds. Do not add machine-count configuration, unloaded/unregistered discovery, reservations or post-placement destruction. Update the placement error and handbook in all three languages.
-- Confirm ordinary +25/corner and portable-corner regressions fail before the fix and pass afterward; adapter coverage includes signed faces, negative coordinates, live-state changes, canonical rollback and existing-world retention. No client, LIVE world or BDS acceptance is claimed. [Source validation](docs/validation/0.1.39-alpha.1/MACHINE_PLACEMENT.md).
+- Confirm ordinary +25/corner and portable-corner regressions fail before the fix and pass afterward; adapter coverage includes signed faces, negative coordinates, live-state changes, canonical rollback and existing-world retention. No client, LIVE world or BDS acceptance is claimed. [Source validation](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.39-alpha.1/MACHINE_PLACEMENT.md).
 
 ## 0.1.38-alpha.1
 
@@ -108,7 +108,7 @@
 ## 0.1.29-alpha.1
 
 - Fix the shared initialization of nine particle emitters: default direct scalar spread variables instead of putting vector members on the left of `??`, which the client rejects. Pass the same three scalars from the real `MolangVariableMap` caller and update the native smoke fixture. Burst counts, spread values, velocity conversion, timing and artwork are unchanged.
-- Pair BP/RP/modules/dependency at 0.1.29 with preserved UUIDs and append-only payload history. Actual generator-output and caller regressions cover the repaired contract; this source validation does not claim a fresh client ContentLog or FPS result. See [particle repair](docs/validation/0.1.29-alpha.1/PARTICLES.md).
+- Pair BP/RP/modules/dependency at 0.1.29 with preserved UUIDs and append-only payload history. Actual generator-output and caller regressions cover the repaired contract; this source validation does not claim a fresh client ContentLog or FPS result. See [particle repair](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.29-alpha.1/PARTICLES.md).
 
 ## 0.1.28-alpha.1
 
@@ -131,26 +131,26 @@
 - Count printer refresh progress only through active native block callbacks. Closed, unsimulated and offline machines cannot catch up wall time. Save a compact cumulative work count and commit each refresh origin with its new offers, retaining a due retry after a failed restaurant save.
 - Keep the Java walk-in wait transient: pause with operation, reset on world load or an observed missing machine, and use the configured subsequent interval. Preserve the existing loaded-block scan instead of adding a global clock or polling loop. Very short unload/reload between scans remains unverified.
 - Adopt remaining legacy refresh time once, retain metadata and remove obsolete runtime wall deadlines. Update the displayed interval and remaining time, preserve the pure-core timestamp contract, and clear only the deleted machine's own counter.
-- Pair BP/RP/modules/dependency at 0.1.21 with preserved UUIDs and append-only runtime trees. Targeted persistence/clock regressions and same-world native seed4/restart7 (11 checks), including real region stop/resume, passed; both native runs stopped normally and the disposable world/engine were removed. See [machine timing](docs/validation/0.1.21-alpha.1/MACHINE_TIMING.md).
+- Pair BP/RP/modules/dependency at 0.1.21 with preserved UUIDs and append-only runtime trees. Targeted persistence/clock regressions and same-world native seed4/restart7 (11 checks), including real region stop/resume, passed; both native runs stopped normally and the disposable world/engine were removed. See [machine timing](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.21-alpha.1/MACHINE_TIMING.md).
 
 ## 0.1.20-alpha.1
 
 - Retarget the original washing body scale, torso lean, head and legs to the native hierarchy without letting the new torso parent rotate the head/arms twice. Include source forearm rotation/translation in a rigid-arm shoulder-to-hand endpoint fit; an actual elbow joint remains unavailable.
 - Separate third-person body animation from a native first-person right-arm relative stroke. Start/stop both finite controllers through the existing wash session; either animation failure leaves plate delivery unchanged. Empty-hand left-arm visibility, Java ACTION dual-arm calibration and visible playback remain unverified or incomplete; VR retains the native pose.
-- Preserve player definitions, equipment, stable API dependencies, UUIDs and persisted state. Pair the new BP/RP identity at 0.1.20 and append its payload history. Scope and original sources are in [player poses](docs/validation/0.1.20-alpha.1/PLAYER_POSES.md).
+- Preserve player definitions, equipment, stable API dependencies, UUIDs and persisted state. Pair the new BP/RP identity at 0.1.20 and append its payload history. Scope and original sources are in [player poses](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.20-alpha.1/PLAYER_POSES.md).
 
 ## 0.1.17-alpha.1
 
 - Match Java early plate pickup: interrupt the first eating customer in the inflated block box, potentially at another table, and cancel only that customer’s pending bonus. Keep native query order and permit another pickup to restart action7.
 - Separate the food’s start time from the customer reaction. A nearby interruption cannot restart another plate’s food stages; an already-collected plate’s still-eating customer also keeps its new reaction. Pickup feedback names the actual affected customer.
 - Read the committed reaction rather than the same-tick stale visual property. Native volume extent6 reproduces the Java seven-unit box, including body intersection at its edge.
-- BDS1.26.60.6 final refinement20 and same-world restart5 passed. Initial visual-state, QA configuration and query-edge failures are retained separately; exact scope is in [nearby pickup](docs/validation/0.1.17-alpha.1/NEARBY_PICKUP.md).
+- BDS1.26.60.6 final refinement20 and same-world restart5 passed. Initial visual-state, QA configuration and query-edge failures are retained separately; exact scope is in [nearby pickup](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.17-alpha.1/NEARBY_PICKUP.md).
 
 ## 0.1.16-alpha.1
 
 - Restore Java meal-bonus timing: pay the quote and tip at handoff, then the selected boom bonus at the end of the six-second reaction. Early pickup cancels it; later dirty-plate pickup and native block removal preserve it.
 - Retain the unpaid bonus in the existing meal record through order-history trimming, plate claims and reload. Disconnected recipients receive no coins or personal earnings, while restaurant income still increases. Old already-paid meals have no pending marker and do not pay again.
-- Native BDS1.26.60.6 passed 14 first-load and 5 same-world restart checks using actual inventories and simulated Players. Exact scope and remaining timing/atomicity limits: [meal bonus](docs/validation/0.1.16-alpha.1/MEAL_BONUS.md).
+- Native BDS1.26.60.6 passed 14 first-load and 5 same-world restart checks using actual inventories and simulated Players. Exact scope and remaining timing/atomicity limits: [meal bonus](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.16-alpha.1/MEAL_BONUS.md).
 
 ## 0.1.12-alpha.1
 

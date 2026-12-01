@@ -37,7 +37,7 @@ OTC 對正營養菜品沿用 Java **Item 基礎食品屬性**的 `nutrition`，�
 
 獨立的 [Twilight Java 1.2.0](https://www.curseforge.com/minecraft/mc-mods/kaleidoscope-twilight/files/9028413) 對同名甜點有另一組數值（喜多夾心脆 6、涼山田筒 5、妙脆角 4、波奇布丁 8），它不是世界名酒的上述後備物品，不能把這組值套到本供應包。兩者的載入條件和物品來源必須分開核對；本次沒有修改供應包的食用數值。
 
-兩個官方 Java 發布物的版本、雜湊、條件載入與食品類別核對，詳見[飲品供應與世界名酒食品來源核對](validation/UNRELEASED-drinks-source-audit.md)。原始 JAR 和完整反編譯內容沒有納入倉庫或套件。
+兩個官方 Java 發布物的版本、雜湊、條件載入與食品類別核對，詳見[飲品供應與世界名酒食品來源核對](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-drinks-source-audit.md)。原始 JAR 和完整反編譯內容沒有納入倉庫或套件。
 
 數值來源：[煙火 Java ModItems](https://github.com/breezeth-CN/KaleidoscopeGrilling/blob/9a1acdab27698457bec16c9362678e574895a28c/neoforge-1.21.1/src/main/java/cn/breezeth/kaleidoscope_grilling/registry/ModItems.java)、[酒館 Java ModFoods](https://github.com/KaleidoscopeMods/KaleidoscopeTavern/blob/c4ec1880bd44cf3139d3ba744ab30bb379cf1416/src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/init/ModFoods.java)、[酒館 Java ModItems](https://github.com/KaleidoscopeMods/KaleidoscopeTavern/blob/c4ec1880bd44cf3139d3ba744ab30bb379cf1416/src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/init/ModItems.java)、[世界名酒來源轉換器](https://github.com/burnt-tea-dev/kaleidoscope-world-liquor-unofficial/blob/3424205a3c4a68b93316d15516594a2f3fb1c14d/tools/_build_port_source.py)。
 
@@ -201,7 +201,7 @@ OTC 對正營養菜品沿用 Java **Item 基礎食品屬性**的 `nutrition`，�
 
 每個品質家族使用真實存在的 `_q1` 作 canonical ID，`_q2` 至 `_q6` 是同菜別名；共 210 個品質別名，不是額外菜種。六種果汁桶本身有飲用完成、解除中毒與歸還桶的既有流程，因此可當飲品供應；空桶、搖酒器及操作代理不在目錄內。這項零營養服務擴充不虛構營養 1，也不把品質或狀態效果轉成營養／報酬倍率。
 
-酒館原作的普通酒瓶和調酒物品由非 food 的 `Item.Properties` 建立，飲用效果不等於 Java `FoodProperties`。世界名酒 Java 1.1.12 的可樂／湯力水則有包含 `alwaysEdible()` 和狀態效果的食品屬性，但沒有設定 `nutrition`，基礎值為 0；Bedrock 版本由自訂完成流程消耗飲品並返還玻璃瓶，沒有原生 food 元件。兩種實作都不提供正的基礎營養；具體食品註冊及完成流程見[來源核對第 2 節](validation/UNRELEASED-drinks-source-audit.md#2-282-個-id-的可飲用性與基礎營養)。
+酒館原作的普通酒瓶和調酒物品由非 food 的 `Item.Properties` 建立，飲用效果不等於 Java `FoodProperties`。世界名酒 Java 1.1.12 的可樂／湯力水則有包含 `alwaysEdible()` 和狀態效果的食品屬性，但沒有設定 `nutrition`，基礎值為 0；Bedrock 版本由自訂完成流程消耗飲品並返還玻璃瓶，沒有原生 food 元件。兩種實作都不提供正的基礎營養；具體食品註冊及完成流程見[來源核對第 2 節](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-drinks-source-audit.md#2-282-個-id-的可飲用性與基礎營養)。
 
 酒瓶的 `_q1` 至 `_q6` 是 Bedrock 的品質編碼，對應一個 Java 物品的 BrewLevel。招牌／神秘調酒按既有 Item 身份服務；原有顏色、效果和材料由酒館自己的動態資料保存，目前沒有核實為可直接給 OTC 使用的公開 V1 配方身份。本次不把私有顏色或效果資料當成不同菜種，也不讀取它們來造營養。備料預檢及失敗回退使用原生堆疊，訂單只保存既有供應要求與報酬快照。
 

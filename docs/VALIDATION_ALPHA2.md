@@ -9,11 +9,11 @@
 | JavaScript 回歸測試 | **180／180 通過** | `npm test`；直接載入發布用訂單、庫存、存檔、廚電、顧客、餐盤及 main adapters，含錯誤注入 |
 | 官方穩定 API 型別 | **通過** | TypeScript 5.8.3、`@minecraft/server 2.0.0`、`@minecraft/server-ui 2.0.0`；`checkJs` 與 `tsc --noEmit` |
 | 資源靜態驗證 | **通過，0 errors** | 285 JSON、12 方塊、15 顯式物品、5 實體、10 配方、240 geometry、38 動畫、228 permutations；另核對版本相依性 |
-| 新世界原生操作 | **127／127 通過，無本包錯誤** | 官方 BDS **1.26.52.3**；[native-initial.json](validation/0.1.1-alpha.2/native-initial.json) |
-| 同一世界正常重啟 | **15／15 通過，無本包錯誤** | 保留餐廳、庫存與尚在進食的第二份餐點；[native-reload.json](validation/0.1.1-alpha.2/native-reload.json) |
-| alpha.1 世界升級 | **12／12 通過，無本包錯誤** | 使用 alpha.1 原生測試留下的世界；[native-upgrade.json](validation/0.1.1-alpha.2/native-upgrade.json) |
-| 原素材離線重產 | **377 個產物完全相同；483 筆來源雜湊有效** | 隨倉庫的固定上游輸入、Pillow 12.3.0；[asset-rebuild.json](validation/0.1.1-alpha.2/asset-rebuild.json) |
-| 可重現安裝包 | **通過** | BP、RP、mcaddon、[SHA-256](../artifacts/SHA256SUMS-0.1.1-alpha.2.txt) 及 [build-info.json](../artifacts/build-info-0.1.1-alpha.2.json)；CI 另比對已提交下載檔 |
+| 新世界原生操作 | **127／127 通過，無本包錯誤** | 官方 BDS **1.26.52.3**；[native-initial.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.1-alpha.2/native-initial.json) |
+| 同一世界正常重啟 | **15／15 通過，無本包錯誤** | 保留餐廳、庫存與尚在進食的第二份餐點；[native-reload.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.1-alpha.2/native-reload.json) |
+| alpha.1 世界升級 | **12／12 通過，無本包錯誤** | 使用 alpha.1 原生測試留下的世界；[native-upgrade.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.1-alpha.2/native-upgrade.json) |
+| 原素材離線重產 | **377 個產物完全相同；483 筆來源雜湊有效** | 隨倉庫的固定上游輸入、Pillow 12.3.0；[asset-rebuild.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.1-alpha.2/asset-rebuild.json) |
+| 可重現安裝包 | **通過** | BP、RP、mcaddon、[SHA-256](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts/SHA256SUMS-0.1.1-alpha.2.txt) 及 [build-info.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts/build-info-0.1.1-alpha.2.json)；CI 另比對已提交下載檔 |
 | 真實玩家、客戶端、多人 | **未執行** | 表單、滑鼠／觸控、顯示、聲音、騎乘及網路條件仍須人工驗收 |
 
 測試數是套件中的案例或斷言數，不是獨立功能數或程式碼覆蓋率。`npm run verify` 執行 JavaScript 測試、型別、靜態驗證及建置；原生 BDS 需另外執行。所有原生斷言使用真正的引擎方塊、實體、ItemStack 及容器，玩家介面由程式化替身提供；部分顧客動作測試注入時鐘以越過固定動畫期限。

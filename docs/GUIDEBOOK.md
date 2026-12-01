@@ -52,7 +52,7 @@ test-kit flows, with the same admin check as before.
   thumbnails come from the original models through `make_guide_icons`; unfolded
   model UV atlases are not button artwork. The reported screenshot failure,
   source correction and current validation scope are recorded in
-  [0.1.27 client assets](validation/0.1.27-alpha.1/CLIENT_ASSETS.md).
+  [0.1.27 client assets](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.27-alpha.1/CLIENT_ASSETS.md).
 - The Book GUI is **not visually pixel-identical** to the author's own
   renderer. A custom skinned book would be a separate visual effort, with
   dedicated Windows, touch, controller and other-client acceptance.

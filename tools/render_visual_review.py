@@ -491,7 +491,7 @@ def main():
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    output = args.output or args.repo / "docs/validation/0.1.6-alpha.1/visual"
+    output = args.output or args.repo / "dist/validation/0.1.6-alpha.1/visual"
     output.mkdir(parents=True, exist_ok=True)
     current, baseline = Pack(args.repo.resolve(), "CANDIDATE"), Pack(args.baseline.resolve(), "BASELINE main")
     focused(current, baseline, output)

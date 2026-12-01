@@ -84,4 +84,4 @@ pendingDishes 陣列替換或長度變化亦會重建。同 tick 的 queue、mig
 
 ## 獨立驗收補充
 
-[獨立重現、80,000 次差分、負控制與計時原始數據](validation/low-memory-20261109/README.md) 已補齊。稀疏查詢時建立索引可能更慢，並非所有負載均改善；原生 BDS／手機性能仍未測。
+[獨立重現、80,000 次差分、負控制與計時原始數據](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/low-memory-20261109/README.md) 已補齊。稀疏查詢時建立索引可能更慢，並非所有負載均改善；原生 BDS／手機性能仍未測。

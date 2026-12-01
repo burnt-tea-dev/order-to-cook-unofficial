@@ -12,7 +12,7 @@
 
 新餐廳是 **Lv.0、關閉營業**。立牌預設四種模板：熟豬肉 8、熟雞肉 6、熟羊肉 6、麵包 5，合計 **25 點營養**。菜單模板上限 150，按物品 ID 去重，每道菜只計一份營養，不會因持有 64 個同種食物而增加門檻進度。菜單設定是模板，不是消耗式食材庫。
 
-原版在初次／綁定失效時，於機器水平半徑24的圓形、高度±8範圍選營養最高立牌；同營養取3D距離較近者，完全平手保留x、z、y掃描順序。有效綁定持續供應菜品，不因另一立牌更豐富就換牌。升級門檻與有效收益等級另用範圍內**單一立牌的最高總營養**，不是多牌相加，也不一定等於已綁菜單。0.1.32以 `restaurant.menu` 保存已綁菜品、`nearbyBoardNutrition` 保存最近可確認的單牌最高值；舊純核心資料缺後者時沿用菜單營養。Bedrock繼續要求owner／staff／範圍資格及已載入類型確認，不強制載入區塊，保留0.1.31的未載入綁定延後保護；未複製Java的200tick掃描快取。[本輪驗證](validation/0.1.32-alpha.1/BOARD_SELECTION.md)。
+原版在初次／綁定失效時，於機器水平半徑24的圓形、高度±8範圍選營養最高立牌；同營養取3D距離較近者，完全平手保留x、z、y掃描順序。有效綁定持續供應菜品，不因另一立牌更豐富就換牌。升級門檻與有效收益等級另用範圍內**單一立牌的最高總營養**，不是多牌相加，也不一定等於已綁菜單。0.1.32以 `restaurant.menu` 保存已綁菜品、`nearbyBoardNutrition` 保存最近可確認的單牌最高值；舊純核心資料缺後者時沿用菜單營養。Bedrock繼續要求owner／staff／範圍資格及已載入類型確認，不強制載入區塊，保留0.1.31的未載入綁定延後保護；未複製Java的200tick掃描快取。[本輪驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.32-alpha.1/BOARD_SELECTION.md)。
 
 來源：[BoardBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/BoardBlockEntity.java#L35)、同檔 L142–181、L223–229；[OrderMachineBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/OrderMachineBlockEntity.java#L390) L390–435、L566–591。
 
@@ -137,7 +137,7 @@
 
 餐盤進食的原版額外效果：一般椅上顧客 10%、彩蛋顧客 60% 出現「好吃到爆炸」，並另加 **1–4＋實際餐廳等級**的金幣，不使用菜單不足時降低的有效收益等級。alpha.2 已在 `rollCustomerCompletion` 保留此機率、加賞及動作選擇；配接層提供已選定並保存的 `easterEgg` 身份以使用特殊機率；目前來源已接入顧客選擇器，皮膚差異見[PARITY.md](PARITY.md)。這與一般小費是兩筆不同的計算項。
 
-Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tickServerAction` 在120 tick動作結束時呼叫 `grantPendingBoomBonus`。0.1.16已移除舊版提前付款差異；付款與保存細節由[用餐加賞](validation/0.1.16-alpha.1/MEAL_BONUS.md)負責。視覺效果不產生真正爆炸傷害或方塊破壞。
+Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tickServerAction` 在120 tick動作結束時呼叫 `grantPendingBoomBonus`。0.1.16已移除舊版提前付款差異；付款與保存細節由[用餐加賞](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.16-alpha.1/MEAL_BONUS.md)負責。視覺效果不產生真正爆炸傷害或方塊破壞。
 
 來源：[OrderGenerator.java L200–272、L323–427](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/OrderGenerator.java#L323)；[TakeoutBagItem.java L352–465、L512–596](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/item/TakeoutBagItem.java#L352)；[CustomerEntity.java L379–432](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/entity/CustomerEntity.java#L379)；[CoinUtils.java L29–48、L155–189](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/util/CoinUtils.java#L155)。
 
@@ -174,7 +174,7 @@ Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tic
 
 這 40 種各一份營養合計只有 **159**。因此僅使用此食品目錄且保留上游預設升級要求時，只能升至 Lv.3；Lv.4 需要 160，Lv.8 需要 600。未發布的 [可選食品目錄](FOOD-CATALOG.md) 加入 67 種正營養森羅食品，使完整目錄合計達到 **490**；秘製串、串盤與花椒均依 Java 基礎食品屬性計 1。喜糖活動已結束，扣除後為 **470**，另有初始食材取得缺口。這仍不足 600，不能透過別名、品質或堆疊重複計數補足。其他 Addon 可用 [供應介面](FOOD-PROVIDERS.md) 自動登記真實食品，不需玩家逐項執行管理員指令；原覆寫能力仍保留。基岩版不會自動繼承 Java 的食物註冊、Jade、女僕、SDM、Aeronautics 等模組 API。
 
-另有 **72 種零營養飲品／282 個實際 ID** 接入供應目錄。Java 的 `Result.allowed()`、立牌與訂單池都要求正營養，這項 `servingKind: 'drink'` 支援是**明示的 Bedrock 擴充**。飲品的營養貢獻維持 0，既有基本服務報酬、急單與外送結算規則仍適用，不新增品質、酒精、熱度或調味倍率。每牌容量仍為 150；含原版共有 179 種可選範本，玩家選擇其中的菜單組合。來源方法與四款世界名酒後備甜點各 5 的 Java 核對見 [飲品來源查核](validation/UNRELEASED-drinks-source-audit.md)。
+另有 **72 種零營養飲品／282 個實際 ID** 接入供應目錄。Java 的 `Result.allowed()`、立牌與訂單池都要求正營養，這項 `servingKind: 'drink'` 支援是**明示的 Bedrock 擴充**。飲品的營養貢獻維持 0，既有基本服務報酬、急單與外送結算規則仍適用，不新增品質、酒精、熱度或調味倍率。每牌容量仍為 150；含原版共有 179 種可選範本，玩家選擇其中的菜單組合。來源方法與四款世界名酒後備甜點各 5 的 Java 核對見 [飲品來源查核](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-drinks-source-audit.md)。
 
 ## 六、核心呼叫契約
 
@@ -204,7 +204,7 @@ Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tic
 
 ## 七、有意的平台差異與驗證界線
 
-1. **時鐘與範圍**：0.1.19起，訂單期限依原生`system.currentTick`世界總tick保存，關服不倒數；伺服器運行時，即使離開區域，訂單仍會到期。新實物包裹另保存`ordertocook:expires_tick`，歷史裁剪後仍可獨立判斷食用；舊資料第一次接觸時接續舊剩餘時間。0.1.18起，餐盤／顧客反應按各自原生區域模擬tick，停服及區域停止模擬不補算。打單機刷新與到店間隔改由原生機器運作callback累計，刷新進度保存、到店等待保持暫態；其同QA原生保存／重啟及離區停止／恢復11項已通過、短於20tick的卸載／重載仍未確認，見[機器計時](validation/0.1.21-alpha.1/MACHINE_TIMING.md)。見[訂單期限](validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。
+1. **時鐘與範圍**：0.1.19起，訂單期限依原生`system.currentTick`世界總tick保存，關服不倒數；伺服器運行時，即使離開區域，訂單仍會到期。新實物包裹另保存`ordertocook:expires_tick`，歷史裁剪後仍可獨立判斷食用；舊資料第一次接觸時接續舊剩餘時間。0.1.18起，餐盤／顧客反應按各自原生區域模擬tick，停服及區域停止模擬不補算。打單機刷新與到店間隔改由原生機器運作callback累計，刷新進度保存、到店等待保持暫態；其同QA原生保存／重啟及離區停止／恢復11項已通過、短於20tick的卸載／重載仍未確認，見[機器計時](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.21-alpha.1/MACHINE_TIMING.md)。見[訂單期限](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。
 2. **報價重算時機**：Java 在開啟打單界面時降低有效利益；核心在生成、接受及明確同步時處理，避免配接層忘記 UI 回調造成高報價。恢復菜單後可重新提高仍未接受的報價。這比上游只在低於實際等級時重算的 UI 行為更一致。
 3. **隨機序列**：選菜與機率分布相同，但 Java RandomSource 與 JavaScript RNG 不追求逐 seed 相同的序列。
 4. **虛擬營養**：每張單會快照菜品營養，已接受單不因之後修改註冊資料而變價。
@@ -244,7 +244,7 @@ Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tic
 
 ### 顧客直接生成、空椅與站立 fallback
 
-上游 `OrderNpcManager.findEmptyChair` 搜尋水平圓形半徑24格、Y±8格，過濾佔用及頭部空間後等機率選空椅；`spawnPreparedNpc` 直接設定位置並掛上座位。0.1.33讓到店前置判斷使用相同圓柱範圍，到店顧客服務從已驗證空椅隨機選取；不改冰箱查找或宣稱性能改善。[本輪來源驗證](validation/0.1.33-alpha.1/CHAIR_PARITY.md)。普通餐廳顧客在 `findSpawnPosNormal` 無椅時呼叫 `findFallbackPosNearMachine(machine, 5)`；`WalkInNpcManager.spawn` 沒有椅子便返回失敗。`CustomerEntity.createCustomerAttributes` 的 movement speed 為 0，`registerGoals` 僅加入看向玩家及隨機看向目標。因此直接安排顧客符合原作，沒有「尚待補回的預設入店尋路」。基岩版搜尋限制於已載入位置，站立地形以有上限的候選及短支撐射線檢查，未聲稱所有 Java 地形判斷逐點一致。
+上游 `OrderNpcManager.findEmptyChair` 搜尋水平圓形半徑24格、Y±8格，過濾佔用及頭部空間後等機率選空椅；`spawnPreparedNpc` 直接設定位置並掛上座位。0.1.33讓到店前置判斷使用相同圓柱範圍，到店顧客服務從已驗證空椅隨機選取；不改冰箱查找或宣稱性能改善。[本輪來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.33-alpha.1/CHAIR_PARITY.md)。普通餐廳顧客在 `findSpawnPosNormal` 無椅時呼叫 `findFallbackPosNearMachine(machine, 5)`；`WalkInNpcManager.spawn` 沒有椅子便返回失敗。`CustomerEntity.createCustomerAttributes` 的 movement speed 為 0，`registerGoals` 僅加入看向玩家及隨機看向目標。因此直接安排顧客符合原作，沒有「尚待補回的預設入店尋路」。基岩版搜尋限制於已載入位置，站立地形以有上限的候選及短支撐射線檢查，未聲稱所有 Java 地形判斷逐點一致。
 
 來源：[OrderNpcManager.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/OrderNpcManager.java) 的 `findEmptyChair`、`spawnPreparedNpc`、`findSpawnPosNormal`、`findFallbackPosNearMachine`；[WalkInNpcManager.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/WalkInNpcManager.java) 的 `spawn`；[CustomerEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/entity/CustomerEntity.java) 的屬性、goals 及 `rollWeightedAnimationVariant`。
 
@@ -270,7 +270,7 @@ Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tic
 
 `TakeoutBagItem.submitDineInWithPlacedPlate` 只按 `FoodPlateItem` 判斷是否放盤，不要求已坐下；`resolveCompletionAnimation` 才讓站立顧客選 action 4。因此站立堂食顧客約 3 秒離場，盤子仍獨立到第 5 秒變髒，這也是原作呼叫鏈的結果。[TakeoutBagItem.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/item/TakeoutBagItem.java) 的 `placeSubmittedPlate` 則啟動獨立餐盤序列。
 
-0.1.18以原生實體timer／保存property計顧客反應，以餐盤原生onTick及`ordertocook:food_tick:<meal token>`保存食品進度。餐廳記錄的`reactionPending`維持已領餐盤的未完反應；完成回呼才結算及清理。舊毫秒記錄第一次讀取時接續舊進度，之後只用保存計數；原本已到期的舊中斷claim可直接清理。中斷另一桌不改其食品計數。見[計時範圍](validation/0.1.18-alpha.1/LOADED_MEALS.md)。附近查找及原生端點語義由[鄰桌收盤](validation/0.1.17-alpha.1/NEARBY_PICKUP.md)負責；方塊兩層碰撞與階段資源由[原生餐盤](validation/0.1.15-alpha.1/NATIVE_PLATE.md)負責。`pendingDishes`仍是唯一領盤來源。
+0.1.18以原生實體timer／保存property計顧客反應，以餐盤原生onTick及`ordertocook:food_tick:<meal token>`保存食品進度。餐廳記錄的`reactionPending`維持已領餐盤的未完反應；完成回呼才結算及清理。舊毫秒記錄第一次讀取時接續舊進度，之後只用保存計數；原本已到期的舊中斷claim可直接清理。中斷另一桌不改其食品計數。見[計時範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.18-alpha.1/LOADED_MEALS.md)。附近查找及原生端點語義由[鄰桌收盤](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.17-alpha.1/NEARBY_PICKUP.md)負責；方塊兩層碰撞與階段資源由[原生餐盤](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.15-alpha.1/NATIVE_PLATE.md)負責。`pendingDishes`仍是唯一領盤來源。
 
 ### 家電關鍵姿態
 
@@ -286,21 +286,21 @@ Java 的 `TakeoutBagItem.prepareBoomBonus` 先選定加賞，`CustomerEntity.tic
 
 固定來源[FoodPlateBlock.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/FoodPlateBlock.java)繼承BaseEntityBlock，沒有餐盤重力。`use`在背包放不下時生成ItemEntity；`onRemove`在移除餐盤且仍有內容時掉回一份，進食中轉為新髒盤，離地速度Y0.1。拆掉下方桌面不應被當作新增餐盤重力的理由。
 
-原 `use` 的提前點取會中斷顧客；`onRemove` 只掉物，不觸發該中斷。基岩版點取與原生方塊移除共用不可重領的claim，但僅點取走提前中斷；滿包轉原生世界掉落，打破一律落地，保留店主／員工權限。拆餐廳同樣生成普通可堆疊髒盤，不寫入不受支援的ItemStack動態屬性。已生成後的未知失敗不盲目重試，仍有原來跨世界資料／物品原子提交的限制。原生方塊採原兩層碰撞與穩定階段模型；選取框用外接長方體。當前[原生與重啟範圍](validation/0.1.15-alpha.1/NATIVE_PLATE.md)不等於客戶端聲畫驗收；0.1.14的實體回收結果只作歷史。
+原 `use` 的提前點取會中斷顧客；`onRemove` 只掉物，不觸發該中斷。基岩版點取與原生方塊移除共用不可重領的claim，但僅點取走提前中斷；滿包轉原生世界掉落，打破一律落地，保留店主／員工權限。拆餐廳同樣生成普通可堆疊髒盤，不寫入不受支援的ItemStack動態屬性。已生成後的未知失敗不盲目重試，仍有原來跨世界資料／物品原子提交的限制。原生方塊採原兩層碰撞與穩定階段模型；選取框用外接長方體。當前[原生與重啟範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.15-alpha.1/NATIVE_PLATE.md)不等於客戶端聲畫驗收；0.1.14的實體回收結果只作歷史。
 
 
 ### 普通機器顧客的選椅順序
 
 固定Java [NormalOrderNpcManager L14–16](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/NormalOrderNpcManager.java#L14-L16)呼叫[findSpawnPosNormal L1528–1566](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/OrderNpcManager.java#L1528-L1566)，在水平24、Y±8範圍按x升序、z升序、y降序找到第一張合格椅子，不按最近距離或隨機選取。0.1.35只把此順序套用到既有已註冊、已載入且通過Bedrock座位安全檢查的候選；保留首合格早退。到店顧客仍沿用另一個隨機池。
 
-Java同時有世界Y裁切、head／dry及heightmap fallback，Bedrock尚未完整對齊。其fallback不保證站立，腳下若是椅子仍可坐下；不要因此削弱Bedrock佔用保護。具體邊界與測試見[0.1.35驗證](validation/0.1.35-alpha.1/NORMAL_CHAIR_SCAN.md)，沒有POI性能結論。
+Java同時有世界Y裁切、head／dry及heightmap fallback，Bedrock尚未完整對齊。其fallback不保證站立，腳下若是椅子仍可坐下；不要因此削弱Bedrock佔用保護。具體邊界與測試見[0.1.35驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.35-alpha.1/NORMAL_CHAIR_SCAN.md)，沒有POI性能結論。
 
 ### 到店無椅的 admission 邊界
 
 固定Java [WalkInNpcManager L24–53](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/core/WalkInNpcManager.java#L24-L53)在無空椅或建立NPC失敗時返回false；[機器 L254–289](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/OrderMachineBlockEntity.java#L254-L289)先處理普通刷新、重設到店冷卻再嘗試，失敗並不立即重試。
 
-0.1.36只對齊確定尚未配置實體的「未找到當下可用已載入空椅」情況。Bedrock的其他spawn undefined可能含原生已套用後拋錯或清理不確定，不可一律撤單。新單序號已消耗，保留保存以免重用ID；舊pending與服務排程重試不改。[驗證](validation/0.1.36-alpha.1/WALKIN_ADMISSION.md)。
+0.1.36只對齊確定尚未配置實體的「未找到當下可用已載入空椅」情況。Bedrock的其他spawn undefined可能含原生已套用後拋錯或清理不確定，不可一律撤單。新單序號已消耗，保留保存以免重用ID；舊pending與服務排程重試不改。[驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.36-alpha.1/WALKIN_ADMISSION.md)。
 
 ### 訂單期限的原作依據
 
-固定提交的`OrderGenerator.java`以`world.getGameTime()`加上36000／12000 tick產生`ExpiryTick`，保留Unix毫秒欄位作相容。`OrderItem.java`的tooltip與inventoryTick優先使用世界tick，舊資料的`ensureExpiryTick`按剩餘毫秒向上取整轉換。基岩版對應`expiresTick`與`ordertocook:expires_tick`；完整原生及保存範圍見[訂單期限](validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。
+固定提交的`OrderGenerator.java`以`world.getGameTime()`加上36000／12000 tick產生`ExpiryTick`，保留Unix毫秒欄位作相容。`OrderItem.java`的tooltip與inventoryTick優先使用世界tick，舊資料的`ensureExpiryTick`按剩餘毫秒向上取整轉換。基岩版對應`expiresTick`與`ordertocook:expires_tick`；完整原生及保存範圍見[訂單期限](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。
