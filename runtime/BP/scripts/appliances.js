@@ -404,10 +404,12 @@ export function createApplianceService(ctx) {
       (!ctx.canUseStation || !!ctx.canUseStation(player, station));
   }
 
+  function isIdleDishwasher(station) {
+    return station?.typeId === DISHWASHER && station.appliance?.phase === 0;
+  }
+
   function updateDishwasherPreviews(stations) {
-    const idle = new Map(stations.filter(station => station.typeId === DISHWASHER && station.appliance?.phase === 0)
-      .map(station => [`${station.dimensionId}:${station.location.x}:${station.location.y}:${station.location.z}`, station]));
-    if (!idle.size) {
+    if (!stations.some(isIdleDishwasher)) {
       dishwasherPreviews.clear();
       return;
     }
@@ -419,8 +421,8 @@ export function createApplianceService(ctx) {
         if (held?.typeId !== DIRTY && offhand?.typeId !== DIRTY) continue;
         const block = player.getBlockFromViewDirection({ maxDistance: 6, includeLiquidBlocks: false })?.block;
         if (block?.typeId !== DISHWASHER) continue;
-        const station = idle.get(`${block.dimension.id}:${block.location.x}:${block.location.y}:${block.location.z}`);
-        if (!station || !accessible(player, station)) continue;
+        const station = ctx.findStation(block);
+        if (!isIdleDishwasher(station) || !accessible(player, station)) continue;
         const previous = dishwasherPreviews.get(station.id);
         let preview = next.get(station.id);
         if (!preview) {

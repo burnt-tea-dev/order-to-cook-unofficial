@@ -22,7 +22,7 @@ import { inspectSenluoFood, matchesSenluoFoodSnapshot, snapshotMenuFood, menuFoo
 import { message, translate as tr, joinMessages, menuFoodText, foodAmountText } from './i18n.js';
 import { createFoodCatalog, connectFoodCatalog } from './food_catalog.js';
 import { guideBookScreen } from './guide_book.js';
-import { notify, choose, textInput, safely } from './ui.js';
+import { notify, choose, chooseMany, textInput, safely } from './ui.js';
 import { createEntityService } from './entities.js';
 import { createApplianceService } from './appliances.js';
 import { isFridge, isUpperFridge } from './native_fridge.js';
@@ -34,6 +34,7 @@ import { playEffects, playbackVolume, plateSound, freshMealEffects, newOrderEffe
 import { writePortableBlock, readPortableBlock } from './portable_blocks.js';
 import { createMachineTiming } from './machine_timing.js';
 import { defaultRestaurantName, restaurantNameIsDefault, sanitizeRestaurantName } from './restaurant_name.js';
+import { SHOP_KINDS, SHOP_ADDONS, normalizeShopType, shopOrderPool, shopTypeCounts } from './shop_type.js';
 import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME } from './carried_order_alerts.js';
 
 const PREFIX = 'ordertocook:';
@@ -329,8 +330,9 @@ async function machineForm(player, block) {
   const next = Math.ceil(machineTiming.remaining(restaurant) / 20);
   const selection = await choose(player, `${restaurant.name} · Lv.${restaurant.level}`,
     message(restaurant.active ? '§a' : '§7', tr(restaurant.active ? 'otc.machine.open' : 'otc.machine.closed'), '§r\n',
-      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText())),
-    [tr(restaurant.active ? 'otc.machine.pause' : 'otc.machine.start'), message(tr('otc.order.offers'), ` (${available.length})`), message(tr('otc.order.working'), ` (${working.length})`), ...['upgrade', 'shop', 'rankings', 'settings', 'progress', 'guide'].map(key => tr(`otc.machine.${key}`))]);
+      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText()),
+      '\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))),
+    [tr(restaurant.active ? 'otc.machine.pause' : 'otc.machine.start'), message(tr('otc.order.offers'), ` (${available.length})`), message(tr('otc.order.working'), ` (${working.length})`), ...['upgrade', 'shop', 'rankings', 'settings', 'progress', 'guide', 'shop_type'].map(key => tr(`otc.machine.${key}`))]);
   if (selection === undefined || !validRestaurant(player, restaurant, block)) return;
   if (selection === 0) {
     if (!restaurant.active && !nearbyStations(restaurant.dimensionId, restaurant.location, 24, 'ordertocook:chair', { shape: 'cylinder', halfHeight: 8 }).length) {
@@ -354,7 +356,43 @@ async function machineForm(player, block) {
   else if (selection === 5) await leaderboardForm(player);
   else if (selection === 6) await settingsForm(player, block, restaurant);
   else if (selection === 7) await progressForm(player);
+  else if (selection === 9) await shopTypeForm(player, block, restaurant);
   else await guideForm(player);
+}
+
+/** Names the chosen restaurant type and how much of the bound menu it covers. */
+function shopTypeText(restaurant) {
+  const type = normalizeShopType(restaurant.shopType);
+  if (!type) return tr('otc.shop_type.none');
+  const names = [...type.kinds.map(id => tr(`otc.shop_type.kind.${id}`)), ...type.addons.map(id => tr(`otc.shop_type.addon.${id}`))];
+  const fit = shopOrderPool(restaurant.menu, type);
+  return message(joinMessages(names, '、'), ' · ', tr('otc.shop_type.match', fit.matched, restaurant.menu.length),
+    ...(fit.fallback ? ['\n', tr('otc.shop_type.fallback')] : []));
+}
+async function shopTypeForm(player, block, restaurant) {
+  const owner = () => restaurant.ownerId === player.id || isAdmin(player);
+  if (!owner()) { notify(player, tr('otc.shop_type.owner_only')); return; }
+  const selection = await choose(player, tr('otc.shop_type.title'), message(tr('otc.shop_type.hint'), '\n\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))),
+    [tr('otc.shop_type.by_kind'), tr('otc.shop_type.by_addon'), tr('otc.shop_type.clear'), tr('otc.ui.close')]);
+  if (selection === undefined || selection === 3 || !validRestaurant(player, restaurant, block) || !owner()) return;
+  const current = normalizeShopType(restaurant.shopType) || { kinds: [], addons: [] };
+  let next;
+  if (selection !== 2) {
+    const axis = selection === 0 ? 'kinds' : 'addons';
+    const ids = axis === 'kinds' ? SHOP_KINDS : SHOP_ADDONS.map(addon => addon.id);
+    const counts = shopTypeCounts(restaurant.menu)[axis];
+    const picked = await chooseMany(player, tr(selection === 0 ? 'otc.shop_type.by_kind' : 'otc.shop_type.by_addon'), ids.map(id => ({
+      label: message(tr(`otc.shop_type.${axis === 'kinds' ? 'kind' : 'addon'}.${id}`), ' ', tr('otc.shop_type.count', counts[id])),
+      selected: current[axis].includes(id)
+    })));
+    if (!picked || !validRestaurant(player, restaurant, block) || !owner()) return;
+    // The other axis may have changed while this form was open; keep its saved value.
+    const latest = normalizeShopType(restaurant.shopType) || { kinds: [], addons: [] };
+    next = normalizeShopType({ ...latest, [axis]: ids.filter((_, index) => picked[index]) });
+  }
+  if (next) restaurant.shopType = next; else delete restaurant.shopType;
+  saveRestaurant(restaurant);
+  notify(player, tr('otc.shop_type.saved', shopTypeText(restaurant)));
 }
 
 async function orderList(player, block, restaurant, kind) {
@@ -1686,7 +1724,7 @@ world.afterEvents.worldLoad.subscribe(() => {
     const rawWeather = world.getDynamicProperty('ordertocook:weather');
     if (typeof rawWeather === 'string') for (const [id, weather] of JSON.parse(rawWeather)) if (!weatherByDimension.has(id)) weatherByDimension.set(id, weather);
     const smoking = createSmokingRecipeRegistry({ hasItem: id => !!ItemTypes.get(id) });
-    const context = { world, system, getStation, getStationById, saveStation, deleteStation, stations, getRestaurant, restaurants, saveRestaurant, notify, canUseStation, smokingRecipes: smoking.recipes, food: { isFood: stack => !!foodFromStack(stack) }, onCustomerInteract: customerInteract, orderTime,
+    const context = { world, system, getStation, getStationById, findStation, saveStation, deleteStation, stations, getRestaurant, restaurants, saveRestaurant, notify, canUseStation, smokingRecipes: smoking.recipes, food: { isFood: stack => !!foodFromStack(stack) }, onCustomerInteract: customerInteract, orderTime,
       customCustomerSkins: () => settings.customMultipleCustomerSkins,
       onCustomerReactionFinished: (restaurantId, orderId) => dining?.finishReaction(restaurantId, orderId) };
     progression = createProgressionService({ getProfile, saveProfile, restaurants, saveRestaurant, saveStation,
@@ -1729,5 +1767,5 @@ world.afterEvents.worldLoad.subscribe(() => {
 // Headless native-engine tests import these same adapters. No test hooks are
 // exposed through chat, commands, script events or a separately installable pack.
 export function getQaHooks() {
-  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, tickPrinters, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
+  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, machineForm, shopTypeForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, tickPrinters, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
 }

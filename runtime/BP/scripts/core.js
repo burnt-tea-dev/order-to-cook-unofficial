@@ -13,6 +13,7 @@ import {
 } from "./config.js";
 
 import { normalizeFoodIdentity, normalizeFoodAliases, menuFoodsOverlap } from "./senluo_food.js";
+import { shopOrderPool } from "./shop_type.js";
 import { DEFAULT_CUSTOMER_NAMES, ENGLISH_CUSTOMER_NAMES } from './customer_names.js';
 
 // Fixed identity order from pinned Java; resource generation uses the same catalog.
@@ -380,7 +381,9 @@ function makeOrder(restaurant, now, rng, walkIn, resolveDestination) {
       return resolveDestination ? resolveDestination(candidate) : candidate;
     }, rng, 8) ?? fallback;
   }
-  const pool = normalizeMenu(restaurant.menu);
+  // Bedrock extension: an owner-chosen restaurant type narrows the dishes that
+  // may be drawn. A type fitting no dish of this menu leaves the menu whole.
+  const pool = [...shopOrderPool(normalizeMenu(restaurant.menu), restaurant.shopType).pool];
   if (!pool.length) pool.push({ ...VANILLA_FOOD_BY_ID["minecraft:apple"] });
   // Fisher-Yates gives the same uniform unique-dish selection as Java shuffle;
   // matching Java's PRNG byte stream across platforms is not required.
