@@ -470,7 +470,11 @@ test('native lookups index meals once per tick while still checking every curren
 test('settled dirty plates avoid customer scans while unresolved reactions and bonuses still retry', () => {
   const env = fixture();
   const entities = entityServices.createEntityService(env.ctx);
-  env.ctx.resumeCustomerMeal = (...args) => entities.resumeCustomerMeal(...args);
+  const resumeAttempts = [];
+  env.ctx.resumeCustomerMeal = (restaurant, order, meal) => {
+    resumeAttempts.push([meal.reactionPending, meal.bonusPlayerId]);
+    return entities.resumeCustomerMeal(restaurant, order, meal);
+  };
   let customerQueries = 0;
   const getDimension = env.world.getDimension.bind(env.world);
   env.world.getDimension = id => {
@@ -484,6 +488,7 @@ test('settled dirty plates avoid customer scans while unresolved reactions and b
   env.service.tick(NOW + 5000);
   env.service.tick(NOW + 5250);
   assert.equal(customerQueries, 0);
+  assert.equal(resumeAttempts.length, 0);
   assert.equal(nativeStage(env), 32); assert.equal(env.restaurant.pendingDishes.length, 1);
   assert.equal(dirtyCount(env.player), 0);
   for (const state of [undefined, true]) {
@@ -492,7 +497,8 @@ test('settled dirty plates avoid customer scans while unresolved reactions and b
   }
   env.meal.reactionPending = false; env.meal.bonusPlayerId = env.player.id;
   env.service.tick(NOW + 5400);
-  assert.equal(customerQueries, 9, 'each of three unresolved states still queries all three dimensions');
+  assert.deepEqual(resumeAttempts, [[undefined, undefined], [true, undefined], [false, env.player.id]]);
+  assert.equal(customerQueries, 3, 'all three recovery attempts share one scan across the dimensions');
 });
 
 test('native block removal drops once without the use-only early interruption or inventory writes', () => {
