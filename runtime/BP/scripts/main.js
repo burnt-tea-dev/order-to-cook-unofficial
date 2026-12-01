@@ -1082,9 +1082,7 @@ function progressionRankingRecords() {
 function updateProgressRankings(players = world.getAllPlayers()) {
   if (!ready || !progression) return;
   const current = progressionRankingRecords();
-  let complete = true;
-  for (const player of players) complete = recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current }) && complete;
-  return complete;
+  for (const player of players) recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current });
 }
 async function progressForm(player) {
   if (!ready || !player?.isValid || !progression) return;
@@ -1406,7 +1404,10 @@ function tickRestaurants() {
   }
   for (const station of stations()) if (station.progressEvents?.length) reconcileStationProgress(station);
   const rankingState = JSON.stringify(rankingInputs);
-  if (rankingState !== lastRankingInputs && updateProgressRankings()) lastRankingInputs = rankingState;
+  if (rankingState !== lastRankingInputs) {
+    updateProgressRankings();
+    lastRankingInputs = rankingState;
+  }
 }
 
 function deliveryHint(player) {
