@@ -64,6 +64,7 @@ const interactionTicks = new Map();
 // Cosmetic playback only: the restaurant/order store remains authoritative.
 // Java raises the paper for 20 ticks, then holds it through a 45-tick PRINTING state.
 const printerStarts = new Map();
+let printerTickPhase = 0;
 const blockNames = {
   order_machine: '打單機', board: '菜單立牌', countertop: '操作台', shelf: '包裝架',
   plate_shelf: '餐盤架', washingtable: '洗碗池', chair: '椅子', dishwasher: '洗碗機',
@@ -161,16 +162,6 @@ function refreshMachineOrders(restaurant, block = loadedBlock(restaurant), now =
     syncPrinter(restaurant, block);
   }
   return result;
-}
-function tickPrinters() {
-  if (!ready) return;
-  for (const [id, started] of printerStarts) {
-    const restaurant = getRestaurant(id);
-    if (!restaurant || restaurant.removing) { printerStarts.delete(id); continue; }
-    syncPrinter(restaurant);
-    // Do not retain unloaded machines forever or restart their paper on reload.
-    if (system.currentTick - started >= 45) printerStarts.delete(id);
-  }
 }
 function foodFromStack(stack) {
   if (!stack) return undefined;
@@ -1332,7 +1323,9 @@ function onBreak(event) {
 function tickMachine(block) {
   if (!ready || block.typeId !== 'ordertocook:order_machine') return;
   const restaurant = getRestaurant(locationId(block.dimension.id, block.location));
-  if (restaurant) machineTiming.tick(restaurant, block);
+  if (!restaurant) return;
+  if (printerStarts.has(restaurant.id) && system.currentTick % 2 === printerTickPhase) syncPrinter(restaurant, block);
+  machineTiming.tick(restaurant, block);
 }
 
 function tickRestaurants() {
@@ -1366,7 +1359,11 @@ function tickRestaurants() {
           if (!(error instanceof UnavailableMenuBoardError)) throw error;
         }
         syncPrinter(restaurant, machine);
-      } else machineTiming.forget(restaurant.id);
+      } else {
+        machineTiming.forget(restaurant.id);
+        const started = printerStarts.get(restaurant.id);
+        if (started !== undefined && system.currentTick - started >= 45) printerStarts.delete(restaurant.id);
+      }
       reconcileProgress(restaurant);
     } catch (error) { console.warn(`[OrderToCook] Restaurant ${restaurant.id}: ${error}`); }
   }
@@ -1745,7 +1742,7 @@ world.afterEvents.worldLoad.subscribe(() => {
     appliances.init?.();
     entities.init?.();
     system.runInterval(tickRestaurants, 20);
-    system.runInterval(tickPrinters, 2);
+    printerTickPhase = system.currentTick % 2;
     system.runInterval(() => { if (ready) dining.tick(); }, 5);
     system.runInterval(updateHud, 10);
     registerConfiguration();
@@ -1767,5 +1764,5 @@ world.afterEvents.worldLoad.subscribe(() => {
 // Headless native-engine tests import these same adapters. No test hooks are
 // exposed through chat, commands, script events or a separately installable pack.
 export function getQaHooks() {
-  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, machineForm, shopTypeForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, tickPrinters, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
+  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, machineForm, shopTypeForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
 }
