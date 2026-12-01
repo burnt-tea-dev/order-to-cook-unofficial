@@ -21,15 +21,23 @@ function resolve(block) {
   for (const row of componentRules) if (row.matches({ block_state: key => states[key] })) {
     components = { ...components, ...row.components };
   }
-  const geometry = components['minecraft:geometry'];
+  const { identifier: geometry, bone_visibility: visibility } = components['minecraft:geometry'];
   const mesh = json(`runtime/RP/models/blocks/${geometry.replace('geometry.ordertocook.', '')}.geo.json`)['minecraft:geometry'][0];
   assert.equal(mesh.description.identifier, geometry);
-  // Every actual face can resolve a material, then one of the six source PNGs.
+  const progressBones = mesh.bones.filter(bone => bone.name.startsWith('cook_'));
+  assert.deepEqual(progressBones.map(bone => bone.name), ['cook_flame',
+    ...Array.from({ length: 8 }, (_, i) => `cook_arrow_${i + 1}`)]);
+  assert.equal(visibility.cook_flame, "q.block_state('ordertocook:lit')");
+  for (let stage = 1; stage <= 8; stage++) {
+    assert.equal(visibility[`cook_arrow_${stage}`], `q.block_state('ordertocook:cook_stage') >= ${stage}`);
+  }
+  // The progress material stays fixed as the original stove textures cycle.
   for (const bone of mesh.bones) for (const cube of bone.cubes ?? []) for (const face of Object.values(cube.uv)) {
     const materials = components['minecraft:material_instances'];
     const material = materials[face.material_instance] ?? materials['*'];
     assert.ok(material);
-    assert.equal(terrain[material.texture].textures, `textures/ordertocook/block/${textures[states['ordertocook:fire_frame']]}`);
+    const texture = progressBones.includes(bone) ? 'stove_progress' : textures[states['ordertocook:fire_frame']];
+    assert.equal(terrain[material.texture].textures, `textures/ordertocook/block/${texture}`);
   }
   return { states, components, mesh, geometry };
 }
@@ -56,7 +64,7 @@ function publish(f, ticks = 2) {
   const before = f.writes.length;
   f.env.system.currentTick += ticks;
   f.service.tick();
-  assert.ok(f.writes.length - before <= 1, 'lit, texture and low/high age must be one permutation commit');
+  assert.ok(f.writes.length - before <= 1, 'lit, texture, age and progress share one permutation commit');
   return resolve(f.block);
 }
 function expected(f, age, frame, lit = true) {
@@ -66,7 +74,8 @@ function expected(f, age, frame, lit = true) {
   assert.equal(result.states['ordertocook:ignition_frame'], age % 16);
   assert.equal(result.states['ordertocook:ignition_frame_high'], age >= 16);
   assert.equal(result.geometry, `geometry.ordertocook.${age ? `stove_ignition_${age}` : 'stove'}`);
-  assert.equal(result.mesh.bones.reduce((n, bone) => n + (bone.cubes ?? []).reduce((m, cube) => m + Object.keys(cube.uv).length, 0), 0), age ? 17 : 18);
+  const sourceBones = result.mesh.bones.filter(bone => !bone.name.startsWith('cook_'));
+  assert.equal(sourceBones.flatMap(bone => bone.cubes ?? []).flatMap(cube => Object.keys(cube.uv)).length, age ? 17 : 18);
   return result;
 }
 

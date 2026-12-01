@@ -14,6 +14,7 @@ import { playEffects, playbackVolume, plateSound, fridgeDoorEffects, dishwasherT
 const NS = "ordertocook:";
 const FRIDGE = `${NS}refrigerator`;
 const STOVE = `${NS}stove`;
+const STOVE_COOK_TICKS = 200;
 const SINK = `${NS}washingtable`;
 const DISHWASHER = `${NS}dishwasher`;
 const WASH_ANIMATION_CONTROLLER = 'ordertocook_handwash';
@@ -410,11 +411,13 @@ export function createApplianceService(ctx) {
       return phase && frame && plates;
     }
     if (station.typeId === STOVE) {
-      // Commit texture and both halves of the pose age atomically. Separate
-      // writes can briefly bind a new texture to the previous ignition pose.
+      // Publish fuel, pose and progress together, without rewriting the block
+      // on ticks when all its visible states are unchanged.
       const age = stoveIgnitionFrame(d);
+      const cookStage = Math.min(8, Math.ceil(d.cookProgress * 8 / STOVE_COOK_TICKS));
       const states = { [`${NS}lit`]: d.litTime > 0, [`${NS}fire_frame`]: stoveFireFrame(d),
-        [`${NS}ignition_frame`]: age % 16, [`${NS}ignition_frame_high`]: age >= 16 };
+        [`${NS}ignition_frame`]: age % 16, [`${NS}ignition_frame_high`]: age >= 16,
+        [`${NS}cook_stage`]: cookStage };
       try {
         let permutation = block.permutation;
         let changed = false;
@@ -884,13 +887,13 @@ export function createApplianceService(ctx) {
       if (d.litTime > 0 && possible) {
         d.cookProgress++;
         advanced = true;
-        if (d.cookProgress >= 200) {
+        if (d.cookProgress >= STOVE_COOK_TICKS) {
           const before = [0, 1, 2, 4, 5, 6].map(slot => ({ slot, item: inventory.getItem(slot) }));
           try {
             for (let lane = 0; lane < 3; lane++) cookLane(inventory, lane);
           } catch (error) {
             for (const { slot, item } of before) inventory.setItem(slot, item);
-            d.cookProgress = 199;
+            d.cookProgress = STOVE_COOK_TICKS - 1;
             ctx.saveStation(station);
             throw error;
           }

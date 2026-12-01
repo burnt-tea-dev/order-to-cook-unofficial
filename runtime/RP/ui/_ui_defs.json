@@ -1,6 +1,5 @@
 {
   "ui_defs": [
-    "ui/data_driven_container_screen.json",
-    "ui/ordertocook_stove_pocket.json"
+    "ui/ordertocook_stove.json"
   ]
 }

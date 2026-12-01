@@ -32,6 +32,40 @@ function restart(fixture) {
   return { station, service };
 }
 
+test('the existing stove tick publishes eight arrow stages and clears them on completion', () => {
+  const f = makeStove();
+  const stage = 'ordertocook:cook_stage';
+  assert.equal(f.block.permutation.getState(stage), 0);
+  f.inventory.setItem(0, new FakeItem('minecraft:beef'));
+  f.inventory.setItem(3, new FakeItem('minecraft:coal'));
+  for (let expected = 1; expected <= 8; expected++) {
+    advance(f.service, f.env, expected === 1 ? 1 : 25);
+    assert.equal(f.block.permutation.getState(stage), expected);
+  }
+  advance(f.service, f.env, 23);
+  assert.equal(f.block.permutation.getState(stage), 8);
+  advance(f.service, f.env, 1);
+  assert.equal(f.inventory.getItem(4).typeId, 'minecraft:cooked_beef');
+  assert.equal(f.block.permutation.getState(stage), 0);
+});
+
+test('the arrow follows saved progress on load and shrinks when the stove cools', () => {
+  const f = makeStove();
+  const stage = 'ordertocook:cook_stage';
+  f.inventory.setItem(0, new FakeItem('minecraft:beef'));
+  f.inventory.setItem(3, new FakeItem('minecraft:stick'));
+  advance(f.service, f.env, 100);
+  f.block.setPermutation(f.block.permutation.withState(stage, 0));
+  const reloaded = restart(f);
+  assert.equal(reloaded.station.appliance.cookProgress, 100);
+  assert.equal(f.block.permutation.getState(stage), 4);
+  advance(reloaded.service, f.env, 13);
+  assert.equal(f.block.permutation.getState(stage), 3);
+  assert.equal(f.block.permutation.getState('ordertocook:lit'), false);
+  advance(reloaded.service, f.env, 37);
+  assert.equal(f.block.permutation.getState(stage), 0);
+});
+
 test('mixed stove lanes finish together at 200 ticks and keep their paired outputs', () => {
   const f = makeStove();
   const inputs = ['beef', 'potato', 'kelp'];
