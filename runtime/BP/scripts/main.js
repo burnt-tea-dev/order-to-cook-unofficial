@@ -66,6 +66,8 @@ const interactionTicks = new Map();
 // Java raises the paper for 20 ticks, then holds it through a 45-tick PRINTING state.
 const printerStarts = new Map();
 let printerTickPhase = 0;
+const menuChecks = new WeakMap();
+let lastRankingInputs;
 const blockNames = {
   order_machine: '打單機', board: '菜單立牌', countertop: '操作台', shelf: '包裝架',
   plate_shelf: '餐盤架', washingtable: '洗碗池', chair: '椅子', dishwasher: '洗碗機',
@@ -180,17 +182,38 @@ function foodFromStack(stack) {
   return undefined;
 }
 class UnavailableMenuBoardError extends Error {}
+function withinMenuRange(restaurant, station) {
+  return station.dimensionId === restaurant.dimensionId &&
+    (station.location.x - restaurant.location.x) ** 2 + (station.location.z - restaurant.location.z) ** 2 <= 24 * 24 &&
+    Math.abs(station.location.y - restaurant.location.y) <= 8;
+}
+function stationChanged(station) {
+  if (station.typeId !== 'ordertocook:board') return;
+  for (const restaurant of restaurants()) {
+    if (withinMenuRange(restaurant, station)) menuChecks.delete(restaurant);
+  }
+}
 function syncMenu(restaurant) {
-  const eligible = station => station?.typeId === 'ordertocook:board' && station.dimensionId === restaurant.dimensionId &&
-    (!station.ownerId || station.ownerId === restaurant.ownerId || restaurant.staff?.includes(station.ownerId)) &&
-    (station.location.x - restaurant.location.x) ** 2 + (station.location.z - restaurant.location.z) ** 2 <= 24 * 24 && Math.abs(station.location.y - restaurant.location.y) <= 8;
+  const eligible = station => station?.typeId === 'ordertocook:board' && withinMenuRange(restaurant, station) &&
+    (!station.ownerId || station.ownerId === restaurant.ownerId || restaurant.staff?.includes(station.ownerId));
+  const access = JSON.stringify([restaurant.ownerId, restaurant.staff]);
+  const config = restaurant.config;
+  const rewardInputs = JSON.stringify([restaurant.level, config?.orderMachineUpgradeBoardHunger,
+    config?.defaultCoinArray, config?.rushBonus, config?.deliveryMultiplier, config?.longDistanceDeliveryMultiplier]);
+  const cached = menuChecks.get(restaurant);
+  // Stable Script API has no chunk-load event. Check only the already matched
+  // boards so loaded/unloaded changes still invalidate the cached menu.
+  let boards = cached?.access === access ? cached.boards : undefined;
+  if (!boards) boards = stations().filter(eligible);
+  const types = boards.map(station => loadedBlock(station)?.typeId);
+  if (cached?.access === access && cached.rewardInputs === rewardInputs &&
+      types.every((type, index) => type === cached.types[index])) return false;
   // A missing chunk is not evidence that a saved board was removed. Defer both
   // rebinding and dependent actions until this eligible binding can be checked.
   const bound = restaurant.boardId ? getStationById(restaurant.boardId) : undefined;
-  const boundBlock = eligible(bound) ? loadedBlock(bound) : undefined;
-  if (eligible(bound) && !boundBlock) throw new UnavailableMenuBoardError('Bound menu board chunk is unavailable; defer menu synchronization');
-  const candidates = stations().filter(station => eligible(station) &&
-    (station === bound ? boundBlock : loadedBlock(station))?.typeId === station.typeId);
+  const boundType = types[boards.indexOf(bound)];
+  if (eligible(bound) && !boundType) throw new UnavailableMenuBoardError('Bound menu board chunk is unavailable; defer menu synchronization');
+  const candidates = boards.filter((station, index) => types[index] === station.typeId);
   // Java scans x, z, then y. Distance breaks equal nutrition; exact ties retain
   // that coordinate order instead of depending on Bedrock registration history.
   candidates.sort((a, b) => getMenuNutrition(b.menu) - getMenuNutrition(a.menu) ||
@@ -198,7 +221,7 @@ function syncMenu(restaurant) {
     a.location.x - b.location.x || a.location.z - b.location.z || a.location.y - b.location.y);
   // A valid existing binding supplies dishes even if a richer board appears.
   // Upgrade eligibility and benefit use a separate highest-single-board value.
-  const selected = boundBlock?.typeId === 'ordertocook:board' ? bound : candidates[0];
+  const selected = boundType === 'ordertocook:board' ? bound : candidates[0];
   // Registration is a snapshot. Catalog/override reloads affect new entries only.
   // Detect menu identity and reward-only changes so every caller can commit them,
   // including idle machines and forms that return without generating an order.
@@ -211,6 +234,7 @@ function syncMenu(restaurant) {
   restaurant.boardId = selected?.id || '';
   restaurant.nearbyBoardNutrition = getMenuNutrition(candidates[0]?.menu || []);
   synchronizeOfferRewards(restaurant);
+  menuChecks.set(restaurant, { access, boards, types, rewardInputs });
   return oldBoardId !== restaurant.boardId || oldMenu !== JSON.stringify(restaurant.menu) ||
     oldNearbyNutrition !== restaurant.nearbyBoardNutrition ||
     offered.some(([order, reward, benefit]) => order.reward !== reward || order.benefitLevel !== benefit);
@@ -532,6 +556,7 @@ async function renameForm(player, block, restaurant) {
 }
 
 async function leaderboardForm(player) {
+  updateProgressRankings([player]);
   const ranking = restaurants().sort((a, b) => b.stats.earnings - a.stats.earnings).slice(0, 20);
   await choose(player, '餐廳排行榜', ranking.length ? ranking.map((restaurant, index) => `${index + 1}. ${restaurant.name} · Lv.${restaurant.level}\n收益 ${restaurant.stats.earnings} · 完成 ${restaurant.stats.completed} · 外送 ${restaurant.stats.delivery} · 遠距 ${restaurant.stats.longDistance}`).join('\n\n') : '還沒有餐廳。', ['關閉']);
 }
@@ -1053,17 +1078,17 @@ function progressionRankingRecords() {
       stats: restaurant.stats, removing: restaurant.removing, isPlaced };
   });
 }
-function updateProgressRankings() {
+function updateProgressRankings(players = world.getAllPlayers()) {
   if (!ready || !progression) return;
   const current = progressionRankingRecords();
-  for (const player of world.getAllPlayers()) {
-    recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current });
-  }
+  let complete = true;
+  for (const player of players) complete = recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current }) && complete;
+  return complete;
 }
 async function progressForm(player) {
   if (!ready || !player?.isValid || !progression) return;
   progression.reconcilePlayer(player.id);
-  progression.recordEvent(player.id, { type: 'restaurant_ranking', playerId: player.id, restaurants: progressionRankingRecords() });
+  updateProgressRankings([player]);
   while (player.isValid) {
     const state = progression.getState(player.id);
     const rows = progressRows(state);
@@ -1332,8 +1357,8 @@ function tickMachine(block) {
 function tickRestaurants() {
   if (!ready) return;
   tickCarriedOrderAlerts(orderCarriers, orderTime(), getRestaurant, player => orderCarriers.delete(player));
-  adoptLegacyDisplays();
   const now = Date.now();
+  const rankingInputs = [];
   for (const restaurant of restaurants()) {
     try {
       if (restaurant.removing) {
@@ -1348,6 +1373,8 @@ function tickRestaurants() {
       // deferred menu check can interrupt this restaurant's remaining work.
       if (expired.expired > 0) saveRestaurant(restaurant);
       const machine = loadedBlock(restaurant);
+      rankingInputs.push([restaurant.id, restaurant.ownerId, restaurant.dimensionId,
+        restaurant.stats?.earnings, !machine?.isValid || machine.typeId === 'ordertocook:order_machine']);
       if (machine?.typeId === 'ordertocook:order_machine') {
         try { if (syncMenu(restaurant)) saveRestaurant(restaurant); }
         catch (error) {
@@ -1366,7 +1393,8 @@ function tickRestaurants() {
     } catch (error) { console.warn(`[OrderToCook] Restaurant ${restaurant.id}: ${error}`); }
   }
   for (const station of stations()) if (station.progressEvents?.length) reconcileStationProgress(station);
-  updateProgressRankings();
+  const rankingState = JSON.stringify(rankingInputs);
+  if (rankingState !== lastRankingInputs && updateProgressRankings()) lastRankingInputs = rankingState;
 }
 
 function deliveryHint(player) {
@@ -1633,7 +1661,6 @@ function onPlayerPlace(event) {
         saveRestaurant(restaurant);
         reconcileProgress(restaurant);
       } else getMachine(event.player, block, true);
-      updateProgressRankings();
     }
   } catch (error) {
     if (!portable) throw error;
@@ -1654,6 +1681,7 @@ world.afterEvents.playerSpawn.subscribe(event => {
   if (!ready) return;
   orderCarriers.add(event.player);
   if (!event.initialSpawn) return;
+  updateProgressRankings([event.player]);
   system.runTimeout(() => {
     const player = event.player;
     if (!player.isValid || player.getDynamicProperty('ordertocook:welcomed')) return;
@@ -1674,7 +1702,7 @@ world.afterEvents.weatherChange.subscribe(event => {
 
 world.afterEvents.worldLoad.subscribe(() => {
   try {
-    initStore();
+    initStore(stationChanged);
     machineTiming = createMachineTiming({ world, saveRestaurant, getRestaurant,
       refresh: (restaurant, block) => {
         if (syncMenu(restaurant)) saveRestaurant(restaurant);
