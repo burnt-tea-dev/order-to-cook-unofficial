@@ -11,7 +11,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa_clap' || running) return;
   running = true;
   run().catch(error => console.error(`OTC_CLAP_FATAL ${String(error)} ${error?.stack || ''}`));
-});
+}, { namespaces: ['ordertocook'] });
 
 async function run() {
   const checks = [], dimension = world.getDimension('overworld'), hooks = getQaHooks();

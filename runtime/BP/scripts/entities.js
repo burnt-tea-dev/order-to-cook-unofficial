@@ -1261,7 +1261,7 @@ export function createEntityService(ctx) {
         if (!entity.isValid || reactionAction(entity) !== action) return;
         try { finishReaction(entity); } catch (error) { console.warn(`[OrderToCook] Customer reaction: ${String(error)}`); }
       }, 1);
-    });
+    }, { namespaces: ['ordertocook'] });
     gameWorld.beforeEvents.playerInteractWithEntity.subscribe(event => {
       if (![CUSTOMER, MOTORCYCLE, SEAT].includes(event.target.typeId)) return;
       event.cancel = true;

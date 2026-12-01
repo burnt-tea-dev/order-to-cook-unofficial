@@ -18,7 +18,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   running = true;
   run(event.message).catch(error => console.error('OTC_NATIVE_FATAL ' + String(error) + '\n' + String(error?.stack ?? '')))
     .finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 /** Only this service sees its record. Main's global station scanner cannot double-tick it. */
 function controlled(dimension, location, { restored, persist = false } = {}) {

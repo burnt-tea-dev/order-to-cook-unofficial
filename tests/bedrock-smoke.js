@@ -17,7 +17,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa' || running) return;
   running = true;
   run(event.message).catch(error => console.error('OTC_NATIVE_FATAL ' + String(error?.stack || error))).finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 async function run(mode) {
   const checks = [];

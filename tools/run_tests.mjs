@@ -10,7 +10,7 @@ const core = [
   // Order state, real payment/metadata transfers, and interrupted persistence.
   'core', 'order-clock', 'inventory', 'store', 'progression-service',
   // Shipped interaction owners, permissions, menu updates and physical handoff.
-  'main', 'commands', 'station-access', 'menu-runtime', 'menu-persistence', 'dine-in-takeout',
+  'main', 'commands', 'script-event-namespaces', 'station-access', 'menu-runtime', 'menu-persistence', 'dine-in-takeout',
   // Native storage migration/reload, item-bearing relocation and live customers.
   'appliances', 'stove', 'native-fridge', 'portable-runtime', 'entities', 'delivery-recovery',
 ].map(name => `tests/${name}.test.js`);

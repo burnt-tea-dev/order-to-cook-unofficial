@@ -48,7 +48,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   running = true;
   run(event.message).catch(error => console.error('OTC_FRIDGE_FATAL ' + String(error?.stack || error)))
     .finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 async function run(mode) {
   const checks = [];

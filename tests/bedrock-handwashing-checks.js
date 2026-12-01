@@ -13,7 +13,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa_handwash' || running) return;
   running = true;
   run().catch(error => console.error(`OTC_HANDWASH_FATAL ${String(error)} ${error?.stack || ''}`)).finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 async function run() {
   const checks = [], dimension = world.getDimension('overworld'), hooks = getQaHooks();
