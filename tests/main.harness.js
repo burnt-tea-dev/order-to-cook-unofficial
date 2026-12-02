@@ -9,13 +9,15 @@ const scripts = new URL('../runtime/BP/scripts/', import.meta.url);
 const signal = () => ({ subscriptions: [], subscribe(fn) { this.subscriptions.push(fn); return fn; } });
 const signals = () => new Proxy({}, { get(target, name) { return target[name] ||= signal(); } });
 
-export async function mainFixture(savedProperties = [], { captureErrors = false, deliveryResolver = () => ({ status: 'unloaded' }) } = {}) {
+export async function mainFixture(savedProperties = [], { captureErrors = false, deliveryResolver = () => ({ status: 'unloaded' }), beforeWorldLoad } = {}) {
   const env = makeEnvironment();
   const properties = new Map(savedProperties);
   env.world.messages = [];
   env.world.sendMessage = message => env.world.messages.push(message);
   env.world.getDynamicPropertyIds = () => [...properties.keys()];
   env.world.getDynamicProperty = id => properties.get(id);
+  const getEntity = env.world.getEntity.bind(env.world);
+  env.world.getEntity = id => env.world.players.find(player => player.id === id) ?? getEntity(id);
   let failProperty;
   env.world.setDynamicProperty = (id, value) => {
     if (failProperty?.(id, value)) { failProperty = undefined; throw Error('simulated native persistence failure'); }
@@ -88,6 +90,7 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
     blockComponentRegistry: { registerCustomComponent: (id, value) => blockComponents.set(id, value) },
     itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) }
   });
+  beforeWorldLoad?.(env);
   for (const fn of env.world.afterEvents.worldLoad.subscriptions) fn();
   const store = await import(await moduleUrl('store.js'));
   const core = await import(await moduleUrl('core.js'));

@@ -608,5 +608,15 @@
       "sha256": "741f90102d61f5e6c2f5aa674826adfd9a1f0e63f7b2f7db681daeb0ccd827b2",
       "files": 560
     }
+  },
+  "0.1.74": {
+    "BP": {
+      "sha256": "251e6674898fef2ac03c6331ddf241ed6cc986a37d1038cac5a934818b1a34a7",
+      "files": 105
+    },
+    "RP": {
+      "sha256": "b8fbbeae9c290b02f20c2faec529e0281d240dd0c4ccd2490c1fccc939d7c2fe",
+      "files": 545
+    }
   }
 }

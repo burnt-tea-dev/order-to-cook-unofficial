@@ -3,9 +3,10 @@
 // belong to the placed world record and must never be cloned by moving a shop.
 import { normalizeMenu, STAT_KEYS } from './core.js';
 import { restaurantNameIsDefault } from './restaurant_name.js';
+import { normalizeShopType } from './shop_type.js';
 
 const DATA = 'ordertocook:block_data';
-const MACHINE_FIELDS = ['name', 'nameIsDefault', 'ownerId', 'ownerName', 'staff', 'level', 'stats', 'orderSequence', 'createdAt'];
+const MACHINE_FIELDS = ['name', 'nameIsDefault', 'ownerId', 'ownerName', 'staff', 'level', 'stats', 'orderSequence', 'createdAt', 'shopType'];
 
 export function writePortableBlock(stack, record) {
   if (stack.typeId === 'ordertocook:order_machine') restaurantNameIsDefault(record);
@@ -52,7 +53,8 @@ export function readPortableBlock(stack) {
       !Array.isArray(data.staff) || data.staff.some(id => typeof id !== 'string') ||
       !Number.isInteger(data.level) || data.level < 0 || data.level > 8 || !data.stats || typeof data.stats !== 'object' || Array.isArray(data.stats) ||
       Object.keys(data.stats).length !== STAT_KEYS.length || STAT_KEYS.some(key => !Number.isSafeInteger(data.stats[key]) || data.stats[key] < 0) ||
-      !Number.isSafeInteger(data.createdAt) || data.createdAt < 0 || !Number.isSafeInteger(data.orderSequence) || data.orderSequence < 0) throw Error('Invalid portable restaurant');
+      !Number.isSafeInteger(data.createdAt) || data.createdAt < 0 || !Number.isSafeInteger(data.orderSequence) || data.orderSequence < 0 ||
+      normalizeShopType(data.shopType) === null) throw Error('Invalid portable restaurant');
   restaurantNameIsDefault(data);
   return data;
 }

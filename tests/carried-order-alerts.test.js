@@ -13,6 +13,11 @@ const KEYS=['message.ordertocook.order_expiring_soon_5','message.ordertocook.ord
 const noticeKeys=env=>env.chat.map(m=>m.rawtext?.find(p=>p.translate)?.translate);
 const snapshot=value=>JSON.stringify(value);
 function pass(env,tick) { env.system.currentTick=tick; for(const timer of env.system.intervals) if(timer.ticks===20) timer.fn(); }
+function inventoryChanged(env, player, slot) {
+  for (const callback of env.world.afterEvents.playerInventoryItemChange.subscriptions) {
+    callback({ player, slot, itemStack: player.container.getItem(slot) });
+  }
+}
 function setItem(env,fn,slot=10) { const item=env.player.container.getItem(slot);fn(item);env.player.container.setItem(slot,item); }
 function counter(env) {
   const block=place(env,'ordertocook:countertop',{x:1,y:0,z:0});
@@ -72,6 +77,7 @@ test('flags belong to each physical item, survive slot/player transfer and seria
   env.player.container.moveItem(10,20,other.container);env.player.container.moveItem(11,25,env.player.container);
   const saved=JSON.parse(JSON.stringify(other.container.getItem(20)));const reloaded=Object.assign(new FakeItem(saved.typeId,saved.amount),saved);
   const restored=await mainFixture([...env.properties]);restored.chat=[];restored.world.players=[other];other.sendMessage=m=>restored.chat.push(m);other.container.setItem(20,reloaded);
+  inventoryChanged(restored,other,20);
   pass(env,30020);assert.equal(env.chat.length,2);pass(restored,30040);assert.equal(restored.chat.length,0);
   pass(restored,34800);assert.deepEqual(noticeKeys(restored),[KEYS[1]]);
 });
@@ -87,7 +93,8 @@ test('world storage and dropped items stay silent, retrieval gets only current s
   const env=await fixture('bag');const chest=place(env,P+'refrigerator',{x:5,y:0,z:5});
   env.player.container.moveItem(10,0,chest.container);env.dimension.spawnItem(chest.container.getItem(0),{x:6,y:0,z:6});
   pass(env,30000);pass(env,34800);assert.equal(env.chat.length,0);
-  chest.container.moveItem(0,10,env.player.container);pass(env,34820);assert.deepEqual(noticeKeys(env),[KEYS[1]]);
+  chest.container.moveItem(0,10,env.player.container);inventoryChanged(env,env.player,10);
+  pass(env,34820);assert.deepEqual(noticeKeys(env),[KEYS[1]]);
   const plate=await fixture('plate');pass(plate,30000);pass(plate,34800);pass(plate,36000);assert.equal(plate.chat.length,0);
 });
 
@@ -143,14 +150,15 @@ test('notification happens after item persistence; failed chat is marked and not
   pass(env,30000);pass(env,30020);assert.equal(attempts,1);
 });
 
-test('one pass reads at most 36 slots/player; writes only a new marker or one-time legacy adoption',async()=>{
+test('the filtered inventory event admits carriers and empty inventories leave the scan',async()=>{
   const env=await fixture('bag');const other=new FakePlayer(env.dimension);env.world.players.push(other);
   let reads=0,writes=0;for(const player of [env.player,other]){const c=player.container,get=c.getItem.bind(c),set=c.setItem.bind(c);c.getItem=i=>{reads++;return get(i);};c.setItem=(i,s)=>{writes++;return set(i,s);};}
   // Only the existing 20-tick callback is invoked, not the independent held HUD.
-  pass(env,29980);assert.equal(reads,72);assert.equal(writes,0);
+  pass(env,29980);assert.equal(reads,36);assert.equal(writes,0);
+  inventoryChanged(env,other,10);
   reads=0;pass(env,30000);assert.equal(reads,72);assert.equal(writes,1);
-  reads=0;pass(env,30020);assert.equal(reads,72);assert.equal(writes,1);
-  reads=0;pass(env,34800);pass(env,36000);assert.equal(reads,144);assert.equal(writes,3);
+  reads=0;pass(env,30020);assert.equal(reads,36);assert.equal(writes,1);
+  reads=0;pass(env,34800);pass(env,36000);assert.equal(reads,72);assert.equal(writes,3);
 });
 
 test('each supported locale contains original-style named alerts and a customer fallback',async()=>{

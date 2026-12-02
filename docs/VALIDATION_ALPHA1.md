@@ -9,10 +9,10 @@
 | JavaScript 回歸測試 | **92／92 通過** | `npm test`，測試直接載入發布用邏輯及服務；核心 31、庫存 21、存檔 15、廚電與實體合計 25 |
 | 官方 API 型別 | **通過** | TypeScript 5.8.3、`@minecraft/server 2.0.0`、`@minecraft/server-ui 2.0.0`，`checkJs` 與 `tsc --noEmit` |
 | 資源靜態檢查 | **通過，0 errors** | 203 個 JSON、12 方塊、15 顯式物品、4 實體、10 配方、121 geometry、38 動畫、150 permutations |
-| 原生伺服器初次載入與操作 | **80／80 通過，無本包錯誤** | 官方 BDS **1.26.52.3**；[native-initial.json](validation/native-initial.json) |
-| 同一世界正常重啟 | **6／6 通過，無本包錯誤** | 關閉並重新啟動同一 BDS；[native-reload.json](validation/native-reload.json) |
+| 原生伺服器初次載入與操作 | **80／80 通過，無本包錯誤** | 官方 BDS **1.26.52.3**；[native-initial.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/native-initial.json) |
+| 同一世界正常重啟 | **6／6 通過，無本包錯誤** | 關閉並重新啟動同一 BDS；[native-reload.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/native-reload.json) |
 | 離線素材重產 | **294 個轉換產物逐檔 SHA-256 相同** | 以倉庫隨附的 `upstream/reference/` 和 Pillow 12.3.0 重產至獨立目錄；273 個轉換清單來源引用均可解析 |
-| 發行包建置 | **通過** | `npm run build`；[安裝包與雜湊](../artifacts/)、[build-info.json](../artifacts/build-info-0.1.0-alpha.1.json) |
+| 發行包建置 | **通過** | `npm run build`；[安裝包與雜湊](https://github.com/burnt-tea-dev/order-to-cook-unofficial/tree/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts)、[build-info.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts/build-info-0.1.0-alpha.1.json) |
 | 真實客戶端、多人連線 | **未執行** | 見下方界線及 [62 個人工驗收案例](https://github.com/casama233/order-to-cook-unofficial/blob/8713db4d6616f84cc5137e2d3d39e553b6fe9430/docs/PLAYTEST.md) |
 
 上述「測試數」是各套件內的斷言／案例數，不代表相同數目的獨立功能，也不是程式碼覆蓋率。一般 `npm run verify` 執行 JavaScript 測試、型別檢查、靜態驗證及建置；原生 BDS 測試需要另外執行。

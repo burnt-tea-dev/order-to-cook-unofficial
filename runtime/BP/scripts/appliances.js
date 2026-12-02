@@ -260,6 +260,10 @@ export function createApplianceService(ctx) {
   const viewers = new Map();
   const doorPositions = new Map();
   const initializedStoves = new Set();
+  const activeStations = new Set();
+  const idleDishwashers = new Set();
+  const nativeStations = new Set();
+  const loadedLegacyStorage = new Map();
   // Cosmetic only. Java's preview is local to one client; Bedrock block poses
   // are shared, so keep the drawer open while any eligible viewer targets it.
   const dishwasherPreviews = new Map();
@@ -277,6 +281,30 @@ export function createApplianceService(ctx) {
     loadedBlock: loadedStation, saveStation: ctx.saveStation,
     findLegacy: station => ensureStorage(station, false), fingerprint: itemFingerprint,
   });
+  for (const station of ctx.stations?.() ?? []) trackStation(station);
+
+  function trackStation(station) {
+    if (!KINDS.has(station.typeId) || station.typeId === FRIDGE_UPPER) return;
+    activeStations.add(station.id);
+    if (station.typeId === FRIDGE || station.typeId === STOVE) nativeStations.add(station.id);
+    if (isIdleDishwasher(station)) idleDishwashers.add(station.id);
+  }
+
+  function wakeStation(station) {
+    if (!activeStations.has(station.id)) {
+      activeStations.add(station.id);
+      clocks.set(station.id, lastTick < 0 ? gameSystem.currentTick : lastTick);
+    }
+  }
+
+  function stopTracking(id) {
+    activeStations.delete(id);
+    idleDishwashers.delete(id);
+    nativeStations.delete(id);
+    clocks.delete(id);
+    initializedStoves.delete(id);
+    dishwasherPreviews.delete(id);
+  }
 
   function placeFridgeUpper(lower, upper) {
     upper.setPermutation(BlockPermutation.resolve(FRIDGE_UPPER, {
@@ -345,6 +373,7 @@ export function createApplianceService(ctx) {
         stationId: station.id, dimensionId: station.dimensionId, location: station.location, typeId: station.typeId,
       }));
       entity.addTag(`${NS}appliance_storage`);
+      loadedLegacyStorage.set(entity.id, entity);
       station.storageId = entity.id;
       ctx.saveStation(station);
     }
@@ -360,23 +389,25 @@ export function createApplianceService(ctx) {
   function setState(block, state, value) {
     try {
       if (block.permutation.getState(state) !== value) block.setPermutation(block.permutation.withState(state, value));
-    } catch { /* Resources missing: gameplay state remains in the persistent station. */ }
+      return true;
+    } catch { return false; /* Gameplay state remains in the persistent station. */ }
   }
 
   function updateVisual(station) {
     const block = loadedStation(station);
     if (!block) return;
     const d = data(station);
-    if (station.typeId === SINK) setState(block, `${NS}plates`, d.plates);
+    if (station.typeId === SINK) return setState(block, `${NS}plates`, d.plates);
     if (station.typeId === DISHWASHER) {
       const preview = d.phase === 0 ? dishwasherPreviews.get(station.id) : undefined;
-      setState(block, `${NS}phase`, preview ? 6 : d.phase);
-      setState(block, `${NS}frame`, preview
+      const phase = setState(block, `${NS}phase`, preview ? 6 : d.phase);
+      const frame = setState(block, `${NS}frame`, preview
         ? Math.min(15, Math.floor((gameSystem.currentTick - preview.start) / (1.1667 * 20) * 15))
         : dishwasherFrame(d));
       // The Java mesh has only empty, one, two and three-or-more displays.
       // The full 0..16 batch stays in the saved appliance data.
-      setState(block, `${NS}plates`, Math.min(d.plates, 3));
+      const plates = setState(block, `${NS}plates`, Math.min(d.plates, 3));
+      return phase && frame && plates;
     }
     if (station.typeId === STOVE) {
       // Commit texture and both halves of the pose age atomically. Separate
@@ -396,6 +427,7 @@ export function createApplianceService(ctx) {
         if (changed) block.setPermutation(permutation);
       } catch { /* Missing resources cannot change the saved cooking state. */ }
     }
+    return true;
   }
 
   function accessible(player, station) {
@@ -404,23 +436,21 @@ export function createApplianceService(ctx) {
       (!ctx.canUseStation || !!ctx.canUseStation(player, station));
   }
 
-  function updateDishwasherPreviews(stations) {
-    const idle = new Map(stations.filter(station => station.typeId === DISHWASHER && station.appliance?.phase === 0)
-      .map(station => [`${station.dimensionId}:${station.location.x}:${station.location.y}:${station.location.z}`, station]));
-    if (!idle.size) {
-      dishwasherPreviews.clear();
-      return;
-    }
+  function isIdleDishwasher(station) {
+    return station?.typeId === DISHWASHER && station.appliance?.phase === 0;
+  }
+
+  function updateDishwasherPreviews() {
     const next = new Map();
-    for (const player of gameWorld.getAllPlayers()) {
+    for (const player of idleDishwashers.size ? gameWorld.getAllPlayers() : []) {
       try {
         const held = playerInventory(player)?.getItem(player.selectedSlotIndex);
         const offhand = player.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Offhand);
         if (held?.typeId !== DIRTY && offhand?.typeId !== DIRTY) continue;
         const block = player.getBlockFromViewDirection({ maxDistance: 6, includeLiquidBlocks: false })?.block;
         if (block?.typeId !== DISHWASHER) continue;
-        const station = idle.get(`${block.dimension.id}:${block.location.x}:${block.location.y}:${block.location.z}`);
-        if (!station || !accessible(player, station)) continue;
+        const station = ctx.findStation(block);
+        if (!isIdleDishwasher(station) || !accessible(player, station)) continue;
         const previous = dishwasherPreviews.get(station.id);
         let preview = next.get(station.id);
         if (!preview) {
@@ -435,8 +465,17 @@ export function createApplianceService(ctx) {
         }
       } catch { /* A departing player or unloaded ray target has no preview. */ }
     }
+    // Repaint the last target once when a preview closes. An unloaded
+    // appliance stays active until its stale saved pose can be reset.
+    for (const id of dishwasherPreviews.keys()) {
+      if (!next.has(id)) {
+        const station = ctx.getStationById(id);
+        if (isIdleDishwasher(station)) wakeStation(station);
+      }
+    }
     dishwasherPreviews.clear();
     for (const [id, preview] of next) dishwasherPreviews.set(id, preview);
+    for (const id of next.keys()) if (!activeStations.has(id)) updateVisual(ctx.getStationById(id));
   }
 
   function washingStation(session) {
@@ -533,10 +572,13 @@ export function createApplianceService(ctx) {
       poses[half] = { block, motion, open };
     }
     const root = fridgeRootFrame(poses.upper?.motion, poses.lower?.motion);
+    let settled = true;
     for (const half of ["lower", "upper"]) {
-      if (!poses[half]) continue;
+      if (!poses[half]) { settled = false; continue; }
       const { block, motion, open } = poses[half];
+      if (open || motion.position !== 0 || motion.closing) settled = false;
       fridgeDoors(station, half, open);
+      if (block.permutation.getState(`${NS}open`) !== open) settled = false;
       // Each block gets one coherent door/root pose. Cross-block writes are not
       // atomic: compare actual states every tick so a failed write is retried
       // at the current pose on the next loaded tick, including idle endpoints.
@@ -546,9 +588,10 @@ export function createApplianceService(ctx) {
             block.permutation.getState(`${NS}root_frame`) !== root)
           block.setPermutation(block.permutation.withState(`${NS}closing`, motion.closing)
             .withState(`${NS}frame`, motion.frame).withState(`${NS}root_frame`, root));
-      } catch { /* Missing resources do not change stored food. */ }
+      } catch { settled = false; /* Retry visual writes on the next tick. */ }
     }
     if (compartments && !compartments.lower.size && !compartments.upper.size) viewers.delete(station.id);
+    return settled;
   }
 
   function onContainerOpened(event) {
@@ -562,6 +605,7 @@ export function createApplianceService(ctx) {
     let compartments = viewers.get(station.id);
     if (!compartments) { compartments = { lower: new Map(), upper: new Map() }; viewers.set(station.id, compartments); }
     compartments[half].set(player.id, { player });
+    wakeStation(station);
     fridgeDoors(station, half, true);
   }
 
@@ -697,6 +741,7 @@ export function createApplianceService(ctx) {
         Object.assign(d, beforeState);
         throw error;
       }
+      wakeStation(station);
       updateVisual(station);
       playEffects(player.dimension, [
         ...dishwasherTakeEffects(station.location),
@@ -739,6 +784,8 @@ export function createApplianceService(ctx) {
       Object.assign(d, beforeState);
       throw error;
     }
+    idleDishwashers.delete(station.id);
+    wakeStation(station);
     updateVisual(station);
     // Java plays this when the dish contacts the drawer, 14 ticks into dirty_in.
     say(ctx, player, `已放入 ${count} 個髒盤子；完成後再次點擊取出。`);
@@ -807,11 +854,19 @@ export function createApplianceService(ctx) {
     const inventory = getStorage(station);
     if (!inventory) return;
     let changed = syncStoveInputs(station, inventory);
+    let advanced = false;
     for (let step = 0; step < ticks; step++) {
-      if (d.fireAnimationTicks > 0) changed = true;
+      const wasIgniting = d.fireAnimationTicks > 0;
       const effect = advanceStoveFire(d);
       if (effect) stoveFeedback(station, effect);
-      if (d.litTime > 0) { d.litTime--; changed = true; }
+      if (wasIgniting) {
+        advanced = true;
+        if (d.fireAnimationTicks === 0) changed = true;
+      }
+      if (d.litTime > 0) {
+        advanced = true;
+        if (--d.litTime === 0) changed = true;
+      }
       const possible = [0, 1, 2].some(lane => canCook(inventory, lane));
       if (d.litTime <= 0 && possible) {
         const fuel = inventory.getItem(3);
@@ -828,7 +883,7 @@ export function createApplianceService(ctx) {
       }
       if (d.litTime > 0 && possible) {
         d.cookProgress++;
-        changed = true;
+        advanced = true;
         if (d.cookProgress >= 200) {
           const before = [0, 1, 2, 4, 5, 6].map(slot => ({ slot, item: inventory.getItem(slot) }));
           try {
@@ -840,18 +895,19 @@ export function createApplianceService(ctx) {
             throw error;
           }
           d.cookProgress = 0;
+          changed = true;
           // Internal shrink is not a player changing the input identity.
           d.inputKeys = stoveInputKeys(inventory);
         }
       } else if (d.litTime <= 0 && d.cookProgress > 0) {
         d.cookProgress = Math.max(0, d.cookProgress - 2);
-        changed = true;
+        advanced = true;
+        if (d.cookProgress === 0) changed = true;
       }
     }
-    // Persist one processed update (normally two ticks), including ignition and
-    // the exact remaining fuel/progress. A shutdown before-event cannot write
-    // world state, and a 20-tick checkpoint would rewind an ordinary restart.
-    if (changed) ctx.saveStation(station);
+    // Fuel and cooked output change the native inventory, so save those
+    // transitions immediately. Between transitions batch the timer writes.
+    if (changed || (advanced && gameSystem.currentTick % 20 < ticks)) ctx.saveStation(station);
     updateVisual(station);
   }
 
@@ -961,6 +1017,7 @@ export function createApplianceService(ctx) {
     }
     const station = ctx.getStation(block);
     data(station);
+    trackStation(station);
     if (block.typeId === FRIDGE) nativeFridge.ensure(station);
     if (block.typeId === STOVE) nativeStove.ensure(station);
     updateVisual(station);
@@ -973,6 +1030,7 @@ export function createApplianceService(ctx) {
     const station = ctx.getStation(normalized);
     if (!accessible(player, station)) return true;
     data(station);
+    if (station.typeId === FRIDGE || station.typeId === STOVE) nativeStations.add(station.id);
     try {
       if (isFridge(block)) {
         if (!nativeFridge.peek(station)) {
@@ -995,7 +1053,10 @@ export function createApplianceService(ctx) {
         }
       }
       else if (block.typeId === SINK) interactSink(player, station);
-      else if (block.typeId === DISHWASHER) interactDishwasher(player, station);
+      else if (block.typeId === DISHWASHER) {
+        if (isIdleDishwasher(station)) idleDishwashers.add(station.id);
+        interactDishwasher(player, station);
+      }
     } catch (error) { say(ctx, player, `設備操作未完成：${String(error)}`); }
     return true;
   }
@@ -1037,30 +1098,28 @@ export function createApplianceService(ctx) {
         if (!inventory || dropContainerContents(inventory, block.dimension, center(baseLocation))) entity.remove();
       }
       ctx.deleteStation(station.id);
-      clocks.delete(station.id);
-      initializedStoves.delete(station.id);
-      dishwasherPreviews.delete(station.id);
+      stopTracking(station.id);
       resetFridgeSessions(station);
       for (const [id, session] of washing) if (session.stationId === station.id) stopWashing(id, false);
     }
     return true;
   }
 
-  function recoverOrphanStorage() {
-    // Native inventories already spill when a block is removed. Remove the other
-    // half after command/explosion removal too, without spawning its cargo again.
-    for (const station of ctx.stations?.() ?? []) {
-      if (station.typeId === STOVE && station.nativeStove && !station.storageId) {
+  function recoverNativeAppliances() {
+    // Commands can remove native blocks without emitting a break event. Check
+    // only registered native appliances. Native containers spill themselves.
+    for (const id of nativeStations) {
+      const station = ctx.getStationById(id);
+      if (!station || ![FRIDGE, STOVE].includes(station.typeId)) { nativeStations.delete(id); continue; }
+      if (station.typeId === STOVE) {
+        if (!station.nativeStove || station.storageId) continue;
         const block = blockFor(station);
         if (block?.isValid && block.typeId !== STOVE) {
-          // Native cargo already spilled with the removed block; no helper owns it.
-          ctx.deleteStation(station.id);
-          clocks.delete(station.id);
-          initializedStoves.delete(station.id);
+          ctx.deleteStation(id);
+          stopTracking(id);
         }
         continue;
       }
-      if (station.typeId !== FRIDGE) continue;
       try {
         const dimension = gameWorld.getDimension(station.dimensionId);
         const lower = dimension.getBlock(station.location);
@@ -1072,35 +1131,40 @@ export function createApplianceService(ctx) {
         if (lowerPresent) lower.setType("minecraft:air");
         if (upperPresent) upper.setType("minecraft:air");
         resetFridgeSessions(station);
-        // The existing legacy recovery below owns any old helper cargo, including
-        // a helper that is still unloaded. Native-only records can now be retired.
-        if (!station.storageId) ctx.deleteStation(station.id);
+        if (!station.storageId) {
+          ctx.deleteStation(id);
+          stopTracking(id);
+        }
       } catch { /* Wait for both positions to be loaded before removing either. */ }
     }
-    for (const dimensionId of ["overworld", "nether", "the_end"]) {
-      const dimension = gameWorld.getDimension(dimensionId);
-      for (const entity of dimension.getEntities({ type: STORAGE, tags: [`${NS}appliance_storage`] })) {
-        const anchorValue = entity.getDynamicProperty(`${NS}storage_anchor`);
-        if (typeof anchorValue !== "string") continue;
-        let anchor;
-        try { anchor = JSON.parse(anchorValue); } catch { continue; }
-        if (!anchor?.location || !anchor.typeId) continue;
-        let block;
-        try { block = dimension.getBlock(anchor.location); } catch { continue; }
-        if (!block || block.typeId === anchor.typeId) continue;
-        // Explosion/commands may bypass a player-break callback. Spill exact cargo
-        // once; retain any undropped slots if a chunk boundary prevents spawning.
-        try {
-          // Recovery must not spill a helper rejected by the break/use paths.
-          assertStorageIdentity(entity, { id: anchor.stationId, dimensionId: anchor.dimensionId, location: anchor.location });
-          const inventory = entity.getComponent("minecraft:inventory")?.container;
-          if (!inventory || dropContainerContents(inventory, dimension, center(anchor.location))) {
-            entity.remove();
-            ctx.deleteStation(anchor.stationId);
-          }
-        } catch { /* Retry after the next loaded-chunk scan. */ }
+  }
+
+  function recoverOrphanStorage(entity) {
+    try {
+      const anchorValue = entity.getDynamicProperty(`${NS}storage_anchor`);
+      if (typeof anchorValue !== "string") return;
+      const anchor = JSON.parse(anchorValue);
+      if (!anchor?.location || !anchor.typeId) return;
+      const dimension = entity.dimension;
+      const block = dimension.getBlock(anchor.location);
+      if (!block || block.typeId === anchor.typeId) return;
+      assertStorageIdentity(entity, { id: anchor.stationId, dimensionId: anchor.dimensionId, location: anchor.location });
+      const inventory = entity.getComponent("minecraft:inventory")?.container;
+      if (!inventory || dropContainerContents(inventory, dimension, center(anchor.location))) {
+        entity.remove();
+        const station = ctx.getStationById(anchor.stationId);
+        if (station?.storageId === entity.id) {
+          ctx.deleteStation(station.id);
+          stopTracking(station.id);
+        }
       }
-    }
+    } catch { /* Retain cargo when the anchor or container cannot be read. */ }
+  }
+
+  function onStorageLoad(entity) {
+    if (!entity.isValid || !entity.hasTag(`${NS}appliance_storage`)) return;
+    loadedLegacyStorage.set(entity.id, entity);
+    recoverOrphanStorage(entity);
   }
 
   function tick() {
@@ -1109,10 +1173,13 @@ export function createApplianceService(ctx) {
     lastTick = now;
     for (const [id, feedback] of washingFeedback) if (now >= feedback.until) washingFeedback.delete(id);
     tickWashing();
-    const stations = ctx.stations?.() ?? [];
-    updateDishwasherPreviews(stations);
-    for (const station of stations) {
-      if (!KINDS.has(station.typeId)) continue;
+    updateDishwasherPreviews();
+    for (const id of activeStations) {
+      const station = ctx.getStationById(id);
+      if (!station || !KINDS.has(station.typeId) || station.typeId === FRIDGE_UPPER) {
+        stopTracking(id);
+        continue;
+      }
       const block = loadedStation(station);
       if (!block) {
         clocks.delete(station.id);
@@ -1127,24 +1194,45 @@ export function createApplianceService(ctx) {
           initializeStoveFire(data(station));
           initializedStoves.add(station.id);
         }
-        if (station.typeId === STOVE && delta) tickStove(station, delta);
-        else if (station.typeId === DISHWASHER && delta) { tickDishwasher(station, delta); updateVisual(station); }
-        if (station.typeId === FRIDGE) {
-          try { nativeFridge.ensure(station); }
+        if (station.typeId === STOVE) {
+          if (delta) tickStove(station, delta);
+          else updateVisual(station);
+          continue; // External inventory writes can add fuel or food.
+        }
+        if (station.typeId === DISHWASHER) {
+          if (delta) tickDishwasher(station, delta);
+          if (!updateVisual(station)) continue;
+          const phase = station.appliance.phase;
+          if (phase !== 0 && phase !== 5) continue;
+          if (phase === 0) idleDishwashers.add(id);
+        } else if (station.typeId === FRIDGE) {
+          let inventory;
+          try { inventory = nativeFridge.ensure(station); }
           catch (error) {
             // Storage recovery failures must not retain an unreadable half's
             // viewers/motion or its shared root on the still-loaded half.
             console.warn(`[OrderToCook] ${station.id}: ${String(error)}`);
           }
-          tickFridge(station, delta);
-        }
-        else if (!delta) updateVisual(station);
+          if (!tickFridge(station, delta) || !inventory) continue;
+          resetFridgeSessions(station);
+        } else if (!updateVisual(station)) continue;
+        activeStations.delete(id);
+        clocks.delete(id);
       } catch (error) {
         // Do not reset invalid state or erase missing inventories on recovery.
         console.warn(`[OrderToCook] ${station.id}: ${String(error)}`);
       }
     }
-    if (now - lastRecoveryTick >= 100) { lastRecoveryTick = now; recoverOrphanStorage(); }
+    if (now - lastRecoveryTick >= 100) {
+      lastRecoveryTick = now;
+      recoverNativeAppliances();
+      // A loaded legacy anchor can be changed by command with no event. Keep
+      // the recovery fallback on these already-known helpers, without querying dimensions.
+      for (const [id, entity] of loadedLegacyStorage) {
+        if (entity.isValid) recoverOrphanStorage(entity);
+        else loadedLegacyStorage.delete(id);
+      }
+    }
   }
 
   function countFood(station, itemId) {
@@ -1194,7 +1282,17 @@ export function createApplianceService(ctx) {
     // main calls init from worldLoad. Scheduling also stays safe if init is moved
     // to early execution; do not wait for a second worldLoad event that never fires.
     gameSystem.run(() => {
+      // Script reload can leave helpers loaded before this subscription.
+      for (const dimensionId of ["overworld", "nether", "the_end"]) {
+        try {
+          const dimension = gameWorld.getDimension(dimensionId);
+          for (const entity of dimension.getEntities({ type: STORAGE, tags: [`${NS}appliance_storage`] })) onStorageLoad(entity);
+        } catch { /* A later entity load retries unavailable storage. */ }
+      }
       gameSystem.runInterval(tick, APPLIANCE_TICK_INTERVAL);
+    });
+    gameWorld.afterEvents.entityLoad.subscribe(({ entity }) => {
+      if (entity.typeId === STORAGE) onStorageLoad(entity);
     });
     gameWorld.afterEvents.blockContainerOpened.subscribe(onContainerOpened);
     gameWorld.afterEvents.blockContainerClosed.subscribe(onContainerClosed);

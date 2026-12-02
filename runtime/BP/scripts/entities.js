@@ -165,8 +165,8 @@ export function createEntityService(ctx) {
   let lastTick = -1;
   let readyTick = Infinity;
   let scanTick = -100;
-  let seatCleanupTick = -100;
-  let entities = [];
+  let seatAnchorCheck = -100;
+  let entities;
 
   function clock() { return ctx.now?.() ?? Date.now(); }
 
@@ -241,8 +241,17 @@ export function createEntityService(ctx) {
   }
 
   function loadedCustomers(orderId, restaurantId) {
-    return queryAll(CUSTOMER).filter(entity => entity.getDynamicProperty(`${NS}order_id`) === orderId &&
-      (!restaurantId || entity.getDynamicProperty(`${NS}restaurant_id`) === restaurantId));
+    entities ??= queryAll(CUSTOMER);
+    return entities.filter(entity => {
+      try {
+        return entity.isValid && entity.getDynamicProperty(`${NS}order_id`) === orderId &&
+          (!restaurantId || entity.getDynamicProperty(`${NS}restaurant_id`) === restaurantId);
+      } catch { return false; }
+    });
+  }
+
+  function rememberCustomer(entity) {
+    if (entities && !entities.some(customer => customer.id === entity.id && customer.isValid)) entities.push(entity);
   }
 
   function chairKey(block) {
@@ -537,6 +546,7 @@ export function createEntityService(ctx) {
         order.destination = { ...order.destination, x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z), dimensionId: dimension.id };
       }
       ctx.saveRestaurant?.(restaurant);
+      rememberCustomer(entity);
       return entity;
     } catch (error) {
       if (entity?.isValid) removeCustomer(entity);
@@ -761,6 +771,7 @@ export function createEntityService(ctx) {
   function stopChairIdle(id) {
     const session = chairIdles.get(id);
     chairIdles.delete(id);
+    if (session) clearSeat(findEntity(session.seatId));
     if (!session?.player.isValid) return;
     try {
       session.player.playAnimation('animation.ordertocook.player.chair_idle_stop', {
@@ -972,11 +983,7 @@ export function createEntityService(ctx) {
     for (const seat of candidates) {
       const anchor = readAnchor(seat.getDynamicProperty(`${NS}chair_anchor`));
       if (!anchor || anchor.dimensionId !== block.dimension.id || !sameBlock(anchor.location, block.location)) continue;
-      const rideable = seat.getComponent("minecraft:rideable");
-      const riders = rideable?.getRiders() ?? [];
-      rideable?.ejectRiders();
-      for (const rider of riders) if (rider.typeId === CUSTOMER) releaseCustomerChair(rider);
-      seat.remove();
+      removeSeat(seat);
     }
     return true;
   }
@@ -1011,21 +1018,27 @@ export function createEntityService(ctx) {
     } catch (error) { console.warn(`[OrderToCook] Vehicle cargo retained after failed recovery: ${String(error)}`); }
   }
 
-  function cleanSeats() {
-    for (const seat of queryAll(SEAT)) {
+  function removeSeat(seat) {
+    const rideable = seat.getComponent("minecraft:rideable");
+    const riders = rideable?.getRiders() ?? [];
+    rideable?.ejectRiders();
+    for (const rider of riders) if (rider.typeId === CUSTOMER) releaseCustomerChair(rider);
+    seat.remove();
+  }
+
+  function cleanLoadedSeat(seat) {
+    if (!seat?.isValid) return;
+    try {
       const anchor = readAnchor(seat.getDynamicProperty(`${NS}chair_anchor`));
-      if (!anchor || anchor.dimensionId !== seat.dimension.id) continue;
-      let block;
-      try { block = seat.dimension.getBlock(anchor.location); } catch { continue; }
-      if (!block) continue;
-      if (block.typeId !== CHAIR) {
-        const rideable = seat.getComponent("minecraft:rideable");
-        const riders = rideable?.getRiders() ?? [];
-        rideable?.ejectRiders();
-        for (const rider of riders) if (rider.typeId === CUSTOMER) releaseCustomerChair(rider);
-        seat.remove();
-      } else clearSeat(seat);
-    }
+      if (!anchor || anchor.dimensionId !== seat.dimension.id) return;
+      const block = seat.dimension.getBlock(anchor.location);
+      if (!block) return;
+      if (block.typeId === CHAIR) clearSeat(seat);
+      else {
+        removeSeat(seat);
+        return true;
+      }
+    } catch { /* A later entity load checks an unavailable seat again. */ }
   }
 
   function restoreCustomerChair(entity) {
@@ -1036,7 +1049,10 @@ export function createEntityService(ctx) {
     try {
       const chair = entity.dimension.getBlock(anchor.location);
       if (!chair) return;
-      if (chair.typeId !== CHAIR) { releaseCustomerChair(entity); return; }
+      if (chair.typeId !== CHAIR) {
+        if (!riding || !cleanLoadedSeat(riding)) releaseCustomerChair(entity);
+        return;
+      }
       if (riding) {
         const location = center(chair.location, CUSTOMER_SEAT_HEIGHT);
         if (dist2(riding.location, location) > 0.000001) riding.teleport(location);
@@ -1100,8 +1116,16 @@ export function createEntityService(ctx) {
     for (const [id, session] of chairClaps) {
       if (now >= session.until || playerChair(session.player)?.id !== session.seatId) stopChairClap(id);
     }
+    const checkSeatAnchors = now - seatAnchorCheck >= 100;
+    if (checkSeatAnchors) seatAnchorCheck = now;
     for (const [id, session] of chairIdles) {
       if (playerChair(session.player)?.id !== session.seatId) stopChairIdle(id);
+      else if (checkSeatAnchors) {
+        // Commands have no block-break event. Check only occupied player seats
+        // already visited for their animation, alongside the NPC chair check.
+        const seat = findEntity(session.seatId);
+        if (seat) cleanLoadedSeat(seat);
+      }
     }
     const refresh = now - scanTick >= 20;
     if (refresh) {
@@ -1170,10 +1194,24 @@ export function createEntityService(ctx) {
         spawnCustomer(restaurant, order);
       }
     }
-    if (now - seatCleanupTick >= 100) { seatCleanupTick = now; cleanSeats(); }
   }
 
   function init() {
+    gameWorld.afterEvents.entityLoad.subscribe(({ entity }) => {
+      if (entity.typeId === CUSTOMER) rememberCustomer(entity);
+      if (entity.typeId === SEAT) gameSystem.run(() => cleanLoadedSeat(entity));
+    });
+    gameWorld.afterEvents.entitySpawn.subscribe(({ entity }) => {
+      if (entity.typeId === CUSTOMER) rememberCustomer(entity);
+    });
+    gameWorld.beforeEvents.entityRemove.subscribe(({ removedEntity }) => {
+      if (removedEntity.typeId !== CUSTOMER) return;
+      const seatId = removedEntity.getDynamicProperty(`${NS}seat_id`);
+      if (seatId) gameSystem.run(() => clearSeat(findEntity(seatId)));
+    });
+    gameWorld.afterEvents.blockExplode.subscribe(({ block, explodedBlockPermutation }) => {
+      onBlockBreak(block, undefined, explodedBlockPermutation);
+    });
     gameWorld.afterEvents.playerSpawn.subscribe(event => gameSystem.run(() => {
       chairIdleAnimation(event.player);
       const session = trackMotorcycleRider(event.player);
@@ -1222,13 +1260,18 @@ export function createEntityService(ctx) {
     gameWorld.afterEvents.playerLeave.subscribe(event => {
       motorcycleRiders.delete(event.playerId);
       stopChairClap(event.playerId, false);
+      const seatId = chairIdles.get(event.playerId)?.seatId;
       stopChairIdle(event.playerId);
+      if (seatId) gameSystem.run(() => clearSeat(findEntity(seatId)));
       activeForms.delete(event.playerId);
       lastUse.delete(event.playerId);
       for (const key of entityInteractions.keys()) if (key.startsWith(`${event.playerId}:`)) entityInteractions.delete(key);
     });
     gameSystem.run(() => {
       readyTick = gameSystem.currentTick + 40;
+      gameSystem.runTimeout(() => {
+        for (const seat of queryAll(SEAT)) cleanLoadedSeat(seat);
+      }, 40);
       // Restore mounted players on a script reload; reconnects use playerSpawn.
       // No new polling interval or saved player state is needed for the pose.
       for (const player of gameWorld.getAllPlayers()) {

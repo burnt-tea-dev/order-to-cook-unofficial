@@ -43,7 +43,7 @@ Pillow 用於把四張原始爐火畫格縱向拼接、車燈的 alpha 編碼轉
 |---|---|
 | 全部 67 張紋理 | 原檔複製到 `RP/textures/ordertocook/`，包括 block、item、entity、gui；GUI 圖集保留但原 Java GUI 沒有直接套用到表單 |
 | 全部 12 個 OGG | 原檔複製；由 `RP/sounds/sound_definitions.json` 註冊 11 個 `ordertocook:` 音效事件 |
-| 9 個原始 geometry | 正規化格式與識別碼，保存在 `RP/models/entity/imported/`；活躍模型使用另行註冊的明確識別碼 |
+| 玩家兩種骨架參照 | 依 `player-presentation.json` 生成至 `RP/models/entity/imported/`；其他 Java 模型留在固定的上游來源 |
 | 36 個原始動畫片段 | 正規化後全部保留；顧客使用 8 個等待／坐姿及 7 個 action，餐盤使用原放置片段；冰箱、洗碗機、打單機及外賣袋另從來源動畫取樣方塊姿態 |
 | Java／Geo 家具及餐盤模型 | 解析元素、旋轉與逐面 UV，生成 241 個方塊 geometry，覆蓋 12 類方塊；數量只記錄輸出規模，不作還原完成證據 |
 | 用餐餐盤 helper | 41 個 entity geometry；stage 0 使用原放盤食物 Geo 與動畫，stage 1–40 按原 blockstate 映射，逐面 UV 寫入 256×256 原像素 atlas |
@@ -80,7 +80,7 @@ geometry 統一使用 `1.21.0` 格式，以支援原作已使用的逐面 `uv_ro
 
 `refrigerator.animation.json` 的上下門 open／close 四段各在 0–1 秒取 11 個姿態，形成 44 個門姿態，再與四個共同 root 組合成 **176 個模型**，保留原 −135°／−125° 開門終點、Elastic 開門、帶 `easingArgs=[0.1]` 的 Bounce 關門與關門機身縮放。採用固定 GeckoLib 4 的實際公式，並非用另一套同名曲線猜測。各半 `frame` 為 0–10，`closing` 選擇活動片段；途中反轉倒播當前片段，端點才改用原另一段。部分中間姿態對完整門片平移不足 0.126 像素以符合原生邊界，保持尺寸、UV、角度及端點。全部生成模型另以四方向及 Float32 運算檢查邊界。
 
-非均勻縮放完整作用於子部件，再用最接近的靜態立方體表示無法直接輸出的剪切；完整 own-frame × root 取樣的冰箱最大頂點殘差為 0.201556444 像素，邊界平移另為最多 0.086115 像素。兩半共用 `root_frame`，下門活動 close（含中性）覆寫上門；仍缺上下層各最多 8 件食品陳列，有限取樣、反向／STOP 差異及兩方塊非原子寫入仍須實機驗收。見[共同 root 來源驗證](validation/fridge-shared-root/README.md)。來源和每個衍生姿態均記入 conversion manifest，沒有另畫門模型。
+非均勻縮放完整作用於子部件，再用最接近的靜態立方體表示無法直接輸出的剪切；完整 own-frame × root 取樣的冰箱最大頂點殘差為 0.201556444 像素，邊界平移另為最多 0.086115 像素。兩半共用 `root_frame`，下門活動 close（含中性）覆寫上門；仍缺上下層各最多 8 件食品陳列，有限取樣、反向／STOP 差異及兩方塊非原子寫入仍須實機驗收。見[共同 root 來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)。來源和每個衍生姿態均記入 conversion manifest，沒有另畫門模型。
 
 參考：[官方自訂方塊幾何邊界](https://learn.microsoft.com/en-us/minecraft/creator/documents/customblockoversized?view=minecraft-bedrock-stable)、[固定 GeckoLib 曲線實作](https://github.com/bernie-g/geckolib/blob/7d6f32db9168a24e14b327c0ad9f8f87dfc204de/core/src/main/java/software/bernie/geckolib/core/animation/EasingType.java)。
 
@@ -100,7 +100,7 @@ geometry 統一使用 `1.21.0` 格式，以支援原作已使用的逐面 `uv_ro
 
 洗碗檯的 Java 模型只宣告 water 紋理，沒有水面；水面由固定 Forge `WashingTableWaterRenderer.java` 另畫。本轉換器讀取其 X=3–13、Z=3–12、Y=15.08 像素及完整 0–1 UV，為全部 11 個世界盤數狀態加入同一零厚度薄片。頂／底面使用相反繞序與相同物理 UV 角點，以表達原 renderer 的 no-cull 平面；沒有新增貼圖、體積或水面動畫。來源 Git blob 為 `a47acf4717344c0196066cccbf199c8c21347585`，SHA-256 為 `f6f7b7b7781e30acded9d3e2cf17ad6d8ab01d234dd1e2b2d517fd4ea9130d1d`；每個輸出均有來源清單條目。
 
-原 water.png 的 alpha 固定為 133，不能用只容許全透明／不透明的 `alpha_test`。依官方同方塊所有材質共用 render_method 的限制，世界本體與水面全部使用 `blend`。Java 物品只繼承乾的 idle 模型，故另外生成 `washingtable_item`，由 `minecraft:item_visual` 使用原 `alpha_test` 材質，沒有讓水面溢入物品。全方塊透明排序、背面、盤子與池壁遮擋，以及原生持物／物品欄仍需 Bedrock 客戶端驗證；來源角點測試不是這些驗收的替代。詳見[水面修正契約](validation/UNRELEASED-washingtable-water.md)。
+原 water.png 的 alpha 固定為 133，不能用只容許全透明／不透明的 `alpha_test`。依官方同方塊所有材質共用 render_method 的限制，世界本體與水面全部使用 `blend`。Java 物品只繼承乾的 idle 模型，故另外生成 `washingtable_item`，由 `minecraft:item_visual` 使用原 `alpha_test` 材質，沒有讓水面溢入物品。全方塊透明排序、背面、盤子與池壁遮擋，以及原生持物／物品欄仍需 Bedrock 客戶端驗證；來源角點測試不是這些驗收的替代。詳見[水面修正契約](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md)。
 
 用餐時的 `ordertocook:dining_plate` 是獨立的外觀實體，41 個 geometry 由同一個 client render controller 選取。它使用單張 `dining_plate_atlas.png`，避免把方塊的 per-face material instance 誤當成 entity 可用的多紋理綁定：
 
@@ -115,7 +115,7 @@ helper 無庫存、重力、物理碰撞或自動掉落。`minecraft:custom_hit_
 
 進食約 5 秒後，第四階段髒盤留在原位直到店主／員工領取；沒有顯示實體自動掉一個髒盤的規則。權威記錄在 `restaurant.pendingDishes`，領取先保存 claim，再由腳本給一個 `dirty_plate`，因此重建 helper 或重複 visual ID 不應再次發盤。提前收盤、同一位置舊盤阻擋新餐及重啟邊界見 [RUNTIME_ADAPTATIONS.md](RUNTIME_ADAPTATIONS.md#餐盤進食收盤與付款)。
 
-打單機的原 blockstate 為空，候選直接使用完整 `order_machine.geo.json` 與 `order_machine_geo.png`。`neworder` 的 1 秒升紙、機身縮放及晃動取樣成 16 個 printing 姿態，加 idle／waiting 共 18 個；idle 隱藏紙，waiting 保留原紙張升到 Y=15 的終點。程式遵循 20 tick 內升紙、PRINTING 共 45 tick 及普通候選單未領完時持續留紙。外賣袋同樣改用原 `takeout_bag_placed.geo.json`、專用 32×32 PNG 與 0.5 秒 `maked`：完成姿態為 frame 0，frame 1–10 每 tick 推進；區塊卸載期間暫停。爐火使用原六張 PNG，由各爐自己的 `fire_frame` 選擇熄火、爆火與四張循環畫格：15 tick 等待、5 tick 爆火、每 8 tick 循環；不再共用全域 flipbook。點火骨骼改以註冊的 `stove.geo.json` 與 `fire` 片段生成 age 1–19 的原UV姿態；中立／物品仍保留既有模型。來源獨立20 tick倒數決定姿態，服務每2 tick發布；連續曲線、Java封包起點及STOP後5 tick復位並非等價，詳見[點火來源驗證](validation/stove-ignition/README.md)。
+打單機的原 blockstate 為空，候選直接使用完整 `order_machine.geo.json` 與 `order_machine_geo.png`。`neworder` 的 1 秒升紙、機身縮放及晃動取樣成 16 個 printing 姿態，加 idle／waiting 共 18 個；idle 隱藏紙，waiting 保留原紙張升到 Y=15 的終點。程式遵循 20 tick 內升紙、PRINTING 共 45 tick 及普通候選單未領完時持續留紙。外賣袋同樣改用原 `takeout_bag_placed.geo.json`、專用 32×32 PNG 與 0.5 秒 `maked`：完成姿態為 frame 0，frame 1–10 每 tick 推進；區塊卸載期間暫停。爐火使用原六張 PNG，由各爐自己的 `fire_frame` 選擇熄火、爆火與四張循環畫格：15 tick 等待、5 tick 爆火、每 8 tick 循環；不再共用全域 flipbook。點火骨骼改以註冊的 `stove.geo.json` 與 `fire` 片段生成 age 1–19 的原UV姿態；中立／物品仍保留既有模型。來源獨立20 tick倒數決定姿態，服務每2 tick發布；連續曲線、Java封包起點及STOP後5 tick復位並非等價，詳見[點火來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/stove-ignition/README.md)。
 
 
 ### 顧客、騎乘與保留片段

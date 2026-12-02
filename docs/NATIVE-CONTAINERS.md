@@ -1,6 +1,6 @@
 # 原生冰箱與廚電介面：26.60 能力核對
 
-適用於 [package.json 的目前來源](../package.json)。冰箱與爐灶均使用原生方塊容器；爐灶已移除七槽按鈕列表及手持直接投入，操作台與洗碗機仍沿既有腳本操作。這份文件記錄選型與引擎界線，**不等於客戶端驗收通過**。[0.1.5 冰箱驗證報告](validation/0.1.5-alpha.1/CONTAINER_GUI.md)是歷史冰箱結果，不涵蓋本次原生七槽爐灶。
+適用於 [package.json 的目前來源](../package.json)。冰箱與爐灶均使用原生方塊容器；爐灶已移除七槽按鈕列表及手持直接投入，操作台與洗碗機仍沿既有腳本操作。這份文件記錄選型與引擎界線，**不等於客戶端驗收通過**。[0.1.5 冰箱驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)是歷史冰箱結果，不涵蓋本次原生七槽爐灶。
 
 ## 安裝要求與 API 選擇
 

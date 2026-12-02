@@ -26,7 +26,7 @@ PACK 與 PLATE 分開處理輸出。打包時上方為空氣，沿用原展示�
 
 這與固定 Java 的 [Forge PACK](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/TakeoutBoxBlockEntity.java)及[NeoForge PACK](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/main/java/cn/breezeth/ordertocook/block/entity/TakeoutBoxBlockEntity.java)同分支。沿原權限、期限、proof、食品抽取及 `countertopConsumeLeather` 設定；同一訂單只完成一次。掉落／速度設定的已知失敗走原交易回復，只移除本次新掉落物或新展示，不清除被擋住的原成品。未新增 timer、物品 ID、registry 或保存格式。
 
-新增回歸直接走原 `countertopForm` 與正式 main/core/store/factory；確定失敗及可撤回掉落實體的補償由原生 I/O doubles 驗證，不表示原生跨儲存層原子性。尚未新增 BDS／客戶端掉落軌跡、聲畫或 FPS 結果。具體來源與測試見 [052 驗證說明](validation/0.1.52-alpha.1/BLOCKED_PACK_OUTPUT.md)。
+新增回歸直接走原 `countertopForm` 與正式 main/core/store/factory；確定失敗及可撤回掉落實體的補償由原生 I/O doubles 驗證，不表示原生跨儲存層原子性。尚未新增 BDS／客戶端掉落軌跡、聲畫或 FPS 結果。具體來源與測試見 [052 驗證說明](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.52-alpha.1/BLOCKED_PACK_OUTPUT.md)。
 
 ## 已接外送單的壞地址恢復（0.1.51）
 
@@ -56,51 +56,51 @@ HUD／使用查看詳情讀目前 `order.destination`。外送袋在原 `onUse` 
 
 Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedrock 行為包、資源包及穩定 Script API 重寫；原生冰箱與爐灶另需啟用 Upcoming Creator Features。原作已有 GeckoLib／Blockbench 格式資源，因此能保留大量原模型、UV、紋理及聲音；跨平台主要成本在程式、介面與動畫驅動。
 
-本文件對應 [package.json 的目前整合來源](../package.json)。冰箱改用 Bedrock 26.60 的上下獨立原生容器；爐灶改用原生方塊七槽容器，不再使用按鈕列表或手持直接投入，操作台支援持訂單直接製作與同頁缺料，洗碗機沿用批次操作並補強寫入失敗回退。使用 stable `@minecraft/server 2.11.0`／`@minecraft/server-ui 2.0.0`，不要求 Beta APIs。**完整一比一仍未達成**，原生爐灶已有 Java 專用布局候選，燃燒／進度條及逐槽放入限制仍缺；冰箱與爐灶已開介面的即時撤權沒有可用 API。入口攔截、鍵鼠／觸控／手把及真實多人 GUI 仍需客戶端驗收。官方能力核對見 [NATIVE-CONTAINERS.md](NATIVE-CONTAINERS.md)，冰箱既有實測見 [0.1.5 驗證報告](validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不將該歷史結果當作新爐灶 GUI 通過。
+本文件對應 [package.json 的目前整合來源](../package.json)。冰箱改用 Bedrock 26.60 的上下獨立原生容器；爐灶改用原生方塊七槽容器，不再使用按鈕列表或手持直接投入，操作台支援持訂單直接製作與同頁缺料，洗碗機沿用批次操作並補強寫入失敗回退。使用 stable `@minecraft/server 2.11.0`／`@minecraft/server-ui 2.0.0`，不要求 Beta APIs。**完整一比一仍未達成**，原生爐灶已有 Java 專用布局候選，燃燒／進度條及逐槽放入限制仍缺；冰箱與爐灶已開介面的即時撤權沒有可用 API。入口攔截、鍵鼠／觸控／手把及真實多人 GUI 仍需客戶端驗收。官方能力核對見 [NATIVE-CONTAINERS.md](NATIVE-CONTAINERS.md)，冰箱既有實測見 [0.1.5 驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不將該歷史結果當作新爐灶 GUI 通過。
 
-2026-11-05 原生 BDS 1.26.60.6 載入抓到 0.1.8／0.1.9 共用物品元件的 `onConsume` 註冊錯誤；兩版不適用遊戲交付。0.1.10 將此回呼只掛到具有 `minecraft:food` 的包裹；修正後固定來源已通過原生命令破壞、完整metadata及同一QA世界正常保存／重啟；具體範圍與原失敗見 [原生報告](validation/0.1.10-alpha.1/PORTABLE_NATIVE.md)，不以來源CI或fixture actor冒稱真人輸入。
+2026-11-05 原生 BDS 1.26.60.6 載入抓到 0.1.8／0.1.9 共用物品元件的 `onConsume` 註冊錯誤；兩版不適用遊戲交付。0.1.10 將此回呼只掛到具有 `minecraft:food` 的包裹；修正後固定來源已通過原生命令破壞、完整metadata及同一QA世界正常保存／重啟；具體範圍與原失敗見 [原生報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.10-alpha.1/PORTABLE_NATIVE.md)，不以來源CI或fixture actor冒稱真人輸入。
 
-本文件包含 alpha.3 玩法基線及 **已整合的視覺／音效修復**。本輪修正、離線對照與可重現測試見 [VISUAL_AUDIO_PARITY.md](VISUAL_AUDIO_PARITY.md)；alpha.3 的實機失敗記錄仍保留，不能由新來源測試推定已通過實機複驗。**完整一比一仍未達成**：Java 的 GUI、GeckoLib renderer、玩家動畫、物理與跨模組 API 仍有適配差異；已完成部分雲端 Blockbench 互動檢視，包括[顧客與設備抽樣](validation/visual-audio/blockbench-20261108/README.md)及[40階餐盤、訂單機與袋子有限姿態](validation/visual-audio/blockbench-20261108/stage-review/README.md)；仍未完成全項視覺或 Java／Bedrock 客戶端畫面驗收。
+本文件包含 alpha.3 玩法基線及 **已整合的視覺／音效修復**。本輪修正、離線對照與可重現測試見 [VISUAL_AUDIO_PARITY.md](VISUAL_AUDIO_PARITY.md)；alpha.3 的實機失敗記錄仍保留，不能由新來源測試推定已通過實機複驗。**完整一比一仍未達成**：Java 的 GUI、GeckoLib renderer、玩家動畫、物理與跨模組 API 仍有適配差異；已完成部分雲端 Blockbench 互動檢視，包括[顧客與設備抽樣](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/blockbench-20261108/README.md)及[40階餐盤、訂單機與袋子有限姿態](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/blockbench-20261108/stage-review/README.md)；仍未完成全項視覺或 Java／Bedrock 客戶端畫面驗收。
 
 基準：[官方作品頁](https://www.curseforge.com/minecraft/mc-mods/order-to-cook)，Java [e59e3dbcabe19b783d9adb933db5fcb8bc1e4642](https://github.com/breezeth-CN/OrdertoCook/tree/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642)。證據分層：源碼對照、單元／服務回歸、原生伺服器探針、客戶端驗收。前三者不能代替最後一層。
 
-0.1.47 候選已將冰箱共同 root 修復凍結為新配對身份，讓上下兩個方塊使用同一樣本，仍由各自 frame 決定門角。四個 root × 44 個 door pose 共 176 模型，active lower close 覆寫 upper，包含中性樣本。原生排序、非原子寫入、STOP／反轉差異與視覺驗收仍未關閉，見[來源測試與量測](validation/fridge-shared-root/README.md)及[.47 配對身份與驗證](validation/0.1.47-alpha.1/FRIDGE_SHARED_ROOT.md)。
+0.1.47 候選已將冰箱共同 root 修復凍結為新配對身份，讓上下兩個方塊使用同一樣本，仍由各自 frame 決定門角。四個 root × 44 個 door pose 共 176 模型，active lower close 覆寫 upper，包含中性樣本。原生排序、非原子寫入、STOP／反轉差異與視覺驗收仍未關閉，見[來源測試與量測](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)及[.47 配對身份與驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.47-alpha.1/FRIDGE_SHARED_ROOT.md)。
 
 ## 核心玩法
 
-0.1.44 來源候選補上隨身紙單／外帶包的 5 分鐘、1 分鐘及逾時具名提醒，狀態保存在實體物品，不要求選中；新打包物不繼承紙單的提醒旗標。沿用每 20 tick 排程，通常比 Java 逐 tick 觀察晚不到 20 tick；一般背包最多 36 格，餐盤、掉落物及世界容器不走此提醒。保留紀錄會擋掉已完成／取消／已打包補印紙單；孤立紙單不提醒，自含期限的孤立包裹仍提醒，但不能重建已裁掉的完成／取消歷史。這些防舊物政策、臨時查表成本及保存／聊天非原子性都是明示適配，並非 Java 100% 等同。見[來源驗證與界線](validation/0.1.44-alpha.1/CARRIED_ORDER_ALERTS.md)。
+0.1.44 來源候選補上隨身紙單／外帶包的 5 分鐘、1 分鐘及逾時具名提醒，狀態保存在實體物品，不要求選中；新打包物不繼承紙單的提醒旗標。沿用每 20 tick 排程，通常比 Java 逐 tick 觀察晚不到 20 tick；一般背包最多 36 格，餐盤、掉落物及世界容器不走此提醒。保留紀錄會擋掉已完成／取消／已打包補印紙單；孤立紙單不提醒，自含期限的孤立包裹仍提醒，但不能重建已裁掉的完成／取消歷史。這些防舊物政策、臨時查表成本及保存／聊天非原子性都是明示適配，並非 Java 100% 等同。見[來源驗證與界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.44-alpha.1/CARRIED_ORDER_ALERTS.md)。
 
-0.1.43 來源候選補上餐廳命名收費：目前無自訂名稱免費，有名稱時每次確認（包含同名及清除）收 1 單位目前實物貨幣；清除後下次命名恢復免費。僅店主或本移植既有管理員覆寫可操作，普通員工不可改名。新舊 JSON／portable 的名稱區別、保存失敗退款及不可保證的原生交易界線見 [命名修復驗證](validation/0.1.43-alpha.1/RESTAURANT_RENAME.md)。此段不代表已發布版本或原生／客戶端驗收。
+0.1.43 來源候選補上餐廳命名收費：目前無自訂名稱免費，有名稱時每次確認（包含同名及清除）收 1 單位目前實物貨幣；清除後下次命名恢復免費。僅店主或本移植既有管理員覆寫可操作，普通員工不可改名。新舊 JSON／portable 的名稱區別、保存失敗退款及不可保證的原生交易界線見 [命名修復驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.43-alpha.1/RESTAURANT_RENAME.md)。此段不代表已發布版本或原生／客戶端驗收。
 
 0.1.42 接上 Java 全域 `deliveryRate`，預設 `0.3`，僅接受 `0..1` 有限 JSON 數字。沿用 Server／創造模式／`otc_admin` 的 `ordertocook:config` 入口；Java 已核對的是啟動時讀取全域設定檔，不是假設兩端有相同 GUI。零讓未來打單機候選全為堂食，一讓其全為外送；普通到店單仍是堂食。首次開業、管理員刷新及原生 tick 生成都在 canonical 身分檢查後套目前全域值。新機器與 portable 還原直接繼承；舊存檔、部分餐廳傳播或日後保存回退留下的舊 config 在下次生成時覆蓋，不復活舊物件。設定本身不重抽／重定型既有候選、已接、已備妥或已完成單，不改 proof、期限、承載物。缺值／無效欄位安全使用預設且不重寫文件，損壞文件保留並停止初始化。
 
-全域已提交、餐廳保存後續失敗時，仍以已提交值控制未來生成，不聲稱所有記錄一起原子提交。寫入後例外／讀回失敗可能保留新存檔但舊即時值，重載後才生效；.40 不確定原生結果界線與 .41 count-only 不遷移餐廳規則不變。未開放其他機率欄位，未改 core 取樣、機車或 NPC 生成，也未完成原生／客戶端驗收。[固定來源、紅綠測試及限制](validation/0.1.42-alpha.1/DELIVERY_RATE.md)。
+全域已提交、餐廳保存後續失敗時，仍以已提交值控制未來生成，不聲稱所有記錄一起原子提交。寫入後例外／讀回失敗可能保留新存檔但舊即時值，重載後才生效；.40 不確定原生結果界線與 .41 count-only 不遷移餐廳規則不變。未開放其他機率欄位，未改 core 取樣、機車或 NPC 生成，也未完成原生／客戶端驗收。[固定來源、紅綠測試及限制](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.42-alpha.1/DELIVERY_RATE.md)。
 
-0.1.40 接上 Java 全域 `countertopConsumeLeather`（預設 true）。管理員設定為 false 時，外送與選擇堂食袋的製作不查找／修改任何包裝架，食品與原生完整成品交易、權限、期限及 proof 仍核對；裝盤照常消耗乾淨盤。設定保存於同一世界屬性，表單關閉後才讀取最新值；缺值／錯誤型別安全預設 true，損壞文件保留而停止初始化。沒有新增每餐廳選項；該 .40 修正未接入機器數量或配送比例，機器數量與配送比例由後續修正分別補上。當時仍需台上空置的 PACK 限制已由 [0.1.52](#受阻台面的打包掉袋0152)補回；裝盤仍需空位。僅來源／adapter 驗證，非原生存檔、效能或客戶端驗收。[來源、設定與保存界線](validation/0.1.40-alpha.1/LEATHER_CONFIG.md)。
+0.1.40 接上 Java 全域 `countertopConsumeLeather`（預設 true）。管理員設定為 false 時，外送與選擇堂食袋的製作不查找／修改任何包裝架，食品與原生完整成品交易、權限、期限及 proof 仍核對；裝盤照常消耗乾淨盤。設定保存於同一世界屬性，表單關閉後才讀取最新值；缺值／錯誤型別安全預設 true，損壞文件保留而停止初始化。沒有新增每餐廳選項；該 .40 修正未接入機器數量或配送比例，機器數量與配送比例由後續修正分別補上。當時仍需台上空置的 PACK 限制已由 [0.1.52](#受阻台面的打包掉袋0152)補回；裝盤仍需空位。僅來源／adapter 驗證，非原生存檔、效能或客戶端驗收。[來源、設定與保存界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.40-alpha.1/LEATHER_CONFIG.md)。
 
-0.1.38 堂食打包來源修正：普通入口仍預設裝盤，蹲下點台可改選袋；canonical 訂單獨立保存 carrier 並與 proof 一起驗證。堂食袋保留堂食／到店報酬與統計，只走坐姿或站姿取餐，沒有用餐盤、髒盤或 boom。已備妥舊單缺 carrier 時按原 type 推定；擺放與交付不會把明確錯誤值降級為預設承載物。[來源、回歸與未驗證界線](validation/0.1.38-alpha.1/DINE_IN_TAKEOUT.md)。
+0.1.38 堂食打包來源修正：普通入口仍預設裝盤，蹲下點台可改選袋；canonical 訂單獨立保存 carrier 並與 proof 一起驗證。堂食袋保留堂食／到店報酬與統計，只走坐姿或站姿取餐，沒有用餐盤、髒盤或 boom。已備妥舊單缺 carrier 時按原 type 推定；擺放與交付不會把明確錯誤值降級為預設承載物。[來源、回歸與未驗證界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.38-alpha.1/DINE_IN_TAKEOUT.md)。
 
-0.1.37只減少最近餐廳查找與洗碗機視覺更新的重複世界讀取，沒有持久索引或權限／載入快取。正常選店、保存及加工不變；偶發cosmetic錯誤不再同回合重試，而在下一次正常更新重試。只證實來源API呼叫數，未測原生MSPT/TPS，#11性能仍未解。[數據與限制](validation/0.1.37-alpha.1/WORLD_READS.md)。
+0.1.37只減少最近餐廳查找與洗碗機視覺更新的重複世界讀取，沒有持久索引或權限／載入快取。正常選店、保存及加工不變；偶發cosmetic錯誤不再同回合重試，而在下一次正常更新重試。只證實來源API呼叫數，未測原生MSPT/TPS，#11性能仍未解。[數據與限制](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.37-alpha.1/WORLD_READS.md)。
 
-0.1.36只補到店的無可用已載入椅子分支：在任何實體配置前回報明確訊號，main僅從canonical餐廳撤回此次新單，仍保存已消耗序號／updatedAt及同tick刷新。舊pending與排程重試保留；其餘undefined／例外仍走原流程，不擴成不確定原生結果的刪單。不是完整admission／清理原子性或POI性能修復。[回歸與界線](validation/0.1.36-alpha.1/WALKIN_ADMISSION.md)。
+0.1.36只補到店的無可用已載入椅子分支：在任何實體配置前回報明確訊號，main僅從canonical餐廳撤回此次新單，仍保存已消耗序號／updatedAt及同tick刷新。舊pending與排程重試保留；其餘undefined／例外仍走原流程，不擴成不確定原生結果的刪單。不是完整admission／清理原子性或POI性能修復。[回歸與界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.36-alpha.1/WALKIN_ADMISSION.md)。
 
-0.1.35把普通機器訂單的已註冊椅子選取改為固定Java的x↑、z↑、y↓首合格順序，保留metadata過濾與首個合格即停止方塊驗證；到店顧客隨機池不變。未加入Java世界方塊掃描、顯式fluid／世界Y規則或heightmap隨機fallback，不宣稱完整生成還原、原生性能或客戶端驗收。[來源與回歸](validation/0.1.35-alpha.1/NORMAL_CHAIR_SCAN.md)。
+0.1.35把普通機器訂單的已註冊椅子選取改為固定Java的x↑、z↑、y↓首合格順序，保留metadata過濾與首個合格即停止方塊驗證；到店顧客隨機池不變。未加入Java世界方塊掃描、顯式fluid／世界Y規則或heightmap隨機fallback，不宣稱完整生成還原、原生性能或客戶端驗收。[來源與回歸](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.35-alpha.1/NORMAL_CHAIR_SCAN.md)。
 
-0.1.34在機器計時器最終保存前核對餐廳是否仍為store的canonical物件，防止顧客保存失敗、回滾後又提交過期狀態。它保護最後成功提交的快照，不改一般spawn miss的pending／冷卻，也不保證整tick原子性。Java到店admission差異仍未解；沒有POI性能或原生／客戶端驗收結論。[回歸與界線](validation/0.1.34-alpha.1/CANONICAL_COMMIT.md)。
+0.1.34在機器計時器最終保存前核對餐廳是否仍為store的canonical物件，防止顧客保存失敗、回滾後又提交過期狀態。它保護最後成功提交的快照，不改一般spawn miss的pending／冷卻，也不保證整tick原子性。Java到店admission差異仍未解；沒有POI性能或原生／客戶端驗收結論。[回歸與界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.34-alpha.1/CANONICAL_COMMIT.md)。
 
-0.1.33補正到店生成／接單前置椅子範圍為水平24／Y±8，和顧客服務一致；到店顧客的空椅選取改為通過載入／佔用／空間驗證後等機率選取，不固定取最近。冰箱sphere／供應架cube不變。沒有POI性能結論或客戶端驗收；生成失敗時的訂單生命週期仍是分開的待辦。[驗證](validation/0.1.33-alpha.1/CHAIR_PARITY.md)。
+0.1.33補正到店生成／接單前置椅子範圍為水平24／Y±8，和顧客服務一致；到店顧客的空椅選取改為通過載入／佔用／空間驗證後等機率選取，不固定取最近。冰箱sphere／供應架cube不變。沒有POI性能結論或客戶端驗收；生成失敗時的訂單生命週期仍是分開的待辦。[驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.33-alpha.1/CHAIR_PARITY.md)。
 
-0.1.32將選牌與升級／收益分開：有效綁定保留；初選與失效重選使用水平24圓形、Y±8，依營養、3D距離及Java掃描順序決定。另保存附近單牌最高營養，訂單菜品仍取已綁菜單，不合併多牌營養。權限與未載入保護維持，未整合POI。[來源及回歸](validation/0.1.32-alpha.1/BOARD_SELECTION.md)。
+0.1.32將選牌與升級／收益分開：有效綁定保留；初選與失效重選使用水平24圓形、Y±8，依營養、3D距離及Java掃描順序決定。另保存附近單牌最高營養，訂單菜品仍取已綁菜單，不合併多牌營養。權限與未載入保護維持，未整合POI。[來源及回歸](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.32-alpha.1/BOARD_SELECTION.md)。
 
-0.1.31補正菜單換綁與候選報酬變更的持久化，涵蓋閒置、取消／失敗升級及空菜單刷新；已綁立牌未載入時保留快照、延後相關操作，且不阻止已到期訂單先保存。選牌範圍／排序不變，未整合POI或宣稱性能改善。[驗證與限制](validation/0.1.31-alpha.1/MENU_PERSISTENCE.md)。
+0.1.31補正菜單換綁與候選報酬變更的持久化，涵蓋閒置、取消／失敗升級及空菜單刷新；已綁立牌未載入時保留快照、延後相關操作，且不阻止已到期訂單先保存。選牌範圍／排序不變，未整合POI或宣稱性能改善。[驗證與限制](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.31-alpha.1/MENU_PERSISTENCE.md)。
 
-0.1.30獨立修正設備在認領前先驗餐廳權限，以及操作台兩種供應架的每軸±5立方範圍（含角落）；冰箱預設球形搜尋不變。保留既有供應架選取順序，未接入仍為Draft的POI路線或宣稱性能改善。[來源回歸與界線](validation/0.1.30-alpha.1/STATION_BOUNDARIES.md)。
+0.1.30獨立修正設備在認領前先驗餐廳權限，以及操作台兩種供應架的每軸±5立方範圍（含角落）；冰箱預設球形搜尋不變。保留既有供應架選取順序，未接入仍為Draft的POI路線或宣稱性能改善。[來源回歸與界線](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.30-alpha.1/STATION_BOUNDARIES.md)。
 
 | 原作特性 | 候選來源狀態 | 實作與差異 |
 | --- | --- | --- |
-| 拆除與重放 | 已實作並適配 | 立牌完整菜單快照、打單機原店主／員工／等級／全部統計隨掉落物保存；個人帳簿由原世界對帳，不複製到物品；重放不複製訂單、顧客或髒盤。兩種設備每格一個；原生命令破壞回呼、完整metadata及同QA世界重啟已通過；重放用fixture actor走正式adapter，玩家輸入未確認。見 [原生報告](validation/0.1.10-alpha.1/PORTABLE_NATIVE.md)。 |
+| 拆除與重放 | 已實作並適配 | 立牌完整菜單快照、打單機原店主／員工／等級／全部統計隨掉落物保存；個人帳簿由原世界對帳，不複製到物品；重放不複製訂單、顧客或髒盤。兩種設備每格一個；原生命令破壞回呼、完整metadata及同QA世界重啟已通過；重放用fixture actor走正式adapter，玩家輸入未確認。見 [原生報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.10-alpha.1/PORTABLE_NATIVE.md)。 |
 | 立牌決定菜單 | 已實作 | 每牌最多150種；不耗材範本、按每道一份營養；在允許的附近牌中取最高營養單牌。 |
-| 五階候選單 | 已實作並適配 | 刷新按營業中的原生機器tick累計並保存，暫停／停止模擬／關服不補算；同QA原生seed4／restart7及真離區停止／恢復通過，見[機器計時](validation/0.1.21-alpha.1/MACHINE_TIMING.md)。原權重50/25/15/8/2、菜種數與每種數量範圍、等級加成。不同平台亂數序列不逐位相同。 |
+| 五階候選單 | 已實作並適配 | 刷新按營業中的原生機器tick累計並保存，暫停／停止模擬／關服不補算；同QA原生seed4／restart7及真離區停止／恢復通過，見[機器計時](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.21-alpha.1/MACHINE_TIMING.md)。原權重50/25/15/8/2、菜種數與每種數量範圍、等級加成。不同平台亂數序列不逐位相同。 |
 | 接單互斥 | 已實作 | 接打單機的一張後取消同輪其他普通候選，到店單獨立。 |
 | 普通、加急、外送、遠距 | 已實作 | 36000／12000世界tick（20 TPS時30／10分鐘），關服不倒數；30%基礎配送、配送中10%遠距、50–450與1500–3000格等來源常數。 |
 | 到店顧客 | 已實作並適配；來單修正為未部署來源草稿 | 到店等待按營業機器 callback 遞減；預設每 1201 tick 抽已購買等級的機率，必須有空椅。2026-11-10 移除空菜單、32 張未結單與餐廳顧客 64 格玩家門檻，未改原間隔／機率；沒有執行測試或觀察畫面。完整條件及剩餘界線由[來單規則](UPSTREAM_RULES.md#來客與來單節奏)維護。 |
@@ -111,7 +111,7 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 | 菜品模型的逐段變化 | 已實作並適配 | stage 0 使用原放盤食物模型、材質與 0.5 秒 `maked` 動畫；按原生方塊計數第15／60／80／100 tick依次切換該型1–4階段。10 種 ×4 形狀由原像素 entity atlas 顯示，第 4 階段為髒盤。區域停止模擬及關服時不補算進度；保存後重開接續計數。 |
 | 收盤與洗碗循環 | 收盤已實作；多人手洗來源已修，原作輸入未還原 | 髒盤持續留在用餐位置，店主／員工點餐盤或下方桌面取回；打破餐盤及滿包回收時落地一盤；裝盤交付時同一位置先清舊盤；打包堂食不占用桌面，不留下髒盤。食品第100 tick前收盤同樣返一個髒盤，並按原生查詢順序中斷盤周圍方盒內第一位進食者約0.5秒；可能是另一桌，其食品進度保持原值。多人手洗共用盤數、各人進度、完成保存／交付與清理，以及仍保留的點擊／視線／計時差距，統一見[洗碗池行為](RUNTIME_ADAPTATIONS.md#洗碗池及洗碗機)；尚無本題客戶端觀察。 |
 | 8級餐廳 | 已實作 | Lv0起步、原成本／營養門檻；營養下降使收益福利降階，不退款已買等級。 |
-| 金幣、小費及排行 | 已實作並適配 | 1/5/20/100/10000 面額、可回滾找零、多維統計；雨天由穩定 weatherChange 事件追蹤。「好吃到爆炸」加賞在顧客原生計數120 tick完成後另付；提前收盤按原作的附近查找中斷第一位進食者並取消其加賞；離線者不收個人幣／收益但餐廳照記加賞。舊版已支付餐點不重付。見[計時與付款範圍](validation/0.1.18-alpha.1/LOADED_MEALS.md)。 |
+| 金幣、小費及排行 | 已實作並適配 | 1/5/20/100/10000 面額、可回滾找零、多維統計；雨天由穩定 weatherChange 事件追蹤。「好吃到爆炸」加賞在顧客原生計數120 tick完成後另付；提前收盤按原作的附近查找中斷第一位進食者並取消其加賞；離線者不收個人幣／收益但餐廳照記加賞。舊版已支付餐點不重付。見[計時與付款範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.18-alpha.1/LOADED_MEALS.md)。 |
 | 「好吃到爆炸」 | 已實作並適配 | 普通椅上堂食 10% 機率、加賞 1–4＋實際餐廳級別，使用原120 tick動作；不造成真實爆炸、傷害或方塊破壞。 |
 | 特殊彩蛋人物 | 已實作並適配 | 原七人姓名／帳號／UUID、預設10%抽選、紅色姓名、特殊小費與60%驚喜動作已接入普通和到店訂單，選定後隨訂單保存，不在重生時重抽。後續未版本化來源以七個官方 UUID 的原 PNG 快照選擇正確模型，Assumine 舊式64×32另有鏡像UV骨架；自訂皮膚預設關閉、經生成器註冊後可切換，特殊人物優先。[實作與限制](CUSTOMER_SKINS.md)。非即時下載，尚未部署／觀察。普通顧客用原姓名名單、預設50%窄版比例。 |
 | 原作進度 | 已實作 11／11 並適配 | 包內個人清單／通知，不是 Xbox 平台成就、不加獎勵。依實際交餐玩家累積結算；首單／加急／遠距、三個收益門檻、放置機器／洗碗機升級／八星／金牌均已接線。逾時包裹由原生食用完成事件解鎖，零營養／零飽和；新包裹自帶到期時間，訂單歷史裁剪後仍可食用。詳見 [PROGRESSION.md](PROGRESSION.md)。 |
@@ -134,24 +134,24 @@ Java 要雙手空、開始時瞄準有盤的池子，按住使用並在放開時
 
 沿用 .39 幾何：其他機器的「舊位置減新放置位置」，每軸都落在 **[-24, +25]**（含邊界）才計入，不分店主／員工／管理員；自身座標不計。不是半徑 24 的球，也不是對稱 ±24 盒。每次直接讀最新全域值，不使用附近餐廳、店主或 portable 的 config。只遍歷當前 canonical 登記記錄，先篩同維度及座標，再讀仍為打單機的方塊，達指定數量即停；不排序、不快取、不掃描 125000 個世界格。較大上限可能讀取更多登記候選，這不是原生效能或 POI 改善的證據。
 
-設備綁定／權限用的 `nearestRestaurant` 球形半徑 24、排序及權限保持不變；密集佈局可能改變共用設備選中的最近餐廳。未登記／未載入實體機器的探索仍未實作。取消仍在可取消的同步 preflight，保留 portable 完整原物品及移除日誌；沒有加入預約、退款或事後拆機。兩次 preflight 先於兩次完成回呼的合成排序限制仍存在，尚非原生已證實競態。設定寫入前失敗或靜默省略不改當前限制；寫入後例外／讀回失敗等不確定結果仍不保證原子性。[固定來源、紅綠回歸及未驗證範圍](validation/0.1.41-alpha.1/MACHINE_COUNT.md)。
+設備綁定／權限用的 `nearestRestaurant` 球形半徑 24、排序及權限保持不變；密集佈局可能改變共用設備選中的最近餐廳。未登記／未載入實體機器的探索仍未實作。取消仍在可取消的同步 preflight，保留 portable 完整原物品及移除日誌；沒有加入預約、退款或事後拆機。兩次 preflight 先於兩次完成回呼的合成排序限制仍存在，尚非原生已證實競態。設定寫入前失敗或靜默省略不改當前限制；寫入後例外／讀回失敗等不確定結果仍不保證原子性。[固定來源、紅綠回歸及未驗證範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.41-alpha.1/MACHINE_COUNT.md)。
 
 ## 設備、畫面及操作
 
-粒子初始化的當前來源修復及驗證範圍見 [0.1.29粒子修復](validation/0.1.29-alpha.1/PARTICLES.md)；客戶端新日誌仍須與來源測試、舊BDS結果分開判讀。
+粒子初始化的當前來源修復及驗證範圍見 [0.1.29粒子修復](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.29-alpha.1/PARTICLES.md)；客戶端新日誌仍須與來源測試、舊BDS結果分開判讀。
 
 | 項目 | 保留內容 | 已知差異／待驗收 |
 | --- | --- | --- |
 | 打單機／立牌／桌椅／架子 | 原模型紋理、朝向、容量可見狀態、音效 | 打單機改為完整 Geo 機身與原材質，16 個列印姿態加 idle／waiting 共 18 個；紙張依普通候選單持續顯示。各方向 UV 仍須實機確認。菜單及店主／員工／等級／統計已隨掉落物保存，見上方「拆除與重放」；放置座標識別仍不同於 Java 數字機器 ID。 |
 | 外賣袋 | 完整原放置 Geo、專用材質、11 個姿態 | 原 0.5 秒放置動作逐 tick 取樣；既有方塊預設為完成姿態。區塊卸載時暫停，有限姿態的畫面節奏仍待實機比對。 |
-| 洗碗檯水面 | 原 renderer 的 10×9 像素平面、Y=15.08、完整原 UV／alpha；0–10 盤世界狀態均包含，物品保留乾檯 | 為符合原生同方塊材質規則，世界材質全部改用 blend；兩面、透明排序、池壁／盤子遮擋及乾檯 item_visual 尚待原生客戶端驗收。[來源與測試](validation/UNRELEASED-washingtable-water.md)。 |
+| 洗碗檯水面 | 原 renderer 的 10×9 像素平面、Y=15.08、完整原 UV／alpha；0–10 盤世界狀態均包含，物品保留乾檯 | 為符合原生同方塊材質規則，世界材質全部改用 blend；兩面、透明排序、池壁／盤子遮擋及乾檯 item_visual 尚待原生客戶端驗收。[來源與測試](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md)。 |
 | 冰箱 | 上 27／下 54 格原生方塊容器、上下門獨立；蹲下空手點擊可整理目前那層 | 整理依 Java `RefrigeratorScreenHandler.compactRefrigerator` 的初次出現順序分組，僅合併 native 可堆疊物品並保留 metadata；寫入失敗回復已觸及格子。`native-fridge.test.js` 13項通過；BDS1.26.60.6首次7項、同世界重啟4項通過，真實cargo含名稱、lore、自訂資料、耐久與keepOnDeath。控制入口由實際adapter測試，未宣稱真人輸入或GUI畫面驗收。仍無食品限定槽、每格 128 件及內部食品陳列；原生容器已開啟時無法強制關閉。 |
 | 洗碗機 | 16 盤容量、原 phase／時間、82 個門／抽屜姿態 | 批次存取失敗保留物品，補回非均勻機身變形、原盤數可見規則與 `empty_out` 預覽。預覽由合資格玩家共用方塊狀態，與 Java 每客戶端獨立預覽不同；旋轉子部件的剩餘剪切誤差與有限取樣詳見素材說明。 |
-| 三槽爐灶 | 原生方塊7槽：0–2輸入、3燃料、4–6配對輸出；共用200 tick，保留實際產量、堵塞、換料重置與保存；15／5／8 tick獨立爐火 | Forge／NeoForge 原作確有七槽 GUI。沿 Bedrock 原生容器移物；專用七槽布局已由生成源接入，燃燒／進度條、燃料限定和輸出槽放入鎖仍缺。首次互動沿原規則認領，若此次開啟被攔截則提示再次點擊；不再用按鈕列表或手持直接扣物。舊 helper 原生逐槽移入並成功保存後才退役，異常保留貨物。原版9條＋有效安裝時煙火2條，其他供應商沿既有smoking契約；爐火來源與其餘畫面限制見[來源驗證](validation/stove-ignition/README.md)。本次只完成來源審閱與正常布局生成，未執行測試或觀察客戶端 GUI。 |
+| 三槽爐灶 | 原生方塊7槽：0–2輸入、3燃料、4–6配對輸出；共用200 tick，保留實際產量、堵塞、換料重置與保存；15／5／8 tick獨立爐火 | Forge／NeoForge 原作確有七槽 GUI。沿 Bedrock 原生容器移物；專用七槽布局已由生成源接入，燃燒／進度條、燃料限定和輸出槽放入鎖仍缺。首次互動沿原規則認領，若此次開啟被攔截則提示再次點擊；不再用按鈕列表或手持直接扣物。舊 helper 原生逐槽移入並成功保存後才退役，異常保留貨物。原版9條＋有效安裝時煙火2條，其他供應商沿既有smoking契約；爐火來源與其餘畫面限制見[來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/stove-ignition/README.md)。本次只完成來源審閱與正常布局生成，未執行測試或觀察客戶端 GUI。 |
 | 顧客 | 兩款原皮膚／骨架、等待與坐姿各 4 變體、7 個 action | idle 權重 55／15／15／15，完成片段後再選變體；action 按原生實體已模擬的tick定位，保留12／40／60／120／110／10 tick時長及保存進度。2026-11-10 [`convert_assets.py`](../tools/convert_assets.py) 來源草稿以真乘座關係選坐姿，使用原生 controller state time 重播原片段，移除無動畫的 select／reset 和未使用的自製 walk；已生成相關 RP，未執行測試、未部署或觀察修後畫面。後續來源已另取得七個有來源/hash的官方玩家皮膚快照，非即時下載，仍未部署或觀察，見 [顧客皮膚](CUSTOMER_SKINS.md)。 |
-| 用餐餐盤 | 原生方塊、原兩層碰撞、40個進食模型；stage 0沿用原食物與放盤短動畫 | 舊記錄及token保留，穩定階段舊helper會移除；點取／拆除走唯一領取記錄。Java 用餐中或完成後刻意回傳新髒盤；未交付成品的完整物品另見[展示餐點保存](#未交付的展示餐點)。選取框是兩層形狀的外接長方體，原作沒有重力。用餐部分見[原生餐盤](validation/0.1.15-alpha.1/NATIVE_PLATE.md)，不由服務端推定客戶端聲畫。 |
-| 椅子／玩家動作 | 原安坐循環、拍手全身／前臂／足端轉換、手洗身體及獨立FP雙臂 | 原生整臂／整腿匹配分段來源的兩端；手洗FP補回臂長及肩端補位，拍手TP／FP分開，安坐保持同一身體高度。可見性仍須共享player/controller接線；單包不保證空手左臂。真肘／膝、Java ACTION絕對校準、Slim／客製骨架及可見姿勢／停止仍未完成或未確認。沒有player.json覆寫；目前範圍見[玩家來源與骨架](#玩家動作的來源與骨架)、[手洗FP](#手洗第一人稱左臂)及[安坐與拍手](#安坐與拍手)。[020](validation/0.1.20-alpha.1/PLAYER_POSES.md)／[013](validation/0.1.13-alpha.1/CHAIR_CLAP.md)原生證據保留原範圍，不回填新畫面結論。 |
-| 小電驢 | 原Java模型、四車色、保溫箱、燈面、喇叭 | 原生載具物理及按鍵；現版未綁把手／前輪轉向，輪轉以無方向累積距離驅動，與 Java 的帶方向內部速度、倒車及碰撞語義不同，見[來源與GUI對照](validation/visual-audio/MOTORCYCLE_VISUAL_BINDING_20261108.md)。燈面發光但不照亮地形。原騎車自動頭盔屬玩家渲染層，本版未重建該層及完整玩家姿勢。 |
+| 用餐餐盤 | 原生方塊、原兩層碰撞、40個進食模型；stage 0沿用原食物與放盤短動畫 | 舊記錄及token保留，穩定階段舊helper會移除；點取／拆除走唯一領取記錄。Java 用餐中或完成後刻意回傳新髒盤；未交付成品的完整物品另見[展示餐點保存](#未交付的展示餐點)。選取框是兩層形狀的外接長方體，原作沒有重力。用餐部分見[原生餐盤](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.15-alpha.1/NATIVE_PLATE.md)，不由服務端推定客戶端聲畫。 |
+| 椅子／玩家動作 | 原安坐循環、拍手全身／前臂／足端轉換、手洗身體及獨立FP雙臂 | 原生整臂／整腿匹配分段來源的兩端；手洗FP補回臂長及肩端補位，拍手TP／FP分開，安坐保持同一身體高度。可見性仍須共享player/controller接線；單包不保證空手左臂。真肘／膝、Java ACTION絕對校準、Slim／客製骨架及可見姿勢／停止仍未完成或未確認。沒有player.json覆寫；目前範圍見[玩家來源與骨架](#玩家動作的來源與骨架)、[手洗FP](#手洗第一人稱左臂)及[安坐與拍手](#安坐與拍手)。[020](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.20-alpha.1/PLAYER_POSES.md)／[013](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.13-alpha.1/CHAIR_CLAP.md)原生證據保留原範圍，不回填新畫面結論。 |
+| 小電驢 | 原Java模型、四車色、保溫箱、燈面、喇叭 | 原生載具物理及按鍵；現版未綁把手／前輪轉向，輪轉以無方向累積距離驅動，與 Java 的帶方向內部速度、倒車及碰撞語義不同，見[來源與GUI對照](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/MOTORCYCLE_VISUAL_BINDING_20261108.md)。燈面發光但不照亮地形。原騎車自動頭盔屬玩家渲染層，本版未重建該層及完整玩家姿勢。 |
 | 原始美術 | 67原PNG、12原OGG原樣保留；原geo／動畫正規化存档 | 保存未使用片段不等於其在玩法中已被觸發；動畫清單詳見ASSET_PROVENANCE。 |
 
 ## 機車第一人稱乘座座標
@@ -192,11 +192,11 @@ Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCoo
 
 原作分界：[Forge 操作台](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/TakeoutBoxBlockEntity.java) 存放待取的成品 copy；[FoodPlateBlock](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/FoodPlateBlock.java)／[BlockEntity](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 完整保存及回傳。顧客用餐後，提早回收／拆除及100tick完成都換新髒盤。[NeoForge1.21.1 Block](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/main/java/cn/breezeth/ordertocook/block/FoodPlateBlock.java)及[BlockEntity](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 已分別核對相同分界。本次不改用餐髒盤流程，也不為原作本來就消耗的每件原料保存 metadata。
 
-2026-11-06 正式 adapter 反例：正常製作並取走成品，用 [ItemStack nameTag／setLore／非堆疊 setDynamicProperty](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/itemstack?view=minecraft-bedrock-stable) 加資料，再正常擺放取回。修前名稱、lore、自訂資料全失，修後餐盤及共用 adapter 的外送袋都保留；並驗證失敗回復、掉落不重建、舊展示採用及移物後不重造。這不是任意 NBT 或手造 BlockEntity 反例。[0.1.25原生證據](validation/0.1.25-alpha.1/DISPLAY_STACKS.md) 已核真ItemStack／native container、正式adapter取放、真destroy／ID替換唯一掉落、同QA世界正常重啟、空槽不重造及舊link採用。真Player輸入／GUI與client畫面不在本次範圍。
+2026-11-06 正式 adapter 反例：正常製作並取走成品，用 [ItemStack nameTag／setLore／非堆疊 setDynamicProperty](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/itemstack?view=minecraft-bedrock-stable) 加資料，再正常擺放取回。修前名稱、lore、自訂資料全失，修後餐盤及共用 adapter 的外送袋都保留；並驗證失敗回復、掉落不重建、舊展示採用及移物後不重造。這不是任意 NBT 或手造 BlockEntity 反例。[0.1.25原生證據](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.25-alpha.1/DISPLAY_STACKS.md) 已核真ItemStack／native container、正式adapter取放、真destroy／ID替換唯一掉落、同QA世界正常重啟、空槽不重造及舊link採用。真Player輸入／GUI與client畫面不在本次範圍。
 
 ## 玩家動作的來源與骨架
 
-本批反例、執行版本與來源檢查結果見 [0.1.26 驗證](validation/0.1.26-alpha.1/PLAYER_ACTIONS.md)。
+本批反例、執行版本與來源檢查結果見 [0.1.26 驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.26-alpha.1/PLAYER_ACTIONS.md)。
 
 目前共用 `tools/convert_assets.py::player_action_pose`／`player_limb_pose` 轉換洗盤、安坐與拍手。body根位移／縮放轉到native root；原head、手臂是torso的同級，native則在body下面，因此手洗先消除父torso變換，避免重算一次。native腿在root下；腿網格／pivot中心為±1.9，原rig為±2，已修正原先0.1像素的中心差。拍手／安坐使用原body下移2像素，前臂與foot的旋轉／位移參與末端目標。這是模型局部位置的轉換；沒有改玩家碰撞、椅子世界錨點或直接照抄Java世界高度。
 
@@ -228,7 +228,7 @@ classic／slim 的來源及目前機車 selector 見 [玩家來源文件](PLAYER
 
 測試執行真生成器並擾動原左臂來源，確認左臂跟隨自己的資料、右側與其他骨骼不變；既有身體／端點正向計算仍保留。實際生成的 boolean／assignment expression 亦以相同 JavaScript 子集執行，驗證 FP／TP／VR／UI、兩手持物、時間邊界、未定義旗標及停止清除。這是來源與條件測試，並非原生 Molang 執行或 renderer 求值順序的證明。
 
-`appliances.js`、洗盤取物／數量／取消／付款及 BP API 請求均未改，沿用 [0.1.20 原生 API 接受與 session 證據](validation/0.1.20-alpha.1/player-poses-native.json)，不為新 bone／Molang 字串重開同一 headless BDS。所選 client 對注入 clip → part visibility 的同幀傳遞、左臂落點、換視角與可見停止仍未觀察，不新增真人等待門檻。
+`appliances.js`、洗盤取物／數量／取消／付款及 BP API 請求均未改，沿用 [0.1.20 原生 API 接受與 session 證據](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.20-alpha.1/player-poses-native.json)，不為新 bone／Molang 字串重開同一 headless BDS。所選 client 對注入 clip → part visibility 的同幀傳遞、左臂落點、換視角與可見停止仍未觀察，不新增真人等待門檻。
 
 ## 安坐與拍手
 
@@ -254,7 +254,7 @@ Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製�
 | Jade 顯示（Java 可選相容） | 未發布來源已移除自加的設備視線 action bar；手洗操作回饋、外送導航及互動後訊息保留。來源依據與未部署界線見[設備準星資訊](RUNTIME_ADAPTATIONS.md#設備準星資訊與個人進度)。 |
 | 女僕、航空學等API | 沒有直接移植。需要對相應基岩附加包建立各自的協議。 |
 | 多人資料 | 餐廳、設備與個人進度用固定 UUID 下的分片 world dynamic properties；冰箱與新爐灶實物在方塊原生 inventory，載具沿用實體 inventory；爐灶舊 helper 遷移未完成時保留原來源。兩 buffer 最後提交 manifest；原生容器已開視窗不具有即時撤權保證。 |
-| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；門姿態與廚電剩餘 tick 恢復。執行範圍見 [本輪報告](validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
+| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；門姿態與廚電剩餘 tick 恢復。執行範圍見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
 
 存檔分片保證單筆記錄切換完整快照；**世界磁碟、玩家背包、方塊庫存和實體庫存並不是可跨服務提交的同一筆資料庫交易**。目前同步操作預檢及回退能防止常見競態／扣物失敗，不能把它描述成任何強制斷電時刻都絕不丟失物品的保證。
 
@@ -273,7 +273,7 @@ Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製�
 3. 調校載具碰撞與輸入、完成手機／控制器操作及跨區塊重啟測試。
 4. 實機比對餐盤放置與全部階段、7 個顧客 action、打單機／外賣袋及有限取樣廚電動畫；核對修正後的 easing、機身變形、音效和粒子時序，再逐項建立其他基岩料理／貨幣包的聯動。
 
-0.1.5-alpha.1 的原生容器與控制項執行結果見 [本輪報告](validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不能由原生服務端探針推定 GUI 已驗收。歷史 alpha.3 交接入口為 [DOT_HANDOFF.md](DOT_HANDOFF.md)，完整舊基線在 [PLAYTEST.md](PLAYTEST.md)；[VALIDATION.md](VALIDATION.md) 保留舊版指紋及實際結果，均不可直接套用到本輪。
+0.1.5-alpha.1 的原生容器與控制項執行結果見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不能由原生服務端探針推定 GUI 已驗收。歷史 alpha.3 交接入口為 [DOT_HANDOFF.md](DOT_HANDOFF.md)，完整舊基線在 [PLAYTEST.md](PLAYTEST.md)；[VALIDATION.md](VALIDATION.md) 保留舊版指紋及實際結果，均不可直接套用到本輪。
 
 
 ## Order To Cook 專屬遊玩指南

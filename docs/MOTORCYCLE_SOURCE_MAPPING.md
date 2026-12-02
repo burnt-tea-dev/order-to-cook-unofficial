@@ -5,7 +5,7 @@ clearance below. It does not establish native Minecraft rendering parity,
 repair steering or unsigned-distance wheel animation,
 change input/movement behavior, or freeze a new runtime version.
 
-[Nine subsequent Blockbench before/candidate captures](validation/visual-audio/motorcycle-source-mapping-20261109/README.md)
+[Nine subsequent Blockbench before/candidate captures](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/motorcycle-source-mapping-20261109/README.md)
 show the static front-structure correction and four candidate color variants.
 Their exact fixtures, raw images and read-only verifier are preserved separately;
 they do not establish native rendering or vehicle behavior.

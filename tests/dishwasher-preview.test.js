@@ -40,7 +40,7 @@ test('looking with a dirty plate previews the original drawer without moving inv
 });
 
 test('offhand preview closes on permission loss and never opens a working dishwasher', () => {
-  const { env, service, block, station, player } = setup();
+  const { env, service, block, player } = setup();
   player.container.setItem(0, undefined);
   const getComponent = player.getComponent.bind(player);
   player.getComponent = id => id === 'minecraft:equippable'
@@ -49,8 +49,10 @@ test('offhand preview closes on permission loss and never opens a working dishwa
   env.ctx.canUseStation = () => false;
   advance(service, env, 2); assert.equal(value(block, 'phase'), 0);
   env.ctx.canUseStation = () => true;
-  station.appliance = { ...station.appliance, phase: 3, remainingTicks: 40, plates: 2 };
-  advance(service, env, 2); assert.equal(value(block, 'phase'), 3);
+  player.getComponent = getComponent;
+  player.container.setItem(0, new FakeItem('ordertocook:dirty_plate'));
+  service.onInteract(player, block);
+  advance(service, env, 2); assert.equal(value(block, 'phase'), 2);
   assert.equal(player.sounds.length, 1);
 });
 
@@ -91,14 +93,18 @@ test('no idle dishwasher skips player reads and clears the previous preview sess
   emptyService.tick(); advance(emptyService, empty, 20);
   assert.equal(emptyQueries, 0);
 
-  const { env, service, station, player } = setup();
+  const { env, service, block, station, player } = setup();
   let queries = 0;
   env.world.getAllPlayers = () => { queries++; return env.world.players; };
   service.tick(); assert.equal(queries, 1); assert.equal(player.sounds.length, 1);
-  station.appliance = { ...station.appliance, phase: 3, remainingTicks: 40, plates: 2 };
+  service.onInteract(player, block);
   env.system.currentTick += 2; service.tick();
   assert.equal(queries, 1, 'working appliances have no preview and need no player inventory clones');
-  station.appliance = { ...station.appliance, phase: 0, remainingTicks: 0, plates: 0 };
+  advance(service, env, 92);
+  assert.equal(station.appliance.phase, 5);
+  service.onInteract(player, block);
+  player.container.setItem(0, new FakeItem('ordertocook:dirty_plate'));
+  advance(service, env, 14);
   env.system.currentTick += 2; service.tick();
   assert.equal(queries, 2); assert.equal(player.sounds.length, 2, 'returning to idle begins a fresh preview');
 });

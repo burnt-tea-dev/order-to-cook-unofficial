@@ -36,6 +36,13 @@ export async function choose(player, title, body, buttons) {
   const result = await showForm(player, form);
   return result?.selection;
 }
+/** Toggles for a multiple choice; returns one boolean per option. */
+export async function chooseMany(player, title, options) {
+  const form = new ModalFormData().title(title);
+  for (const option of options) form.toggle(option.label, { defaultValue: option.selected === true });
+  const result = await showForm(player, form);
+  return result ? options.map((_, index) => result.formValues?.[index] === true) : undefined;
+}
 export async function textInput(player, title, label, initial = '') {
   const form = new ModalFormData().title(title).textField(label, '', { defaultValue: initial });
   const result = await showForm(player, form);

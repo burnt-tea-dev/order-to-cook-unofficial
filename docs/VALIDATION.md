@@ -2,17 +2,17 @@
 
 ## 0.1.19-alpha.1 世界tick訂單期限
 
-完整`npm run verify`518項、型別／JSON／配對打包通過。原生首次8項、同世界重開主流程8項、期限與食用續測4項通過；原observer槽位誤判保留，詳見[訂單期限範圍](validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。未首次安裝LIVE。
+完整`npm run verify`518項、型別／JSON／配對打包通過。原生首次8項、同世界重開主流程8項、期限與食用續測4項通過；原observer槽位誤判保留，詳見[訂單期限範圍](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.19-alpha.1/ORDER_DEADLINES.md)。未首次安裝LIVE。
 
 
 ## 0.1.18-alpha.1 原生料理計時
 
-完整 `npm run verify`：511項來源測試、型別、367 JSON與配對打包通過。原生交餐／同世界重開／停止模擬／舊資料轉換共37項通過；範圍與排程延遲見[原生料理計時](validation/0.1.18-alpha.1/LOADED_MEALS.md)。未首次安裝至LIVE。
+完整 `npm run verify`：511項來源測試、型別、367 JSON與配對打包通過。原生交餐／同世界重開／停止模擬／舊資料轉換共37項通過；範圍與排程延遲見[原生料理計時](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.18-alpha.1/LOADED_MEALS.md)。未首次安裝至LIVE。
 
 
 驗證日期：2026-10-10。**本輪 254／254 項回歸、stable API 型別、靜態資源檢查及可重現建置通過；原生 BDS 與真實客戶端未執行。** 客戶端測試交接文件已為 dot 準備，尚無其實機回報。
 
-[本輪 CI 工作](https://github.com/casama233/order-to-cook-unofficial/actions/runs/38016889591) · [機器可讀紀錄](validation/0.1.2-alpha.3/ci.json) · [dot 交接](DOT_HANDOFF.md) · [客戶端回報模板](validation/DOT_REPORT_TEMPLATE.md)
+[本輪 CI 工作](https://github.com/casama233/order-to-cook-unofficial/actions/runs/38016889591) · [機器可讀紀錄](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.2-alpha.3/ci.json) · [dot 交接](DOT_HANDOFF.md) · [客戶端回報模板](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/DOT_REPORT_TEMPLATE.md)
 
 ## 已執行的檢查
 
@@ -51,7 +51,7 @@ CI 保存安裝包的 commit：
 f77209e0fa441e7ee16d400d57d596556fd70f6eea8b73b3fcf0a14225c3b2c4
 ```
 
-算法依路徑排序，逐一對 `runtime/` 檔案的相對路徑、NUL 分隔符及原始內容計算 SHA-256。完整包清單見 [build-info.json](../artifacts/build-info.json)／[SHA256SUMS.txt](../artifacts/SHA256SUMS.txt)。
+算法依路徑排序，逐一對 `runtime/` 檔案的相對路徑、NUL 分隔符及原始內容計算 SHA-256。完整包清單見 [build-info.json](https://github.com/casama233/order-to-cook-unofficial/blob/66768e0a64b80a4226924cbe580e3144793796f9/artifacts/build-info.json)／[SHA256SUMS.txt](https://github.com/casama233/order-to-cook-unofficial/blob/66768e0a64b80a4226924cbe580e3144793796f9/artifacts/SHA256SUMS.txt)。
 
 `OrderToCook-Bedrock-0.1.2-alpha.3.mcaddon` 的 SHA-256：
 
@@ -96,9 +96,9 @@ main 測試確認單一 HUD 寫者把手洗／設備資訊與外送導航合併�
 ```sh
 npm ci --ignore-scripts
 npm run verify
-diff -u artifacts/build-info.json dist/build-info.json
+(cd dist && sha256sum --check SHA256SUMS.txt)
 ```
 
-接著在 `artifacts/` 執行 `sha256sum --check SHA256SUMS.txt`。需要準備新的版本下載檔時，先完成驗證再執行 `python tools/stage_artifacts.py`；工具保留歷史版本包及對應建置資訊。
+目前的候選建置將 `dist/` 上傳成 GitHub Actions 產物。歷史測試對應的提交與核對資料見上文。
 
 本輪沒有執行的 BDS 重現入口仍在 `tools/bedrock_smoke.py`，只應使用已準備好的獨立官方 BDS 測試目錄。dot 請依 [DOT_HANDOFF.md](DOT_HANDOFF.md) 先固定包與世界，再複製回報模板；所有未做的案例保留「未執行」或「阻塞」。

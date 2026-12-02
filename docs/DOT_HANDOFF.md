@@ -2,7 +2,7 @@
 
 **交接對象：dot。狀態：測試文件已準備；下列客戶端案例全部未執行，待實際填報。**
 
-本輪請先確認真實玩家能完成開店與交付，再檢查新增的設備準星資訊與個人進度。完整外觀、按鍵、觸控、控制器與多人清單仍以 [PLAYTEST.md](PLAYTEST.md) 為準；本文件提供執行順序及 alpha.3 增補，不將自動測試當成客戶端結果。每次執行複製 [DOT_REPORT_TEMPLATE.md](validation/DOT_REPORT_TEMPLATE.md) 填寫。
+本輪請先確認真實玩家能完成開店與交付，再檢查新增的設備準星資訊與個人進度。完整外觀、按鍵、觸控、控制器與多人清單仍以 [PLAYTEST.md](PLAYTEST.md) 為準；本文件提供執行順序及 alpha.3 增補，不將自動測試當成客戶端結果。每次執行複製 [DOT_REPORT_TEMPLATE.md](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/DOT_REPORT_TEMPLATE.md) 填寫。
 
 ## 1. 先固定要測的包
 
@@ -11,7 +11,7 @@
 | 移植版本 | `0.1.2-alpha.3` |
 | 行為包／資源包版本 | 兩包均為 `0.1.2`，沿用原有 UUID |
 | 整合安裝包 | [OrderToCook-Bedrock-0.1.2-alpha.3.mcaddon](../artifacts/OrderToCook-Bedrock-0.1.2-alpha.3.mcaddon) |
-| 來源及下載核對 | [build-info.json](../artifacts/build-info.json)、[SHA256SUMS.txt](../artifacts/SHA256SUMS.txt)；三者必須來自同一提交 |
+| 來源及下載核對 | [build-info.json](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts/build-info.json)、[SHA256SUMS.txt](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/artifacts/SHA256SUMS.txt)；三者必須來自同一提交 |
 | 測試 commit | 測試前填入完整 40 字元 SHA，附所下載檔案的固定提交連結 |
 | 實際 mcaddon SHA-256 | 對下載檔計算，與該提交的 SHA256SUMS 對照後填入報告 |
 | runtime 指紋 | 從同一提交的 build-info 複製 `runtimeTreeSha256`，與安裝包雜湊分開記錄 |
@@ -211,4 +211,4 @@ K-min、第二種行動平台、控制器或 Java 對照無法取得時，記明
 
 ## 2026-11-01：第一輪實機 checkpoint（非完成）
 
-新增 [限定客戶端結果](validation/0.1.2-alpha.3/client-20261101-linux-dot.md) 與 [11批待測單人集合](validation/0.1.2-alpha.3/REMAINING-SINGLEPLAYER.md)。上文為原始測試計畫，原「未執行」欄位保留歷史；實際只按新報告列明子項判定，不能把整列或全部裝置改為PASS。兩筆堂食及有限保存/收盤/手洗分支取得結果；冰箱幾何、洗盤粒子Molang、進度灰字仍FAIL。完整原件保持私人封存，本庫僅記去識別摘要；不代表全包可用或Java等價。
+新增 [限定客戶端結果](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.2-alpha.3/client-20261101-linux-dot.md) 與 [11批待測單人集合](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.2-alpha.3/REMAINING-SINGLEPLAYER.md)。上文為原始測試計畫，原「未執行」欄位保留歷史；實際只按新報告列明子項判定，不能把整列或全部裝置改為PASS。兩筆堂食及有限保存/收盤/手洗分支取得結果；冰箱幾何、洗盤粒子Molang、進度灰字仍FAIL。完整原件保持私人封存，本庫僅記去識別摘要；不代表全包可用或Java等價。

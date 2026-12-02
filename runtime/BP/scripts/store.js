@@ -16,12 +16,13 @@ const unreadableKeys = new Set();
 const savedSnapshots = new Map();
 const savedManifests = new Map();
 let ready = false;
+let stationChanged = _station => {};
 
 export function locationId(dimensionId, location) {
   return `${dimensionId.replace('minecraft:', '')}_${Math.floor(location.x)}_${Math.floor(location.y)}_${Math.floor(location.z)}`;
 }
 
-export function initStore() {
+export function initStore(onStationChanged = stationChanged) {
   if (ready) return;
   const keys = new Set(world.getDynamicPropertyIds());
   for (const key of keys) {
@@ -64,6 +65,7 @@ export function initStore() {
     }
   }
   ready = true;
+  stationChanged = onStationChanged;
 }
 
 function chunkKey(root, buffer, index) { return `${root}:part:${buffer}:${index}`; }
@@ -208,10 +210,16 @@ export function getStation(block, kind) {
   }
   return value;
 }
-export function saveStation(value) { return persist(STATION, stationsById, value); }
+export function saveStation(value) {
+  const result = persist(STATION, stationsById, value);
+  stationChanged(value);
+  return result;
+}
 export function deleteStation(value) {
   const id = typeof value === 'string' ? value : value.id;
+  const station = stationsById.get(id);
   remove(STATION, stationsById, id);
+  if (station) stationChanged(station);
 }
 
 export function loadedBlock(record) {

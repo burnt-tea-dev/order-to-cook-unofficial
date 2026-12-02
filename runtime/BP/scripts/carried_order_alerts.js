@@ -5,6 +5,7 @@ import { adoptOrderDeadline, orderCarrier } from './core.js';
 
 const P = 'ordertocook:';
 const PAPER = P + 'order', BAG = P + 'takeout_bag';
+export const ORDER_CARRIER_ITEMS = [PAPER, BAG];
 const RESTAURANT = P + 'restaurant', ORDER = P + 'order_id', PROOF = P + 'proof';
 const TICK = P + 'expires_tick', WALL = P + 'expires_at';
 export const ITEM_CUSTOMER_NAME = P + 'customer_name';
@@ -28,7 +29,7 @@ export function deadlineAlert(remainingTicks) {
 }
 
 function inspect(stack, getRestaurant, linkedOrders, time) {
-  if (![PAPER, BAG].includes(stack?.typeId) || stack.amount !== 1) return undefined;
+  if (stack.amount !== 1) return undefined;
   const restaurantId = stack.getDynamicProperty(RESTAURANT), orderId = stack.getDynamicProperty(ORDER);
   if (!validId(restaurantId) || !validId(orderId)) return undefined;
   const restaurant = getRestaurant(restaurantId);
@@ -92,7 +93,7 @@ function inspect(stack, getRestaurant, linkedOrders, time) {
  * throw: skip that slot and retry only at the next bounded pass. No rollback
  * rewrite is attempted because an uncertain native write must not replace it.
  */
-export function tickCarriedOrderAlerts(players, time, getRestaurant) {
+export function tickCarriedOrderAlerts(players, time, getRestaurant, onEmpty = _player => {}) {
   if (!validTick(time.tick)) return;
   const linkedOrders = new Map();
   for (const player of players) {
@@ -101,9 +102,12 @@ export function tickCarriedOrderAlerts(players, time, getRestaurant) {
       const container = player.getComponent('minecraft:inventory')?.container;
       if (!container?.isValid || !Number.isSafeInteger(container.size) || container.size < 0) continue;
       const slots = Math.min(36, container.size);
+      let mightCarry = false;
       for (let slot = 0; slot < slots; slot++) {
         try {
           const stack = container.getItem(slot);
+          if (!ORDER_CARRIER_ITEMS.includes(stack?.typeId)) continue;
+          mightCarry = true;
           const alert = inspect(stack, getRestaurant, linkedOrders, time);
           if (!alert) continue;
           if (alert.legacy) stack.setDynamicProperty(TICK, alert.tick);
@@ -119,8 +123,9 @@ export function tickCarriedOrderAlerts(players, time, getRestaurant) {
               { text: '§r' }
             ] });
           }
-        } catch { /* No rollback/replacement; inspect persisted flags next pass. */ }
+        } catch { mightCarry = true; /* Unreadable slot or failed write: retry next pass. */ }
       }
+      if (!mightCarry) onEmpty(player);
     } catch { /* Player/container unloaded; do not prevent other players' checks. */ }
   }
 }

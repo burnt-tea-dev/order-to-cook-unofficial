@@ -42,7 +42,7 @@ menus and orders without inventing hunger points. A drink contributes zero to
 menu progression and the hunger portion of rewards; existing base service,
 rush/delivery and settlement rules still apply. Quality, alcohol and effects do
 not introduce a separate reward multiplier. The
-[source audit](validation/UNRELEASED-drinks-source-audit.md) records actual drink
+[source audit](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-drinks-source-audit.md) records actual drink
 consumption and container-return paths, including the six juice buckets.
 
 Lookup order for newly selected items:
@@ -239,4 +239,4 @@ eating gap remains documented. Stove recipes, Cookery guide, currency and the
 supplier's dynamic plate/secret-skewer processes retain their existing behavior.
 
 Verification for this source change is recorded in
-[UNRELEASED-food-catalog.md](validation/UNRELEASED-food-catalog.md).
+[UNRELEASED-food-catalog.md](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-food-catalog.md).

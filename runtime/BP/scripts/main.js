@@ -22,7 +22,7 @@ import { inspectSenluoFood, matchesSenluoFoodSnapshot, snapshotMenuFood, menuFoo
 import { message, translate as tr, joinMessages, menuFoodText, foodAmountText } from './i18n.js';
 import { createFoodCatalog, connectFoodCatalog } from './food_catalog.js';
 import { guideBookScreen } from './guide_book.js';
-import { notify, choose, textInput, safely } from './ui.js';
+import { notify, choose, chooseMany, textInput, safely } from './ui.js';
 import { createEntityService } from './entities.js';
 import { createApplianceService } from './appliances.js';
 import { isFridge, isUpperFridge } from './native_fridge.js';
@@ -34,7 +34,8 @@ import { playEffects, playbackVolume, plateSound, freshMealEffects, newOrderEffe
 import { writePortableBlock, readPortableBlock } from './portable_blocks.js';
 import { createMachineTiming } from './machine_timing.js';
 import { defaultRestaurantName, restaurantNameIsDefault, sanitizeRestaurantName } from './restaurant_name.js';
-import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME } from './carried_order_alerts.js';
+import { SHOP_KINDS, SHOP_ADDONS, normalizeShopType, shopOrderPool, shopTypeCounts } from './shop_type.js';
+import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME, ORDER_CARRIER_ITEMS } from './carried_order_alerts.js';
 
 const PREFIX = 'ordertocook:';
 const ITEM_RESTAURANT = 'ordertocook:restaurant';
@@ -59,10 +60,17 @@ let ready = false;
 /** @type {any} */ let progression;
 /** @type {any} */ let machineTiming;
 const activeHudPlayers = new Set();
+/** @type {Set<string>} */
+const orderCarriers = new Set();
 const interactionTicks = new Map();
 // Cosmetic playback only: the restaurant/order store remains authoritative.
 // Java raises the paper for 20 ticks, then holds it through a 45-tick PRINTING state.
 const printerStarts = new Map();
+let printerTickPhase = 0;
+const menuChecks = new WeakMap();
+/** @type {Set<string>} */
+const pendingLegacyDisplays = new Set();
+let lastRankingInputs;
 const blockNames = {
   order_machine: '打單機', board: '菜單立牌', countertop: '操作台', shelf: '包裝架',
   plate_shelf: '餐盤架', washingtable: '洗碗池', chair: '椅子', dishwasher: '洗碗機',
@@ -161,16 +169,6 @@ function refreshMachineOrders(restaurant, block = loadedBlock(restaurant), now =
   }
   return result;
 }
-function tickPrinters() {
-  if (!ready) return;
-  for (const [id, started] of printerStarts) {
-    const restaurant = getRestaurant(id);
-    if (!restaurant || restaurant.removing) { printerStarts.delete(id); continue; }
-    syncPrinter(restaurant);
-    // Do not retain unloaded machines forever or restart their paper on reload.
-    if (system.currentTick - started >= 45) printerStarts.delete(id);
-  }
-}
 function foodFromStack(stack) {
   if (!stack) return undefined;
   const typeId = normalizeFoodId(stack.typeId);
@@ -187,17 +185,38 @@ function foodFromStack(stack) {
   return undefined;
 }
 class UnavailableMenuBoardError extends Error {}
+function withinMenuRange(restaurant, station) {
+  return station.dimensionId === restaurant.dimensionId &&
+    (station.location.x - restaurant.location.x) ** 2 + (station.location.z - restaurant.location.z) ** 2 <= 24 * 24 &&
+    Math.abs(station.location.y - restaurant.location.y) <= 8;
+}
+function stationChanged(station) {
+  if (station.typeId !== 'ordertocook:board') return;
+  for (const restaurant of restaurants()) {
+    if (withinMenuRange(restaurant, station)) menuChecks.delete(restaurant);
+  }
+}
 function syncMenu(restaurant) {
-  const eligible = station => station?.typeId === 'ordertocook:board' && station.dimensionId === restaurant.dimensionId &&
-    (!station.ownerId || station.ownerId === restaurant.ownerId || restaurant.staff?.includes(station.ownerId)) &&
-    (station.location.x - restaurant.location.x) ** 2 + (station.location.z - restaurant.location.z) ** 2 <= 24 * 24 && Math.abs(station.location.y - restaurant.location.y) <= 8;
+  const eligible = station => station?.typeId === 'ordertocook:board' && withinMenuRange(restaurant, station) &&
+    (!station.ownerId || station.ownerId === restaurant.ownerId || restaurant.staff?.includes(station.ownerId));
+  const access = JSON.stringify([restaurant.ownerId, restaurant.staff]);
+  const config = restaurant.config;
+  const rewardInputs = JSON.stringify([restaurant.level, config?.orderMachineUpgradeBoardHunger,
+    config?.defaultCoinArray, config?.rushBonus, config?.deliveryMultiplier, config?.longDistanceDeliveryMultiplier]);
+  const cached = menuChecks.get(restaurant);
+  // Stable Script API has no chunk-load event. Check only the already matched
+  // boards so loaded/unloaded changes still invalidate the cached menu.
+  const boardIds = cached?.access === access ? cached.boardIds : stations().filter(eligible).map(station => station.id);
+  const boards = boardIds.map(getStationById);
+  const types = boards.map(station => station && loadedBlock(station)?.typeId);
+  if (cached?.access === access && cached.rewardInputs === rewardInputs &&
+      types.every((type, index) => type === cached.types[index])) return false;
   // A missing chunk is not evidence that a saved board was removed. Defer both
   // rebinding and dependent actions until this eligible binding can be checked.
   const bound = restaurant.boardId ? getStationById(restaurant.boardId) : undefined;
-  const boundBlock = eligible(bound) ? loadedBlock(bound) : undefined;
-  if (eligible(bound) && !boundBlock) throw new UnavailableMenuBoardError('Bound menu board chunk is unavailable; defer menu synchronization');
-  const candidates = stations().filter(station => eligible(station) &&
-    (station === bound ? boundBlock : loadedBlock(station))?.typeId === station.typeId);
+  const boundType = types[boardIds.indexOf(restaurant.boardId)];
+  if (eligible(bound) && !boundType) throw new UnavailableMenuBoardError('Bound menu board chunk is unavailable; defer menu synchronization');
+  const candidates = boards.filter((station, index) => station && types[index] === station.typeId);
   // Java scans x, z, then y. Distance breaks equal nutrition; exact ties retain
   // that coordinate order instead of depending on Bedrock registration history.
   candidates.sort((a, b) => getMenuNutrition(b.menu) - getMenuNutrition(a.menu) ||
@@ -205,7 +224,7 @@ function syncMenu(restaurant) {
     a.location.x - b.location.x || a.location.z - b.location.z || a.location.y - b.location.y);
   // A valid existing binding supplies dishes even if a richer board appears.
   // Upgrade eligibility and benefit use a separate highest-single-board value.
-  const selected = boundBlock?.typeId === 'ordertocook:board' ? bound : candidates[0];
+  const selected = boundType === 'ordertocook:board' ? bound : candidates[0];
   // Registration is a snapshot. Catalog/override reloads affect new entries only.
   // Detect menu identity and reward-only changes so every caller can commit them,
   // including idle machines and forms that return without generating an order.
@@ -218,6 +237,7 @@ function syncMenu(restaurant) {
   restaurant.boardId = selected?.id || '';
   restaurant.nearbyBoardNutrition = getMenuNutrition(candidates[0]?.menu || []);
   synchronizeOfferRewards(restaurant);
+  menuChecks.set(restaurant, { access, boardIds, types, rewardInputs });
   return oldBoardId !== restaurant.boardId || oldMenu !== JSON.stringify(restaurant.menu) ||
     oldNearbyNutrition !== restaurant.nearbyBoardNutrition ||
     offered.some(([order, reward, benefit]) => order.reward !== reward || order.benefitLevel !== benefit);
@@ -329,8 +349,9 @@ async function machineForm(player, block) {
   const next = Math.ceil(machineTiming.remaining(restaurant) / 20);
   const selection = await choose(player, `${restaurant.name} · Lv.${restaurant.level}`,
     message(restaurant.active ? '§a' : '§7', tr(restaurant.active ? 'otc.machine.open' : 'otc.machine.closed'), '§r\n',
-      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText())),
-    [tr(restaurant.active ? 'otc.machine.pause' : 'otc.machine.start'), message(tr('otc.order.offers'), ` (${available.length})`), message(tr('otc.order.working'), ` (${working.length})`), ...['upgrade', 'shop', 'rankings', 'settings', 'progress', 'guide'].map(key => tr(`otc.machine.${key}`))]);
+      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText()),
+      '\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))),
+    [tr(restaurant.active ? 'otc.machine.pause' : 'otc.machine.start'), message(tr('otc.order.offers'), ` (${available.length})`), message(tr('otc.order.working'), ` (${working.length})`), ...['upgrade', 'shop', 'rankings', 'settings', 'progress', 'guide', 'shop_type'].map(key => tr(`otc.machine.${key}`))]);
   if (selection === undefined || !validRestaurant(player, restaurant, block)) return;
   if (selection === 0) {
     if (!restaurant.active && !nearbyStations(restaurant.dimensionId, restaurant.location, 24, 'ordertocook:chair', { shape: 'cylinder', halfHeight: 8 }).length) {
@@ -354,7 +375,43 @@ async function machineForm(player, block) {
   else if (selection === 5) await leaderboardForm(player);
   else if (selection === 6) await settingsForm(player, block, restaurant);
   else if (selection === 7) await progressForm(player);
+  else if (selection === 9) await shopTypeForm(player, block, restaurant);
   else await guideForm(player);
+}
+
+/** Names the chosen restaurant type and how much of the bound menu it covers. */
+function shopTypeText(restaurant) {
+  const type = normalizeShopType(restaurant.shopType);
+  if (!type) return tr('otc.shop_type.none');
+  const names = [...type.kinds.map(id => tr(`otc.shop_type.kind.${id}`)), ...type.addons.map(id => tr(`otc.shop_type.addon.${id}`))];
+  const fit = shopOrderPool(restaurant.menu, type);
+  return message(joinMessages(names, '、'), ' · ', tr('otc.shop_type.match', fit.matched, restaurant.menu.length),
+    ...(fit.fallback ? ['\n', tr('otc.shop_type.fallback')] : []));
+}
+async function shopTypeForm(player, block, restaurant) {
+  const owner = () => restaurant.ownerId === player.id || isAdmin(player);
+  if (!owner()) { notify(player, tr('otc.shop_type.owner_only')); return; }
+  const selection = await choose(player, tr('otc.shop_type.title'), message(tr('otc.shop_type.hint'), '\n\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))),
+    [tr('otc.shop_type.by_kind'), tr('otc.shop_type.by_addon'), tr('otc.shop_type.clear'), tr('otc.ui.close')]);
+  if (selection === undefined || selection === 3 || !validRestaurant(player, restaurant, block) || !owner()) return;
+  const current = normalizeShopType(restaurant.shopType) || { kinds: [], addons: [] };
+  let next;
+  if (selection !== 2) {
+    const axis = selection === 0 ? 'kinds' : 'addons';
+    const ids = axis === 'kinds' ? SHOP_KINDS : SHOP_ADDONS.map(addon => addon.id);
+    const counts = shopTypeCounts(restaurant.menu)[axis];
+    const picked = await chooseMany(player, tr(selection === 0 ? 'otc.shop_type.by_kind' : 'otc.shop_type.by_addon'), ids.map(id => ({
+      label: message(tr(`otc.shop_type.${axis === 'kinds' ? 'kind' : 'addon'}.${id}`), ' ', tr('otc.shop_type.count', counts[id])),
+      selected: current[axis].includes(id)
+    })));
+    if (!picked || !validRestaurant(player, restaurant, block) || !owner()) return;
+    // The other axis may have changed while this form was open; keep its saved value.
+    const latest = normalizeShopType(restaurant.shopType) || { kinds: [], addons: [] };
+    next = normalizeShopType({ ...latest, [axis]: ids.filter((_, index) => picked[index]) });
+  }
+  if (next) restaurant.shopType = next; else delete restaurant.shopType;
+  saveRestaurant(restaurant);
+  notify(player, tr('otc.shop_type.saved', shopTypeText(restaurant)));
 }
 
 async function orderList(player, block, restaurant, kind) {
@@ -502,6 +559,7 @@ async function renameForm(player, block, restaurant) {
 }
 
 async function leaderboardForm(player) {
+  updateProgressRankings([player]);
   const ranking = restaurants().sort((a, b) => b.stats.earnings - a.stats.earnings).slice(0, 20);
   await choose(player, '餐廳排行榜', ranking.length ? ranking.map((restaurant, index) => `${index + 1}. ${restaurant.name} · Lv.${restaurant.level}\n收益 ${restaurant.stats.earnings} · 完成 ${restaurant.stats.completed} · 外送 ${restaurant.stats.delivery} · 遠距 ${restaurant.stats.longDistance}`).join('\n\n') : '還沒有餐廳。', ['關閉']);
 }
@@ -750,12 +808,22 @@ function parcelInventory(block, station) {
 }
 
 function adoptLegacyDisplays() {
-  for (const station of stations()) {
-    if (station.nativeParcel || !isParcelDisplay(station)) continue;
+  for (const id of pendingLegacyDisplays) {
+    const station = getStationById(id);
+    if (!isParcelDisplay(station) || station.nativeParcel) {
+      pendingLegacyDisplays.delete(id);
+      continue;
+    }
     const block = loadedBlock(station);
-    if (!isParcelDisplay(block)) continue;
-    try { parcelInventory(block, station); }
-    catch (error) { console.warn(`[OrderToCook] Display adoption deferred: ${error}`); }
+    if (!block?.isValid) continue;
+    if (!isParcelDisplay(block)) {
+      pendingLegacyDisplays.delete(id);
+      continue;
+    }
+    try {
+      parcelInventory(block, station);
+      pendingLegacyDisplays.delete(id);
+    } catch (error) { console.warn(`[OrderToCook] Display adoption deferred: ${error}`); }
   }
 }
 
@@ -1023,17 +1091,15 @@ function progressionRankingRecords() {
       stats: restaurant.stats, removing: restaurant.removing, isPlaced };
   });
 }
-function updateProgressRankings() {
+function updateProgressRankings(players = world.getAllPlayers()) {
   if (!ready || !progression) return;
   const current = progressionRankingRecords();
-  for (const player of world.getAllPlayers()) {
-    recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current });
-  }
+  for (const player of players) recordProgress(player, { type: 'restaurant_ranking', playerId: player.id, restaurants: current });
 }
 async function progressForm(player) {
   if (!ready || !player?.isValid || !progression) return;
   progression.reconcilePlayer(player.id);
-  progression.recordEvent(player.id, { type: 'restaurant_ranking', playerId: player.id, restaurants: progressionRankingRecords() });
+  updateProgressRankings([player]);
   while (player.isValid) {
     const state = progression.getState(player.id);
     const rows = progressRows(state);
@@ -1294,17 +1360,28 @@ function onBreak(event) {
 function tickMachine(block) {
   if (!ready || block.typeId !== 'ordertocook:order_machine') return;
   const restaurant = getRestaurant(locationId(block.dimension.id, block.location));
-  if (restaurant) machineTiming.tick(restaurant, block);
+  if (!restaurant) return;
+  if (printerStarts.has(restaurant.id) && system.currentTick % 2 === printerTickPhase) syncPrinter(restaurant, block);
+  machineTiming.tick(restaurant, block);
+}
+
+function* loadedOrderCarriers() {
+  for (const id of orderCarriers) {
+    try {
+      const entity = world.getEntity(id);
+      if (entity?.typeId === 'minecraft:player' && entity.isValid) {
+        yield /** @type {import('@minecraft/server').Player} */ (entity);
+      }
+    } catch { /* A transient native lookup failure must not drop the player. */ }
+  }
 }
 
 function tickRestaurants() {
   if (!ready) return;
-  // Ordinary carried paper/bags only, before independent world housekeeping.
-  // At most 36P slot reads per 20 ticks; linked records are indexed once/pass.
-  try { tickCarriedOrderAlerts(world.getAllPlayers(), orderTime(), getRestaurant); }
-  catch { /* Player enumeration unavailable; independent expiry still proceeds. */ }
-  adoptLegacyDisplays();
+  if (pendingLegacyDisplays.size) adoptLegacyDisplays();
+  tickCarriedOrderAlerts(loadedOrderCarriers(), orderTime(), getRestaurant, player => orderCarriers.delete(player.id));
   const now = Date.now();
+  const rankingInputs = [];
   for (const restaurant of restaurants()) {
     try {
       if (restaurant.removing) {
@@ -1319,6 +1396,8 @@ function tickRestaurants() {
       // deferred menu check can interrupt this restaurant's remaining work.
       if (expired.expired > 0) saveRestaurant(restaurant);
       const machine = loadedBlock(restaurant);
+      rankingInputs.push([restaurant.id, restaurant.ownerId, restaurant.dimensionId,
+        restaurant.stats?.earnings, !machine?.isValid || machine.typeId === 'ordertocook:order_machine']);
       if (machine?.typeId === 'ordertocook:order_machine') {
         try { if (syncMenu(restaurant)) saveRestaurant(restaurant); }
         catch (error) {
@@ -1328,12 +1407,20 @@ function tickRestaurants() {
           if (!(error instanceof UnavailableMenuBoardError)) throw error;
         }
         syncPrinter(restaurant, machine);
-      } else machineTiming.forget(restaurant.id);
+      } else {
+        machineTiming.forget(restaurant.id);
+        const started = printerStarts.get(restaurant.id);
+        if (started !== undefined && system.currentTick - started >= 45) printerStarts.delete(restaurant.id);
+      }
       reconcileProgress(restaurant);
     } catch (error) { console.warn(`[OrderToCook] Restaurant ${restaurant.id}: ${error}`); }
   }
   for (const station of stations()) if (station.progressEvents?.length) reconcileStationProgress(station);
-  updateProgressRankings();
+  const rankingState = JSON.stringify(rankingInputs);
+  if (rankingState !== lastRankingInputs) {
+    updateProgressRankings();
+    lastRankingInputs = rankingState;
+  }
 }
 
 function deliveryHint(player) {
@@ -1600,7 +1687,6 @@ function onPlayerPlace(event) {
         saveRestaurant(restaurant);
         reconcileProgress(restaurant);
       } else getMachine(event.player, block, true);
-      updateProgressRankings();
     }
   } catch (error) {
     if (!portable) throw error;
@@ -1614,8 +1700,14 @@ function onPlayerPlace(event) {
   }
 }
 world.afterEvents.playerPlaceBlock.subscribe(onPlayerPlace);
+world.afterEvents.playerInventoryItemChange.subscribe(({ player }) => {
+  if (ready) orderCarriers.add(player.id);
+}, { includeItems: ORDER_CARRIER_ITEMS });
 world.afterEvents.playerSpawn.subscribe(event => {
-  if (!ready || !event.initialSpawn) return;
+  if (!ready) return;
+  orderCarriers.add(event.player.id);
+  if (!event.initialSpawn) return;
+  updateProgressRankings([event.player]);
   system.runTimeout(() => {
     const player = event.player;
     if (!player.isValid || player.getDynamicProperty('ordertocook:welcomed')) return;
@@ -1627,6 +1719,7 @@ world.afterEvents.playerSpawn.subscribe(event => {
 world.afterEvents.playerLeave.subscribe(event => {
   interactionTicks.delete(event.playerId);
   activeHudPlayers.delete(event.playerId);
+  orderCarriers.delete(event.playerId);
 });
 world.afterEvents.weatherChange.subscribe(event => {
   weatherByDimension.set(event.dimension.replace('minecraft:', ''), event.newWeather);
@@ -1635,7 +1728,7 @@ world.afterEvents.weatherChange.subscribe(event => {
 
 world.afterEvents.worldLoad.subscribe(() => {
   try {
-    initStore();
+    initStore(stationChanged);
     machineTiming = createMachineTiming({ world, saveRestaurant, getRestaurant,
       refresh: (restaurant, block) => {
         if (syncMenu(restaurant)) saveRestaurant(restaurant);
@@ -1686,7 +1779,7 @@ world.afterEvents.worldLoad.subscribe(() => {
     const rawWeather = world.getDynamicProperty('ordertocook:weather');
     if (typeof rawWeather === 'string') for (const [id, weather] of JSON.parse(rawWeather)) if (!weatherByDimension.has(id)) weatherByDimension.set(id, weather);
     const smoking = createSmokingRecipeRegistry({ hasItem: id => !!ItemTypes.get(id) });
-    const context = { world, system, getStation, getStationById, saveStation, deleteStation, stations, getRestaurant, restaurants, saveRestaurant, notify, canUseStation, smokingRecipes: smoking.recipes, food: { isFood: stack => !!foodFromStack(stack) }, onCustomerInteract: customerInteract, orderTime,
+    const context = { world, system, getStation, getStationById, findStation, saveStation, deleteStation, stations, getRestaurant, restaurants, saveRestaurant, notify, canUseStation, smokingRecipes: smoking.recipes, food: { isFood: stack => !!foodFromStack(stack) }, onCustomerInteract: customerInteract, orderTime,
       customCustomerSkins: () => settings.customMultipleCustomerSkins,
       onCustomerReactionFinished: (restaurantId, orderId) => dining?.finishReaction(restaurantId, orderId) };
     progression = createProgressionService({ getProfile, saveProfile, restaurants, saveRestaurant, saveStation,
@@ -1703,11 +1796,15 @@ world.afterEvents.worldLoad.subscribe(() => {
       interruptCustomerMeal: (...args) => entities.interruptCustomerMeal?.(...args)
     });
     ready = true;
+    for (const player of world.getAllPlayers()) orderCarriers.add(player.id);
+    for (const station of stations()) {
+      if (isParcelDisplay(station) && !station.nativeParcel) pendingLegacyDisplays.add(station.id);
+    }
     adoptLegacyDisplays();
     appliances.init?.();
     entities.init?.();
     system.runInterval(tickRestaurants, 20);
-    system.runInterval(tickPrinters, 2);
+    printerTickPhase = system.currentTick % 2;
     system.runInterval(() => { if (ready) dining.tick(); }, 5);
     system.runInterval(updateHud, 10);
     registerConfiguration();
@@ -1729,5 +1826,5 @@ world.afterEvents.worldLoad.subscribe(() => {
 // Headless native-engine tests import these same adapters. No test hooks are
 // exposed through chat, commands, script events or a separately installable pack.
 export function getQaHooks() {
-  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, tickPrinters, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
+  return { ready, capturePortablePlacement, onPlayerPlace, entities, appliances, dining, progression, guideForm, boardForm, machineForm, shopTypeForm, foodFromStack, syncMenu, orderBody, parcelFor, updateHud, progressForm, recordProgress, reconcileProgress, updateProgressRankings, reconcileStationProgress, upgradeForm, getMachine, acceptWithTicket, countertopForm, prepareOrderAtCountertop, pickupDisplay, placeParcel, customerInteract, collectDiningPlate, tickRestaurants, tickMachine, machineTiming, refreshMachineOrders, syncPrinter, itemOrder, onPlace, onBreak, shelfInteract, upgradeAppliance, canUseStation };
 }

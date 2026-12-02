@@ -92,7 +92,11 @@ def read_json(path: Path):
 
 def write_json(path: Path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if {"models", "animations"}.intersection(path.parent.parts):
+        serialized = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    else:
+        serialized = json.dumps(obj, ensure_ascii=False, indent=2)
+    path.write_text(serialized + "\n", encoding="utf-8")
 
 
 def rounded(value):
@@ -739,7 +743,10 @@ def unwrap_vectors(value):
 
 def convert_animations():
     names = {}
-    for source in sorted((ASSETS / "animations").glob("*.json")):
+    # Other GeckoLib clips are inputs to sampled blocks or retargeted players.
+    # Only the native customer and stage-zero plate actors use these imports.
+    for filename in ("food_plate_placed.animation.json", "npc.animation.json", "npc.transition.animation.json"):
+        source = ASSETS / "animations" / filename
         family = source.name.replace(".animation.json", "").replace(".", "_")
         result = {"format_version": "1.8.0", "animations": {}}
         for name, body in read_json(source)["animations"].items():
@@ -2279,15 +2286,14 @@ def make_dining_plate():
     write_json(RP / "entity/dining_plate.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
         "identifier": f"{NS}:dining_plate", "materials": {"default": "entity_alphatest"},
         "textures": {"default": f"textures/{NS}/entity/dining_plate_atlas"},
-        "geometry": {f"stage{stage}": f"geometry.{NS}.dining_plate_{stage}" for stage in range(41)},
+        "geometry": {"stage0": f"geometry.{NS}.dining_plate_0"},
         "animations": {"placed": f"animation.{NS}.food_plate_placed.maked"},
         "scripts": {"animate": [{"placed": f"q.property('{NS}:stage') == 0"}]},
-        "render_controllers": [f"controller.render.{NS}.dining_plate"],
+        "render_controllers": [{f"controller.render.{NS}.dining_plate": f"q.property('{NS}:stage') == 0"}],
     }}})
     write_json(RP / "render_controllers/dining_plate.render_controllers.json", {"format_version": "1.10.0", "render_controllers": {
         f"controller.render.{NS}.dining_plate": {
-            "arrays": {"geometries": {"Array.stages": [f"Geometry.stage{stage}" for stage in range(41)]}},
-            "geometry": f"Array.stages[q.property('{NS}:stage')]", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
+            "geometry": "Geometry.stage0", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"],
         },
     }})
 
@@ -2299,10 +2305,12 @@ def make_dining_plate():
     write_json(RP / "models/blocks/dining_plate_empty.geo.json",
                geometry(empty, [{"name": "root", "pivot": [0, 0, 0],
                                   "cubes": [{"origin": [-.5, 0, -.5], "size": [1, 1, 1], "uv": [0, 0]}]}]))
-    variants = [{"condition": f"q.block_state('{NS}:stage') == {stage}",
-                 "components": {"minecraft:geometry": f"geometry.{NS}.dining_plate_{stage}",
-                                **({"minecraft:tick": {"interval_range": [1, 1], "looping": False}} if stage % 4 == 0 else {})}}
-                for stage in range(1, 41)]
+    meal_tick = {"minecraft:tick": {"interval_range": [1, 1], "looping": True}, f"{NS}:meal_tick": {}}
+    variants = [{"condition": f"q.block_state('{NS}:stage') == 0", "components": meal_tick}]
+    variants.extend({"condition": f"q.block_state('{NS}:stage') == {stage}",
+                     "components": {"minecraft:geometry": f"geometry.{NS}.dining_plate_{stage}",
+                                    **(meal_tick if stage % 4 != 0 else {})}}
+                    for stage in range(1, 41))
     block_definition('dining_plate_block', empty,
                      {"*": {"texture": f"{NS}_dining_plate", "render_method": "alpha_test"}},
                      states={"stage": list(range(41))}, variants=variants,
@@ -2315,8 +2323,6 @@ def make_dining_plate():
     definition['format_version'] = NATIVE_CONTAINER_VERSION
     component = definition['minecraft:block']['components']
     component['minecraft:geometry'] = {'identifier': empty, 'bone_visibility': {'root': False}}
-    component[f'{NS}:meal_tick'] = {}
-    component['minecraft:tick'] = {'interval_range': [1, 1], 'looping': True}
     component['minecraft:destructible_by_mining'] = {'seconds_to_destroy': 0.1}
     component['minecraft:destruction_particles']['particle_count'] = 0
     write_json(path, definition)
@@ -2714,9 +2720,12 @@ def make_textures_and_sounds():
 
 
 def preserve_imported_geometry():
-    for source in sorted((ASSETS / "geo").rglob("*.json")):
-        name = source.relative_to(ASSETS / "geo").as_posix().replace(".geo.json", "").replace("/", "_")
-        dest = RP / "models/entity/imported" / (name + ".geo.json")
+    references = read_json(ROOT / "player-presentation.json")["rig_references"]
+    for reference in references.values():
+        relative = Path(reference).relative_to("runtime")
+        source = ASSETS / "geo" / relative.name
+        name = relative.name.removesuffix(".geo.json")
+        dest = OUT / relative
         write_json(dest, normalize_geo(source, f"geometry.{NS}.imported.{name}"))
         record(source, dest, "Full upstream bone/UV archive; unique identifier, valid version, nonnegative dimensions")
 

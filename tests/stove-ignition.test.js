@@ -179,7 +179,7 @@ for (const age of [5, 17]) {
   for (const mode of ['reload', 'unload']) test(`${mode} during ignition age ${age} clears geometry without replaying fuel or elapsed offline time`, () => {
     const f = fixture(); stock(f, 'minecraft:coal', 2);
     publish(f, age + 1); expected(f, age, age < 15 ? 0 : 1);
-    const before = structuredClone(f.station.appliance);
+    const before = structuredClone(mode === 'reload' ? f.saved.get(f.station.id).appliance : f.station.appliance);
     if (mode === 'reload') {
       f.station = structuredClone(f.saved.get(f.station.id));
       f.env.records.set(f.station.id, f.station);
