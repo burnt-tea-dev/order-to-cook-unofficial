@@ -1,7 +1,7 @@
 {
   "legacy_geometry": {
     "source": "RP/models/entity/customer.geo.json",
-    "source_sha256": "d4b68f68330ba0488c7f1d85761462b78158aef8eeef3d88ccc199cd4936d86a",
+    "source_sha256": "ddb43d1d4005dc59654419687602554a0ba8607ba2827c30b6f1134c1b1dfc5c",
     "upstream_source": "common/src/main/resources/assets/ordertocook/geo/drive_idle.geo.json",
     "output": "RP/models/entity/customer_legacy.geo.json",
     "operation": "Unchanged classic rig and PNG; 32px texture height, mirrored left limb UVs, omit non-head outer cubes",

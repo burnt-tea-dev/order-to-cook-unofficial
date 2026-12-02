@@ -8,7 +8,7 @@ from .blocks import block_definition, state_condition
 from .common import NS, record
 from .dishwasher import make_dishwasher
 from .fridge import make_fridge
-from .models import convert_java_model, emit_geo, model_path, texture_tile
+from .models import load_blockbench_model, emit_geo, model_path, texture_tile
 from .order_machine import make_order_machine
 from .plate import make_food_plate_display
 from .stove import make_stove
@@ -58,40 +58,24 @@ def add_washingtable_water(ctx, g, materials):
     return source
 
 
-def remove_duplicate_chair_leg(g):
-    """Drop only the pinned chair's second identical leg, without moving faces."""
-    cubes = g["minecraft:geometry"][0]["bones"][0]["cubes"]
-    if len(cubes) != 7 or cubes[2] != cubes[3]:
-        raise ValueError("Changed chair duplicate-leg source contract")
-    del cubes[3]
-
-
 def simple_block(ctx, name, model, collision=True, selection=None):
-    g, mats = convert_java_model(ctx, NS + ":block/" + model, f"geometry.{NS}.{name}")
-    if name == "chair":
-        remove_duplicate_chair_leg(g)
-        sources, operation = ctx.geometry_sources[g["minecraft:geometry"][0]["description"]["identifier"]]
-        ctx.geometry_sources[g["minecraft:geometry"][0]["description"]["identifier"]] = (sources, operation + '; one exact duplicate chair leg removed')
+    g, mats = load_blockbench_model(ctx, NS + ":block/" + model, f"geometry.{NS}.{name}")
     emit_geo(ctx, name, g)
     block_definition(ctx, name, g["minecraft:geometry"][0]["description"]["identifier"], mats, collision=collision, selection=selection)
 
 
-def make_blocks(ctx):
-    simple_block(ctx, "board", "board", False, {"origin": [-8, 0, 4], "size": [16, 16, 4]})
-    simple_block(ctx, "countertop", "countertop")
-    simple_block(ctx, "chair", "chair", {"origin": [-5, 0, -5], "size": [10, 8, 10]}, {"origin": [-5, 0, -5], "size": [10, 16, 10]})
-    make_takeout_bag(ctx)
+def make_storage_furniture(ctx):
     for name, state, maximum in (("shelf", "papers", 10), ("plate_shelf", "plates", 18), ("washingtable", "plates", 10)):
         item_visual = None
         if name == "washingtable":
             # Java's block-entity renderer does not run for its item. The
             # separate dry item uses the source parent and alpha-test materials.
-            item_g, item_mats = convert_java_model(ctx, f"{NS}:item/washingtable", f"geometry.{NS}.washingtable_item")
+            item_g, item_mats = load_blockbench_model(ctx, f"{NS}:item/washingtable", f"geometry.{NS}.washingtable_item")
             item_visual = {"geometry": emit_geo(ctx, "washingtable_item", item_g), "material_instances": item_mats}
         variants = []
         for count in range(maximum+1):
             extra = (f"{NS}:block/{name}_{count}",) if count else ()
-            g, mats = convert_java_model(ctx, f"{NS}:block/{name}_idle", f"geometry.{NS}.{name}_{count}", extra)
+            g, mats = load_blockbench_model(ctx, f"{NS}:block/{name}_idle", f"geometry.{NS}.{name}_{count}", extra)
             if name == "washingtable":
                 renderer_source = add_washingtable_water(ctx, g, mats)
             identifier = emit_geo(ctx, f"{name}_{count}", g)
@@ -104,6 +88,14 @@ def make_blocks(ctx):
         if name == "washingtable":
             record(ctx, renderer_source, ctx.bp / "blocks/washingtable.json", WASHING_WATER_OPERATION)
             record(ctx, model_path(ctx, f"{NS}:item/washingtable"), ctx.bp / "blocks/washingtable.json", "Dry block-item geometry and alpha-test material kept separate from the placed water renderer")
+
+
+def make_blocks(ctx):
+    simple_block(ctx, "board", "board", False, {"origin": [-8, 0, 4], "size": [16, 16, 4]})
+    simple_block(ctx, "countertop", "countertop")
+    simple_block(ctx, "chair", "chair", {"origin": [-5, 0, -5], "size": [10, 8, 10]}, {"origin": [-5, 0, -5], "size": [10, 16, 10]})
+    make_takeout_bag(ctx)
+    make_storage_furniture(ctx)
     make_food_plate_display(ctx)
     make_order_machine(ctx)
     make_fridge(ctx)

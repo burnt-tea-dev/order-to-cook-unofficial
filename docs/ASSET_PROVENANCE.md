@@ -29,6 +29,21 @@ python -m pip install Pillow==12.3.0
 python tools/convert_assets.py
 ```
 
+平常重建直接讀取 Git 裡的 [Blockbench 匯出模型](../assets/blockbench/models)。修改 Java 模型或 [Bedrock 適配模型](../assets/blockbench/source) 時，先從 [Blockbench 官方 v5.2.2](https://github.com/JannisX11/blockbench/releases/tag/v5.2.2) 建置網頁版，再刷新模型。
+
+```sh
+mkdir -p .tools/blockbench
+curl -fL https://codeload.github.com/JannisX11/blockbench/zip/refs/tags/v5.2.2 -o .tools/blockbench/source.zip
+echo '75a958725023dbfeeffbee673b91b660fddfabef0f1062adab2c6d035fefb73a  .tools/blockbench/source.zip' | sha256sum -c -
+unzip -q .tools/blockbench/source.zip -d .tools/blockbench
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm_config_cache="$PWD/.tools/npm-cache" npm ci --prefix .tools/blockbench/blockbench-5.2.2
+npm run --prefix .tools/blockbench/blockbench-5.2.2 build-web
+npm_config_cache="$PWD/.tools/npm-cache" npm install --prefix .tools/blockbench --no-save playwright-core@1.60.0
+python3 tools/convert_blockbench_models.py
+```
+
+模型資料由本機 Chrome 裡的離線編輯器處理。用 `BLOCKBENCH_CHROME` 可指定 Chrome 的路徑。若在另一份 Java checkout 改模型，核對對應的適配模型，並在兩個轉換指令使用相同的 `--source`。下載和工具檔存於 Git 忽略的 `.tools/`。
+
 若要在獨立目錄驗證產物，使用 `python tools/convert_assets.py --output ./offline-rebuild`。也可繼續以 `--source ../upstream-order-to-cook` 指向上述提交的完整本機 checkout。轉換器優先讀取來源目錄內 `UPSTREAM.json` 的 commit；沒有此檔才讀取該 checkout 的 Git HEAD，避免將本移植的提交誤記為上游版本。
 
 轉換器只讀取本機上游內容，不執行 Java、Gradle 或上游腳本。它寫入 `runtime/BP` 的方塊、物品、實體、配方與掉落表，以及 `runtime/RP` 資源；不覆寫兩個 pack manifest 或手寫的服務程式。`--output` 可選另一個輸出目錄。相同來源和工具版本可重現相同輸出。
@@ -64,13 +79,15 @@ Java 模型中的 item display transform、predicate override，以及未綁定�
 
 ### Java 模型
 
-每個 `parent` 層的元素和 texture alias 在轉換時解析。以 Java 模型中心 `(8, 0, 8)` 為基準，反射 X 軸得到 Bedrock 座標；旋轉支點作相同變換，X／Y 旋轉取反，Z 旋轉保留。`rescale` 依旋轉角的餘弦補償垂直於旋轉軸的尺寸。逐面 UV 保留 Java 的 16 單位座標，頂面／底面的 UV 端點依 Bedrock 面向調整，90 度 UV 旋轉保留。
+批次工具先解開模型繼承與紋理別名，接著用 Blockbench 的 Java Block/Item 匯入器和 Bedrock Block 專案轉換。Blockbench 負責座標、旋轉支點和逐面 UV。批次工具把 Java 預覽的 `rescale` 尺寸帶入匯出檔，保留原本的 16 單位 UV 座標。
+
+適配模型的元素檔保存既有防閃爍形狀。椅腳去重、餐點端塊留出間距、污漬不透明處省去底下盤面，頭盔前片在兩端裁切。這些元素沿用原作貼圖與別名。洗碗池水面來自 Java 繪圖程式，仍由生成器加入。模型庫保留原作的三個空模型以及完整的冰箱、機車模型。冰箱手持幾何在組裝時縮半，機車在世界中使用原有的實體模型。
 
 geometry 統一使用 `1.21.0` 格式，以支援原作已使用的逐面 `uv_rotation`。方塊各面的 `material_instance` 對應 terrain atlas 中的原始紋理；用餐餐盤 entity 則改寫為單張實體 atlas 的 UV，不能沿用方塊的逐面紋理選擇。方塊定義使用 `1.21.100`，同時提供 geometry 和 material_instances。
 
 12 類方塊均以 Java north／east／south／west 的 0／90／180／270° 對應 Bedrock 0／−90／180／90°；放置 trait 的 180° 偏移對應 Java 放在玩家朝向的反面。原 Geo 中的負尺寸另按實際面位置交換面與 UV 方向，不能只把尺寸取絕對值，也不能把這個修正誤套到已反射 X 的 Java 元素轉換。來源有 4 個此類立方體，測試逐一比對四方向的頂點與 UV 組合。
 
-參考：[官方 geometry 1.21 格式](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/geometry.v1.21.0?view=minecraft-bedrock-stable)、[方塊 geometry 元件](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_geometry?view=minecraft-bedrock-stable)、[Blockbench 的 Bedrock exporter](https://github.com/JannisX11/blockbench/blob/master/js/formats/bedrock/bedrock.js)。轉換器為本移植的實作，沒有把第三方 exporter 程式碼打包到遊戲中。
+參考：[官方 geometry 1.21 格式](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/geometry.v1.21.0?view=minecraft-bedrock-stable)、[方塊 geometry 元件](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_geometry?view=minecraft-bedrock-stable)、[Blockbench 的 Bedrock exporter](https://github.com/JannisX11/blockbench/blob/v5.2.2/js/formats/bedrock/bedrock.js)。遊戲包使用匯出後的資源，Blockbench 僅在恢復或修改模型時使用。
 
 ### 冰箱
 

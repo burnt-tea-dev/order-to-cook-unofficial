@@ -6,7 +6,7 @@ from PIL import Image
 from .blocks import block_definition
 from .common import NS, record
 from .equipment_visual import int_property, item_and_hidden_block, make_display, pose_clock, property_ref
-from .models import convert_java_model, normalize_geo
+from .models import load_blockbench_model, normalize_geo
 from .ui import make_stove_ui
 
 
@@ -65,7 +65,7 @@ def make_visual_textures(ctx):
 
 def make_stove(ctx):
     name = "stove"
-    item, materials = convert_java_model(ctx, f"{NS}:block/stove", f"geometry.{NS}.{name}_item")
+    item, materials = load_blockbench_model(ctx, f"{NS}:block/stove", f"geometry.{NS}.{name}_item")
     hidden, item_visual = item_and_hidden_block(ctx, name, item, materials)
     block_definition(ctx, name, hidden, materials,
                      {"lit": [False, True], "fire_frame": list(range(6)),

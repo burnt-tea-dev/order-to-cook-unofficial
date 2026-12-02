@@ -8,7 +8,7 @@ import re
 from .animations import sample_channel
 from .blocks import block_definition, state_condition
 from .common import NS, read_json, record, rounded, write_json
-from .models import assert_block_bounds, convert_java_model, emit_geo, normalize_geo, resolve_model, texture_tile
+from .models import assert_block_bounds, load_blockbench_model, emit_geo, normalize_geo, resolve_model, texture_tile
 
 
 FRIDGE_ADAPTATION = "One original refrigerator rig; client interpolates GeckoLib-eased door and shared cabinet keyframes"
@@ -35,7 +35,7 @@ def make_fridge_item_visual(ctx):
     """Use Java's complete block item, independently of the two placed halves."""
     model_name = f"{NS}:item/refrigerator"
     identifier = f"geometry.{NS}.refrigerator_item"
-    g, materials = convert_java_model(ctx, model_name, identifier)
+    g, materials = load_blockbench_model(ctx, model_name, identifier)
     entry = g["minecraft:geometry"][0]
     # The complete 32px cabinet exceeds the block-item geometry envelope.
     # Halve it around the item centre (0,8,0) to fit Bedrock. Apply the
@@ -51,7 +51,7 @@ def make_fridge_item_visual(ctx):
     for material in materials.values():
         material["ambient_occlusion"] = 0
     sources, _ = ctx.geometry_sources[identifier]
-    operation = "Complete Java refrigerator item parent, all faces/UVs; half-size mesh about item centre with original Java display transforms; independent of placed halves"
+    operation = "Blockbench refrigerator item export, half-size mesh about item centre with original Java display transforms"
     ctx.geometry_sources[identifier] = (sources, operation)
     item_visual = {"geometry": emit_geo(ctx, "refrigerator_item", g), "material_instances": materials}
     for source in sources:

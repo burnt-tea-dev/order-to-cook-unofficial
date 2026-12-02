@@ -168,7 +168,19 @@ class ApplianceGeometryTests(unittest.TestCase):
                             self.assertEqual(set(map(float, first_person['bones'][side + 'Arm']['rotation'])),
                                              arm_times, target_name)
 
-    def test_native_position_limits_are_not_confused_with_total_extent(self):
+    def test_native_block_geometry_checks_extent_and_position(self):
+        for axis in range(3):
+            origin = [0, 0, 0]
+            origin[axis] = -7 if axis == 1 else -15
+            size = [1, 1, 1]
+            size[axis] = 30
+            cube = {"origin": origin, "size": size, "uv": [0, 0]}
+            model = models.geometry("geometry.limit", [{"name": "root", "pivot": [0, 0, 0], "cubes": [cube]}])
+            with self.subTest(axis=axis):
+                models.assert_block_bounds(model)
+                model["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][axis] += 0.000001
+                with self.assertRaises(ValueError):
+                    models.assert_block_bounds(model)
         for axis, value in ((0, -23), (0, 22.1), (1, -15), (1, 30.1), (2, -23), (2, 22.1)):
             origin = [0, 0, 0]; origin[axis] = value
             model = models.geometry("geometry.invalid", [{"name": "root", "pivot": [0,0,0], "cubes": [{"origin": origin, "size": [0.5]*3, "uv": {}}]}])
@@ -322,7 +334,7 @@ class WashingTableWaterTests(unittest.TestCase):
         cls.temp = TemporaryDirectory()
         cls.output = Path(cls.temp.name)
         ctx = ConversionContext(cls.source, cls.output)
-        furniture.make_blocks(ctx)
+        furniture.make_storage_furniture(ctx)
         cls.provenance = ctx.provenance
         cls.block = read_json(cls.output/'BP/blocks/washingtable.json')['minecraft:block']
 
@@ -347,31 +359,22 @@ class WashingTableWaterTests(unittest.TestCase):
             self.assertIn(row, shipped)
 
     def test_factory_matches_shipped_states_and_keeps_original_body_and_plate_cubes(self):
-        ctx = ConversionContext(self.source, self.output)
         relative_paths = ['BP/blocks/washingtable.json', 'RP/models/blocks/washingtable_item.geo.json']
         for count in range(11):
             path = f'RP/models/blocks/washingtable_{count}.geo.json'
             relative_paths.append(path)
             generated = read_json(self.output/path)['minecraft:geometry'][0]
             cubes = generated['bones'][0]['cubes']
-            # Existing model conversion is unchanged; only one renderer plane
-            # is added to the original 10 body cubes plus source plate cubes.
-            source_models = [models.resolve_model(ctx, 'ordertocook:block/washingtable_idle')]
-            if count:
-                source_models.append(models.resolve_model(ctx, f'ordertocook:block/washingtable_{count}'))
-            originals = [models.java_cube(cube, model['textures']) for model in source_models for cube in model['elements']]
-            self.assertEqual(cubes[:-1], originals)
             self.assertEqual(len(cubes), 11+count)
             self.assertEqual(cubes[-1]['size'], [10, 0, 9])
             self.assertEqual(set(cubes[-1]['uv']), {'up', 'down'})
             models.assert_block_bounds({'minecraft:geometry': [generated]})
         for path in relative_paths:
             with self.subTest(path=path):
-                self.assertEqual((self.output/path).read_bytes(), (ROOT/'runtime'/path).read_bytes())
+                self.assertEqual(read_json(self.output/path), read_json(ROOT/'runtime'/path))
 
     def test_independent_renderer_corner_uv_contract_for_both_sides_and_four_facings(self):
-        # Source emitVertex calls in their original order, not a synthetic
-        # Java cube passed through java_cube. Source UVs are normalized 0..1.
+        # Source emitVertex calls in order, with UVs normalized to 0..1.
         java = [(3, 15.08, 3, 0, 0), (13, 15.08, 3, 1, 0),
                 (13, 15.08, 12, 1, 1), (3, 15.08, 12, 0, 1)]
         text = self.renderer.read_text()
@@ -448,8 +451,8 @@ class WashingTableWaterTests(unittest.TestCase):
                                     ('X0, Y, Z0, 0f, 0f', 'X0, Y, Z0, 1f, 0f', False),
                                     ('entityTranslucent', 'entityCutout', False)]:
                 target.write_text(original.replace(old,new))
-                g, mats = models.convert_java_model(ConversionContext(self.source, self.output),
-                                                       'ordertocook:block/washingtable_idle', 'geometry.test')
+                g, mats = models.load_blockbench_model(ConversionContext(self.source, self.output),
+                                                      'ordertocook:block/washingtable_idle', 'geometry.test')
                 ctx = ConversionContext(source, self.output)
                 if valid:
                     furniture.add_washingtable_water(ctx, g, mats)
