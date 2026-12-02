@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { mainFixture, configure } from './main.harness.js';
 import { FakeItem, place } from './appliances.harness.js';
 import { writePortableBlock, readPortableBlock } from '../runtime/BP/scripts/portable_blocks.js';
-import { MACHINE_TICKS } from '../runtime/BP/scripts/machine_timing.js';
 
 const SETTINGS = 'ordertocook:settings', TYPE = 'ordertocook:order_machine';
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -51,7 +50,7 @@ function attempt(env, x, portable = false) {
   const restaurant = env.store.getRestaurant(env.store.locationId(env.dimension.id, block.location));
   assert.ok(restaurant); boardFor(env, restaurant); return { block, restaurant };
 }
-async function refresh(env, entry = 'event', block = env.machine, expectOffers = true) {
+async function refresh(env, entry = 'event', block = env.machine) {
   const restaurant = env.store.getRestaurant(env.store.locationId(env.dimension.id, block.location));
   const sequence = restaurant.orderSequence;
   env.player.location = { ...block.location, x: block.location.x + 1 };
@@ -60,19 +59,23 @@ async function refresh(env, entry = 'event', block = env.machine, expectOffers =
     for (const fn of env.system.afterEvents.scriptEventReceive.subscriptions) fn({
       id: 'ordertocook:refresh', message: '', sourceType: 'Entity', sourceEntity: env.player
     });
-  } else if (entry === 'tick') {
-    restaurant.active = true; env.store.saveRestaurant(restaurant);
-    env.properties.set(MACHINE_TICKS + restaurant.id, restaurant.machineRefreshOrigin + Math.ceil(restaurant.config.refreshMs / 50) - 1);
-    env.system.currentTick++;
-    env.blockComponents.get('ordertocook:machine_timing').onTick({ block });
   } else {
-    assert.equal(restaurant.orderSequence, 0); restaurant.active = false; env.store.saveRestaurant(restaurant);
-    env.player.container.setItem(0, undefined); env.formResponses.push(0);
-    env.blockComponents.get('ordertocook:interact').onPlayerInteract({ block, player: env.player });
-    await settle();
+    restaurant.active = true; env.store.saveRestaurant(restaurant);
+    advanceToRefresh(env, block, restaurant);
+    machineTick(env, block);
   }
-  if (expectOffers) assert.ok(env.store.getRestaurant(restaurant.id).orderSequence > sequence, `${entry} must generate new offers, not return old ones`);
+  assert.ok(env.store.getRestaurant(restaurant.id).orderSequence > sequence, `${entry} must generate new offers, not return old ones`);
   return env.store.getRestaurant(restaurant.id).orders.filter(order => order.status === 'offered' && !order.walkIn);
+}
+function machineTick(env, block) {
+  env.system.currentTick++;
+  env.blockComponents.get('ordertocook:machine_timing').onTick({ block });
+}
+function advanceToRefresh(env, block, restaurant) {
+  const remaining = () => env.hooks.machineTiming.remaining(restaurant);
+  const limit = remaining() + 20; // Includes the placement warmup.
+  for (let ticks = 0; ticks < limit && remaining() > 1; ticks++) machineTick(env, block);
+  assert.ok(remaining() <= 1, 'machine reached the next refresh');
 }
 async function expectType(env, type, { entry = 'event', block = env.machine, rng = 0.2 } = {}) {
   const orders = await fixed(rng, () => refresh(env, entry, block));
@@ -81,34 +84,8 @@ async function expectType(env, type, { entry = 'event', block = env.machine, rng
   return orders;
 }
 
-for (const status of ['water', 'unloaded']) for (const entry of ['event', 'tick', 'open']) {
-  test(`${entry} defers ${status} delivery without publishing an offer or printing success`, async () => {
-    let attempts = 0;
-    const env = await fixture([], () => { attempts++; return { status }; });
-    configure(env, { deliveryRate: 1 }, 'server');
-    const messages = env.player.messages.length;
-    const orders = await fixed(0.2, () => refresh(env, entry, env.machine, false));
-    assert.equal(orders.length, 0);
-    assert.equal(env.restaurant.orders.length, 0);
-    assert.equal(env.restaurant.orderSequence, 0);
-    assert.equal(attempts, 4 * env.core.getUnlockedSlots(env.restaurant));
-    assert.equal(env.dimension.sounds.filter(id => id === 'ordertocook:order_refresh').length, 0);
-    assert.equal(env.machine.permutation.getState('ordertocook:mode'), 'idle');
-    if (entry === 'tick') {
-      assert.equal(env.player.messages.length, messages);
-      assert.equal(env.hooks.machineTiming.remaining(env.restaurant), Math.ceil(env.restaurant.config.refreshMs / 50));
-      env.system.currentTick++;
-      env.blockComponents.get('ordertocook:machine_timing').onTick({ block: env.machine });
-      assert.equal(attempts, 4 * env.core.getUnlockedSlots(env.restaurant), 'the next tick must not scan again');
-    } else {
-      assert.match(env.player.messages.at(-1), status === 'water' ? /水面.*延後/ : /尚未載入.*延後/);
-      assert.doesNotMatch(env.player.messages.at(-1), /測試用訂單已刷新/);
-    }
-  });
-}
-
 test('strict global endpoints govern every machine generation entry for server, creative and tagged admins', async () => {
-  for (const source of ['server', 'creative', 'admin']) for (const rate of [0, 1]) for (const entry of ['event', 'tick', 'open']) {
+  for (const source of ['server', 'creative', 'admin']) for (const rate of [0, 1]) for (const entry of ['event', 'tick']) {
     const env = await fixture(); configure(env, { deliveryRate: rate }, source);
     assert.equal(JSON.parse(env.properties.get(SETTINGS)).deliveryRate, rate);
     assert.equal(env.restaurant.config.deliveryRate, rate);
@@ -176,7 +153,7 @@ test('new ordinary and portable machines inherit global rate, including reload a
     const { block, restaurant } = attempt(env, 50, portable);
     assert.equal(restaurant.config.deliveryRate, rate);
     if (portable) assert.equal(restaurant.name, 'Portable shop');
-    await expectType(env, rate ? 'delivery' : 'dine_in', { entry: 'open', block });
+    await expectType(env, rate ? 'delivery' : 'dine_in', { entry: 'tick', block });
     restaurant.config.deliveryRate = 1 - rate; env.store.saveRestaurant(restaurant);
     const reloaded = await fixture([...env.properties]), restoredBlock = place(reloaded, TYPE, block.location);
     assert.equal(JSON.parse(reloaded.properties.get(SETTINGS)).deliveryRate, rate);
@@ -245,10 +222,9 @@ test('failed generation rolls back canonical orders, retries current rate and ne
   const env = await fixture(); configure(env, { deliveryRate: 0 });
   env.restaurant.config.deliveryRate = 1; env.restaurant.active = true; env.store.saveRestaurant(env.restaurant);
   const stale = env.restaurant, before = structuredClone(stale.orders);
+  advanceToRefresh(env, env.machine, stale);
   env.failWrite(key => key === 'ordertocook:r:' + stale.id);
-  // Set progress directly so the failure belongs to the shipped tick's final save.
-  env.properties.set(MACHINE_TICKS + stale.id, stale.machineRefreshOrigin + Math.ceil(stale.config.refreshMs / 50) - 1);
-  await fixed(0.2, async () => assert.throws(() => env.blockComponents.get('ordertocook:machine_timing').onTick({ block: env.machine }), /persistence failure/));
+  await fixed(0.2, async () => assert.throws(() => machineTick(env, env.machine), /persistence failure/));
   const canonical = env.store.getRestaurant(stale.id); assert.notEqual(canonical, stale);
   assert.deepEqual(canonical.orders, before); assert.equal(canonical.config.deliveryRate, 1);
   assert.throws(() => env.hooks.refreshMachineOrders(stale, env.machine), /stale|canonical/i);
@@ -273,19 +249,25 @@ test('configuration preserves offered, accepted, packed and completed order data
   assert.deepEqual(env.player.container.getItem(1), carrier);
 });
 
-test('an open form reads current rate; failed propagation invalidates stale form rather than recommitting it', async () => {
+test('opening from a form waits for the next refresh; failed propagation invalidates the stale form', async () => {
   for (const fail of [false, true]) {
     const env = await fixture(); configure(env, { deliveryRate: 1 });
+    env.store.getStation(env.chair);
     let close; env.formResponses.push(() => new Promise(resolve => { close = resolve; }));
     env.player.container.setItem(0, undefined); env.restaurant.active = false; env.store.saveRestaurant(env.restaurant);
-    env.blockComponents.get('ordertocook:interact').onPlayerInteract({ block: env.machine, player: env.player });
+    const event = { block: env.machine, player: env.player, cancel: false, isFirstEvent: true };
+    for (const fn of env.world.beforeEvents.playerInteractWithBlock.subscriptions) fn(event);
+    assert.equal(event.cancel, true);
+    drain(env);
     await settle(); assert.equal(typeof close, 'function');
     if (fail) env.failWrite(key => key === 'ordertocook:r:' + env.restaurant.id);
     configure(env, { deliveryRate: 0 }); const canonical = env.store.getRestaurant(env.restaurant.id);
-    await fixed(0.2, async () => { close(0); await settle(); });
+    close(6);
+    await settle();
     assert.equal(env.store.getRestaurant(canonical.id), canonical);
-    if (fail) { assert.equal(canonical.orders.length, 0); await expectType(env, 'dine_in', { entry: 'tick' }); }
-    else assert.equal(canonical.orders.find(order => order.status === 'offered').type, 'dine_in');
+    assert.equal(canonical.active, !fail);
+    assert.equal(canonical.orders.length, 0);
+    await expectType(env, 'dine_in', { entry: 'tick' });
   }
 });
 

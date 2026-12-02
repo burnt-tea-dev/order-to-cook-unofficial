@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Loads the shipped main/core/store/inventory/dining source with isolated native
 // doubles. This checks adapter transactions, not native GUI or actual disk IO.
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { FakeItem, FakePlayer, FakePermutation, FakeMolangVariableMap, makeEnvironment, place } from './appliances.harness.js';
 
 let sequence = 0;
@@ -71,10 +74,12 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
       return captureErrors ? result.catch(error => { errors.push(error); who.sendMessage('Operation failed'); }) : result;
     },
   };
+  const directory = await mkdtemp(join(tmpdir(), 'otc-main-test-'));
   globalThis[key] = { native, stubs };
-  const loaded = new Map();
-  async function moduleUrl(name) {
-    if (loaded.has(name)) return loaded.get(name);
+  const loaded = new Set();
+  function modulePath(name) { return join(directory, name.replace(/\.js$/, '.mjs')); }
+  async function stageModule(name) {
+    if (loaded.has(name)) return;
     let source = await readFile(new URL(name, scripts), 'utf8');
     const imports = [...source.matchAll(/import\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"];?/g)];
     for (const match of imports) {
@@ -82,15 +87,27 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
       let replacement;
       if (specifier === '@minecraft/server') replacement = `const {${bindings}} = globalThis.${key}.native;`;
       else if (['./entities.js', './appliances.js', './ui.js'].includes(specifier)) replacement = `const {${bindings}} = globalThis.${key}.stubs;`;
-      else if (specifier.startsWith('./')) replacement = `import {${bindings}} from '${await moduleUrl(specifier.slice(2))}';`;
-      else throw Error(`Unmocked import ${specifier}`);
+      else if (specifier.startsWith('./')) {
+        await stageModule(specifier.slice(2));
+        replacement = `import {${bindings}} from '${specifier.replace(/\.js$/, '.mjs')}';`;
+      } else throw Error(`Unmocked import ${specifier}`);
       source = source.replace(match[0], replacement);
     }
-    // Pure modules also need a unique URL when they close over native modules.
-    const url = `data:text/javascript;base64,${Buffer.from(source + `\n// fixture ${key}`).toString('base64')}`;
-    loaded.set(name, url); return url;
+    const target = modulePath(name);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, source);
+    loaded.add(name);
   }
-  const main = await import(await moduleUrl('main.js'));
+  let main, store, core;
+  try {
+    // Keep one small module file per dependency instead of nesting encoded copies in every import.
+    await stageModule('main.js');
+    [main, store, core] = await Promise.all(
+      ['main.js', 'store.js', 'core.js'].map(name => import(pathToFileURL(modulePath(name)))));
+  } finally {
+    delete globalThis[key];
+    await rm(directory, { recursive: true, force: true });
+  }
   const blockComponents = new Map(), itemComponents = new Map(), commands = new Map(), commandEnums = new Map();
   for (const fn of env.system.beforeEvents.startup.subscriptions) fn({
     blockComponentRegistry: { registerCustomComponent: (id, value) => blockComponents.set(id, value) },
@@ -102,8 +119,6 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   });
   beforeWorldLoad?.(env);
   for (const fn of env.world.afterEvents.worldLoad.subscriptions) fn();
-  const store = await import(await moduleUrl('store.js'));
-  const core = await import(await moduleUrl('core.js'));
   const hooks = main.getQaHooks();
   const fixture = { ...env, hooks, store, core, player, properties, commands, commandEnums,
     applianceContext, installedItems, scriptEvents, blockComponents, itemComponents,

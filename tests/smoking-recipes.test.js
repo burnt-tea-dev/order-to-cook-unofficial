@@ -98,7 +98,8 @@ test('unavailable inputs, ambiguous IDs and wrong API versions preserve existing
   registry.registerProvider(snapshot());
   const before = structuredClone(registry.recipes);
   for (const invalid of [
-    snapshot([recipe({ input: 'example:missing' })]), snapshot([recipe(), recipe({ id: 'example:duplicate_input' })]),
+    snapshot([recipe({ input: 'example:missing' })]), snapshot([recipe(), recipe()]),
+    snapshot([recipe(), recipe({ id: 'example:conflicting_input', count: 2 })]),
     snapshot([recipe(), recipe({ input: 'example:another_input' })]), { ...snapshot(), version: 2 },
     { ...snapshot(), catalog: 'invalid/catalog' }, { ...snapshot(), catalog: null },
   ]) assert.equal(registry.registerProvider(invalid).ok, false);

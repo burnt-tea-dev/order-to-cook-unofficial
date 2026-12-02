@@ -213,7 +213,13 @@ class ApplianceGeometryTests(unittest.TestCase):
             self.assertFalse(geometry["bone_visibility"]["bone3"])
             for block in (lower, upper):
                 self.assertLessEqual(len(block["permutations"]), 4)
-                self.assertEqual(set(block["description"]["states"]), {"ordertocook:half", "ordertocook:open"})
+                states = block["description"]["states"]
+                self.assertEqual(states["ordertocook:closing"], [False, True])
+                self.assertEqual(states["ordertocook:frame"], list(range(11)))
+                self.assertEqual(states["ordertocook:root_frame"], list(range(4)))
+                for permutation in block["permutations"]:
+                    for state in ("closing", "frame", "root_frame"):
+                        self.assertNotIn(f"ordertocook:{state}", permutation["condition"])
             self.assertEqual(sorted(p.name for p in (ROOT / "runtime/RP/models/blocks").glob("refrigerator_*.geo.json")),
                              ["refrigerator_item.geo.json", "refrigerator_static.geo.json"])
             entity = read_json(ctx.bp / "entities/fridge_visual.json")["minecraft:entity"]["description"]

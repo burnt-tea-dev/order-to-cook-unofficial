@@ -3,7 +3,6 @@
 
 import copy
 import math
-import re
 
 from .animations import sample_channel
 from .blocks import block_definition, state_condition
@@ -13,22 +12,8 @@ from .models import assert_block_bounds, load_blockbench_model, emit_geo, normal
 
 FRIDGE_ADAPTATION = "One original refrigerator rig; client interpolates GeckoLib-eased door and shared cabinet keyframes"
 LEGACY_FRIDGE_ADAPTATIONS = ("Two-part refrigerator with complete independent doors", "Original GeckoLib elastic/bounce easing and appliance squash")
-LEGACY_FRIDGE_MODEL = re.compile(r"refrigerator_(?:lower|upper)_(?:close_)?[0-9]+(?:_root_[0-9]+)?[.]geo[.]json")
 FRIDGE_VISUAL = f"{NS}:fridge_visual"
 DOORS = (("upper", "up"), ("lower", "down"))
-
-
-def uv_crop_y(face, old_top, old_bottom, new_top, new_bottom):
-    """Crop the vertical face UV rectangle used by the player pose converter."""
-    result = copy.deepcopy(face)
-    old_height = old_top-old_bottom
-    if not old_height:
-        return result
-    t0 = (old_top-new_top)/old_height
-    t1 = (old_top-new_bottom)/old_height
-    result["uv"][1] += result["uv_size"][1] * t0
-    result["uv_size"][1] *= t1-t0
-    return result
 
 
 def make_fridge_item_visual(ctx):
@@ -183,7 +168,10 @@ def make_fridge(ctx):
     # particles and separate native inventories still belong to the blocks.
     block_geo = {"identifier": static_id, "bone_visibility": {bone["name"]: False for bone in bones}}
     mats = {"*": {"texture": texture_tile(f"{NS}:block/refrigerator"), "render_method": "alpha_test", "ambient_occlusion": 0}}
-    block_definition(ctx, "refrigerator", block_geo, mats, {"half": ["lower", "upper"], "open": [False, True]},
+    # Old worlds may store these values on either half. They no longer select a mesh.
+    door_states = {"open": [False, True], "closing": [False, True],
+                   "frame": list(range(11)), "root_frame": list(range(4))}
+    block_definition(ctx, "refrigerator", block_geo, mats, {"half": ["lower", "upper"], **door_states},
                      native_container={"slot_count": 54, "title": f"container.{NS}.refrigerator.lower"},
                      item_visual=make_fridge_item_visual(ctx))
     lower_path = ctx.bp / "blocks/refrigerator.json"
@@ -195,15 +183,10 @@ def make_fridge(ctx):
     permutations.append({"condition": state_condition({"half": "upper"}),
                          "components": {"minecraft:loot": "loot_tables/empty.json"}})
     write_json(lower_path, definition)
-    block_definition(ctx, "refrigerator_upper", block_geo, mats, {"half": ["upper"], "open": [False, True]},
+    block_definition(ctx, "refrigerator_upper", block_geo, mats, {"half": ["upper"], **door_states},
                      native_container={"slot_count": 27, "title": f"container.{NS}.refrigerator.upper"},
                      hidden=True, loot_table="loot_tables/empty.json")
     write_json(ctx.bp / "loot_tables/empty.json", {"pools": []})
-
-    for path in (ctx.rp / "models/blocks").glob("refrigerator_*.geo.json"):
-        if LEGACY_FRIDGE_MODEL.fullmatch(path.name):
-            path.unlink()
-    (ctx.bp / "scripts/appliance_pose_data.js").unlink(missing_ok=True)
 
 
 def make_fridge_only(ctx):
@@ -211,12 +194,7 @@ def make_fridge_only(ctx):
     manifest = read_json(path)
     make_fridge(ctx)
     outputs = {entry["output"] for entry in ctx.provenance}
-    manifest["assets"] = [
-        entry for entry in manifest["assets"]
-        if entry["output"] not in outputs
-        and not (entry["output"].startswith("RP/models/blocks/") and LEGACY_FRIDGE_MODEL.fullmatch(entry["output"].rsplit("/", 1)[-1]))
-        and entry["output"] != "BP/scripts/appliance_pose_data.js"
-    ] + ctx.provenance
+    manifest["assets"] = [entry for entry in manifest["assets"] if entry["output"] not in outputs] + ctx.provenance
     manifest["adaptations"] = [FRIDGE_ADAPTATION, *(
         text for text in manifest["adaptations"] if text != FRIDGE_ADAPTATION and not text.startswith(LEGACY_FRIDGE_ADAPTATIONS)
     )]

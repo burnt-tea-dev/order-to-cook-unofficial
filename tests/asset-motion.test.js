@@ -7,8 +7,6 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const json = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 
-});
-
 test('customer actions have seven distinct original clips and no automatic completed-action replay', () => {
   const description = json('runtime/RP/entity/customer.entity.json')['minecraft:client_entity'].description;
   const states = json('runtime/RP/animation_controllers/customer.animation_controllers.json').animation_controllers['controller.animation.ordertocook.customer'].states;
@@ -17,14 +15,20 @@ test('customer actions have seven distinct original clips and no automatic compl
     assert.deepEqual(states[`action_${action}`].animations, [`action${action}`]);
     assert.equal(JSON.stringify(states[`action_${action}`]).includes('all_animations_finished'), false);
   }
-  assert.equal(JSON.stringify(states.select.on_entry).includes('animation_variant'), true);
-  assert.equal(JSON.stringify(states.waiting.animations).includes('v.idle_variant'), true);
-  assert.equal(JSON.stringify(states.waiting.animations).includes('q.property'), false);
-  assert.equal(JSON.stringify(states.waiting_reset.on_entry).includes('math.random'), true);
-  assert.ok(JSON.stringify(states.waiting_reset.on_entry).includes('0.55'));
-  assert.ok(JSON.stringify(states.waiting_reset.on_entry).includes('0.7'));
-  assert.ok(JSON.stringify(states.waiting_reset.on_entry).includes('0.85'));
-  assert.equal(JSON.stringify(states.waiting.animations).includes('math.mod'), false);
+});
+
+test('idle customers choose original standing or seated clips and roll again after a clip ends', () => {
+  const controller = json('runtime/RP/animation_controllers/customer.animation_controllers.json').animation_controllers['controller.animation.ordertocook.customer'];
+  for (const [name, next] of [['idle', 'idle_next'], ['idle_next', 'idle']]) {
+    const state = controller.states[name];
+    for (let variant = 1; variant <= 4; variant++) {
+      assert.ok(state.animations.some(clip => clip[`waiting${variant}`] === `!v.idle_seated && v.idle_variant == ${variant}`));
+      assert.ok(state.animations.some(clip => clip[`seated${variant}`] === `v.idle_seated && v.idle_variant == ${variant}`));
+    }
+    const transition = state.transitions.find(entry => next in entry)[next];
+    assert.match(transition, /q\.state_time < v\.idle_length\) \? \{ return 0; \}; v\.idle_roll = math\.random\(0, 1\)/);
+    assert.match(transition, /< 0\.55 \? 1 : \(v\.idle_roll < 0\.7 \? 2 : \(v\.idle_roll < 0\.85 \? 3 : 4\)\)/);
+  }
 });
 
 test('stage zero uses original placed food and its maked clip rather than a plain clean plate', () => {

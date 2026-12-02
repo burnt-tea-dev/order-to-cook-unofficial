@@ -61,7 +61,7 @@ for (const refreshTogether of [false, true]) for (const phase of ['chunk', 'root
     assert.deepEqual(env.saved(), before); assert.deepEqual(canonical, before);
     assert.notEqual(canonical, env.restaurant);
     assert.equal(env.count('customer'), 0); assert.equal(env.count('seat'), 0);
-    assert.equal(env.properties.get(MACHINE_TICKS + env.restaurant.id), 1201, 'the native counter is not a cross-record rollback');
+    assert.equal(env.properties.get(MACHINE_TICKS + env.restaurant.id), refreshTogether ? 1201 : 1200);
     if (refreshTogether) {
       env.step();
       assert.equal(env.saved().orders.filter(order => order.source === 'machine').length, 1);

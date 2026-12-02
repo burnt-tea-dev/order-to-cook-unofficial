@@ -235,7 +235,7 @@ test('fresh per-pass lookup covers reload, array replacement, deletion and unsav
 
 test('registered machine reprint of accepted work is a fresh physical paper with fresh flags',async()=>{
   const env=await fixture();pass(env,30000);assert.deepEqual(noticeKeys(env),[KEYS[0]]);
-  env.player.container.setItem(0,undefined);env.formResponses.push(2,0,0);
+  env.player.container.setItem(0,undefined);env.formResponses.push(9,0,0,0);
   const event={player:env.player,block:env.machine,isFirstEvent:true,cancel:false};
   for(const callback of env.world.beforeEvents.playerInteractWithBlock.subscriptions)callback(event);
   assert.equal(event.cancel,true);for(const callback of env.system.callbacks.splice(0))callback();
