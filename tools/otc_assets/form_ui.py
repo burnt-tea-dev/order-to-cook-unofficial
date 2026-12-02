@@ -172,7 +172,7 @@ def art_button(click):
     return {
         "$icon_size|default": [0, 0], "$art_size|default": ["100%", "100%"],
         "$icon_offset|default": [1, 0], "$icon_anchor|default": "left_middle",
-        "$art_default|default": "textures/ui/transparent",
+        "$art_default|default": "",
         "$art_hover|default": "textures/ui/focus_border_white",
         "$art_label_offset|default": [0, 0], "$art_color|default": DARK_TEXT,
         "$show_art_label|default": True, "$show_art_icon|default": True,
@@ -180,7 +180,8 @@ def art_button(click):
         "clip_children": True,
         "$button_tts_name": "#form_button_text",
         "controls": [
-            {"default": {"type": "image", "texture": "$art_default", "size": "$art_size"}},
+            {"default": {"type": "image", "texture": "$art_default", "size": "$art_size",
+                         "ignored": "($art_default = '')"}},
             {"hover": {"type": "image", "texture": "$art_hover", "size": "$art_size", "layer": 3}},
             {"pressed": {"type": "image", "texture": "$art_hover", "size": "$art_size", "layer": 3}},
             {"icon": bound_icon()},

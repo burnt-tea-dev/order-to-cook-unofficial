@@ -17,6 +17,7 @@ from .animations import convert_animations
 from .common import ConversionContext, ROOT, read_json, write_json
 from .creative import make_creative_catalog, make_creative_metadata
 from .entities import make_customer_animation_controller, make_customer_names, make_entities
+from .form_ui import make_forms_ui
 from .fridge import FRIDGE_ADAPTATION, make_fridge_only
 from .furniture import make_blocks
 from .items import make_display_names, make_guide_icons, make_helmet_attachable, make_items
@@ -31,7 +32,12 @@ from .recipes import make_recipes
 from .takeout import make_takeout_bag
 from .textures import make_textures_and_sounds
 from .ui import make_stove_ui
-from .form_ui import make_forms_ui
+
+
+def port_asset_entries():
+    paths = sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")])
+    return [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for path in paths if path.suffix in (".png", ".lang")]
 
 
 def main():
@@ -70,6 +76,11 @@ def main():
         return
     if args.languages_only:
         make_languages(ctx)
+        manifest_path = ctx.out / "asset_conversion_manifest.json"
+        if manifest_path.is_file():
+            manifest = read_json(manifest_path)
+            manifest["port_assets"] = port_asset_entries()
+            write_json(manifest_path, manifest)
         return
     if args.item_names_only:
         make_display_names(ctx)
@@ -145,8 +156,7 @@ def main():
     make_forms_ui(ctx)
     write_json(ctx.out / "asset_conversion_manifest.json", {"upstream":"https://github.com/breezeth-CN/OrdertoCook","revision":revision,
         "license":"GPL-3.0", "assets":ctx.provenance,
-        "port_assets": [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-                        for path in sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")]) if path.suffix in (".png", ".lang")],
+        "port_assets": port_asset_entries(),
         "adaptations":[FRIDGE_ADAPTATION,
             "Washing table includes the source renderer's static translucent water quad in all 11 plate states; whole-block blend and reverse-winding underside require native sorting/backface review",
             "Stove keeps six original textures and fuel phases; independent source 20-tick ignition countdown selects finite source-Geo wobble/squash poses at integer ages, published by the existing 10Hz service; neutral/item mesh unchanged; not continuous Java/client-packet or STOP-reset parity",

@@ -157,7 +157,8 @@ test('a provider serving-kind change while the picker is open rejects the stale 
     return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  assert.deepEqual(station.menu, []); assert.match(env.player.messages.at(-1), /已改變/);
+  assert.deepEqual(station.menu, []);
+  assert.deepEqual(env.player.messages.at(-1), { translate: 'otc.menu.food_changed' });
   assert.equal(env.player.container.getItem(0).amount, 1);
 });
 

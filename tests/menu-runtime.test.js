@@ -56,7 +56,7 @@ test('inventory picker shows distinct same-ID variants and removes only the sele
   await env.hooks.boardForm(env.player, block);
   env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(f => f.foodIdentity.nativeVariant), [7, 8]);
-  env.formResponses.push(24, 1, 0); await env.hooks.boardForm(env.player, block);
+  env.formResponses.push(24, 0, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(f => f.foodIdentity.nativeVariant), [8]);
 });
 

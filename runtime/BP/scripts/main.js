@@ -679,34 +679,34 @@ async function boardForm(player, block) {
 }
 
 async function addBoardFoodForm(player, block, station) {
-    const inventory = containerOf(player);
-    const available = new Map();
-    for (let slot = 0; slot < inventory.size; slot++) {
-      const stack = inventory.getItem(slot);
-      const food = foodFromStack(stack);
-      if (food && !station.menu.some(item => menuFoodsOverlap(item, food))) {
-        const key = menuFoodKey(food);
-        if (!available.has(key)) available.set(key, { food, slot, typeId: stack.typeId, snapshot: inspectSenluoFood(stack) });
-      }
+  const inventory = containerOf(player);
+  const available = new Map();
+  for (let slot = 0; slot < inventory.size; slot++) {
+    const stack = inventory.getItem(slot);
+    const food = foodFromStack(stack);
+    if (food && !station.menu.some(item => menuFoodsOverlap(item, food))) {
+      const key = menuFoodKey(food);
+      if (!available.has(key)) available.set(key, { food, slot, typeId: stack.typeId, snapshot: inspectSenluoFood(stack) });
     }
-    const options = [...available.values()];
-    if (!options.length) { notify(player, tr('otc.menu.no_food')); return; }
-    const index = await choose(player, tr('otc.menu.add_title'), tr('otc.menu.add_hint'), options.map(({ food }) =>
-      message(menuFoodText(food), ...(food.servingKind === 'drink' ? [' · ', tr('otc.food.drink')] : []), ' · ', tr('otc.food.nutrition', food.nutrition))));
-    if (index === undefined || !validStationAction(player, block, station)) return;
-    const selected = options[index];
-    const stack = selected && inventory.getItem(selected.slot);
-    const current = stack && foodFromStack(stack);
-    if (!selected || !current || stack.typeId !== selected.typeId || menuFoodKey(current) !== menuFoodKey(selected.food) ||
-        current.nutrition !== selected.food.nutrition || current.label !== selected.food.label ||
-        current.servingKind !== selected.food.servingKind ||
-        JSON.stringify(current.aliases) !== JSON.stringify(selected.food.aliases) ||
-        !matchesSenluoFoodSnapshot(stack, selected.snapshot)) {
-      notify(player, tr('otc.menu.food_changed')); return;
-    }
-    const result = addMenuFood(station, selected.food);
-    if (result.ok) saveStation(station);
-    else notify(player, tr(`otc.menu.${result.reason}`));
+  }
+  const options = [...available.values()];
+  if (!options.length) { notify(player, tr('otc.menu.no_food')); return; }
+  const index = await choose(player, tr('otc.menu.add_title'), tr('otc.menu.add_hint'), options.map(({ food }) =>
+    message(menuFoodText(food), ...(food.servingKind === 'drink' ? [' · ', tr('otc.food.drink')] : []), ' · ', tr('otc.food.nutrition', food.nutrition))));
+  if (index === undefined || !validStationAction(player, block, station)) return;
+  const selected = options[index];
+  const stack = selected && inventory.getItem(selected.slot);
+  const current = stack && foodFromStack(stack);
+  if (!selected || !current || stack.typeId !== selected.typeId || menuFoodKey(current) !== menuFoodKey(selected.food) ||
+      current.nutrition !== selected.food.nutrition || current.label !== selected.food.label ||
+      current.servingKind !== selected.food.servingKind ||
+      JSON.stringify(current.aliases) !== JSON.stringify(selected.food.aliases) ||
+      !matchesSenluoFoodSnapshot(stack, selected.snapshot)) {
+    notify(player, tr('otc.menu.food_changed')); return;
+  }
+  const result = addMenuFood(station, selected.food);
+  if (result.ok) saveStation(station);
+  else notify(player, tr(`otc.menu.${result.reason}`));
 }
 
 function shelfInput(player, block) {

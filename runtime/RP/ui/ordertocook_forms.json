@@ -99,9 +99,12 @@
       0
     ],
     "$icon_anchor|default": "left_middle",
-    "$art_default|default": "textures/ui/transparent",
+    "$art_default|default": "",
     "$art_hover|default": "textures/ui/focus_border_white",
-    "$art_label_x|default": 0,
+    "$art_label_offset|default": [
+      0,
+      0
+    ],
     "$art_color|default": [
       0.25,
       0.25,
@@ -126,13 +129,15 @@
         "binding_collection_name": "form_buttons"
       }
     ],
+    "clip_children": true,
     "$button_tts_name": "#form_button_text",
     "controls": [
       {
         "default": {
           "type": "image",
           "texture": "$art_default",
-          "size": "$art_size"
+          "size": "$art_size",
+          "ignored": "($art_default = '')"
         }
       },
       {
@@ -192,10 +197,7 @@
           "font_scale_factor": 0.8,
           "anchor_from": "left_middle",
           "anchor_to": "left_middle",
-          "offset": [
-            "$art_label_x",
-            0
-          ],
+          "offset": "$art_label_offset",
           "visible": "$show_art_label",
           "text": "#form_button_text",
           "color": "$art_color",
@@ -213,12 +215,14 @@
   "otc_form_value": {
     "type": "label",
     "text": "#form_button_text",
-    "text_alignment": "center",
+    "text_alignment": "$value_alignment",
+    "$value_alignment|default": "center",
     "$value_color|default": [
       0.25,
       0.25,
       0.25
     ],
+    "layer": 1,
     "color": "$value_color",
     "bindings": [
       {
@@ -279,14 +283,15 @@
       {
         "title": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
-            7,
-            6
+            8,
+            62
           ],
           "size": [
-            162,
+            160,
             10
           ],
           "text": "#text",
@@ -296,7 +301,7 @@
             0.25
           ],
           "shadow": false,
-          "text_alignment": "right",
+          "text_alignment": "left",
           "bindings": [
             {
               "binding_name": "#title_text"
@@ -312,15 +317,16 @@
       {
         "timer": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
             8,
-            17
+            6
           ],
           "size": [
-            160,
-            20
+            103,
+            27
           ],
           "text": "#form_text",
           "color": [
@@ -355,7 +361,10 @@
             14
           ],
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 15,
+          "$art_label_offset": [
+            15,
+            0
+          ],
           "$art_color": [
             1,
             1,
@@ -381,7 +390,10 @@
             14
           ],
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 15,
+          "$art_label_offset": [
+            15,
+            0
+          ],
           "$art_color": [
             1,
             1,
@@ -407,7 +419,10 @@
             14
           ],
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 15,
+          "$art_label_offset": [
+            15,
+            0
+          ],
           "$art_color": [
             1,
             1,
@@ -433,7 +448,10 @@
             14
           ],
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 15,
+          "$art_label_offset": [
+            15,
+            0
+          ],
           "$art_color": [
             1,
             1,
@@ -459,7 +477,10 @@
             14
           ],
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 15,
+          "$art_label_offset": [
+            15,
+            0
+          ],
           "$art_color": [
             1,
             1,
@@ -556,6 +577,22 @@
           ],
           "collection_index": 10
         }
+      },
+      {
+        "entry_11@server_form.otc_form_value": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            108,
+            6
+          ],
+          "size": [
+            60,
+            28
+          ],
+          "collection_index": 11,
+          "$value_alignment": "right"
+        }
       }
     ]
   },
@@ -605,6 +642,7 @@
       {
         "title": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -638,6 +676,7 @@
       {
         "nutrition": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -678,7 +717,10 @@
           "collection_index": 0,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -696,7 +738,10 @@
           "collection_index": 1,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -714,7 +759,10 @@
           "collection_index": 2,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -732,7 +780,10 @@
           "collection_index": 3,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -750,7 +801,10 @@
           "collection_index": 4,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -768,7 +822,10 @@
           "collection_index": 5,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -786,7 +843,10 @@
           "collection_index": 6,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -804,7 +864,10 @@
           "collection_index": 7,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -822,7 +885,10 @@
           "collection_index": 8,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -840,7 +906,10 @@
           "collection_index": 9,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -858,7 +927,10 @@
           "collection_index": 10,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -876,7 +948,10 @@
           "collection_index": 11,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -894,7 +969,10 @@
           "collection_index": 12,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -912,7 +990,10 @@
           "collection_index": 13,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -930,7 +1011,10 @@
           "collection_index": 14,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -948,7 +1032,10 @@
           "collection_index": 15,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -966,7 +1053,10 @@
           "collection_index": 16,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -984,7 +1074,10 @@
           "collection_index": 17,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1002,7 +1095,10 @@
           "collection_index": 18,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1020,7 +1116,10 @@
           "collection_index": 19,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1038,7 +1137,10 @@
           "collection_index": 20,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1056,7 +1158,10 @@
           "collection_index": 21,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1074,7 +1179,10 @@
           "collection_index": 22,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1092,7 +1200,10 @@
           "collection_index": 23,
           "$art_default": "textures/ordertocook/gui/board_item_bg",
           "$art_hover": "textures/ordertocook/gui/board_highlight",
-          "$art_label_x": 1
+          "$art_label_offset": [
+            1,
+            0
+          ]
         }
       },
       {
@@ -1114,7 +1225,10 @@
           ],
           "$art_default": "textures/ui/NormalButtonNoStroke",
           "$art_hover": "textures/ui/focus_border_white",
-          "$art_label_x": 16
+          "$art_label_offset": [
+            16,
+            0
+          ]
         }
       },
       {
@@ -1240,6 +1354,7 @@
       {
         "title": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -1289,6 +1404,7 @@
       {
         "order": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -1363,7 +1479,16 @@
           ],
           "$art_default": "textures/ordertocook/gui/takeout_query_none",
           "$art_hover": "textures/ordertocook/gui/takeout_query_hover",
-          "$show_art_label": false
+          "$show_art_label": false,
+          "$icon_anchor": "center",
+          "$icon_offset": [
+            0,
+            0
+          ],
+          "$art_size": [
+            16,
+            16
+          ]
         }
       },
       {
@@ -1583,16 +1708,20 @@
     ],
     "controls": [
       {
-        "table_back@common.dialog_background_hollow_8": {
+        "table_back": {
+          "type": "image",
+          "texture": "textures/ui/Black",
           "size": [
             312,
             163
-          ]
+          ],
+          "alpha": 0.65
         }
       },
       {
         "title": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -1626,6 +1755,7 @@
       {
         "position": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -1800,7 +1930,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -1966,7 +2099,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -2132,7 +2268,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -2298,7 +2437,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -2464,7 +2606,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -2630,7 +2775,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -2796,7 +2944,10 @@
             1,
             1
           ],
-          "$art_label_x": 11,
+          "$art_label_offset": [
+            11,
+            0
+          ],
           "$art_hover": "textures/ui/focus_border_white"
         }
       },
@@ -3011,12 +3162,14 @@
           "size": [
             176,
             90
-          ]
+          ],
+          "layer": 0
         }
       },
       {
         "title": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -3029,9 +3182,9 @@
           ],
           "text": "#text",
           "color": [
-            1,
-            1,
-            1
+            0.25,
+            0.25,
+            0.25
           ],
           "shadow": false,
           "text_alignment": "left",
@@ -3073,6 +3226,7 @@
       {
         "hint": {
           "type": "label",
+          "layer": 1,
           "anchor_from": "top_left",
           "anchor_to": "top_left",
           "offset": [
@@ -3085,9 +3239,9 @@
           ],
           "text": "#form_text",
           "color": [
-            1,
-            1,
-            1
+            0.25,
+            0.25,
+            0.25
           ],
           "shadow": false,
           "text_alignment": "center",

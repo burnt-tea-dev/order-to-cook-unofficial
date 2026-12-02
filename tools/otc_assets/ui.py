@@ -5,8 +5,9 @@ from .common import NS, write_json
 
 
 def write_ui_definitions(ctx):
+    layouts = ("ui/ordertocook_stove.json", "ui/ordertocook_forms.json")
     write_json(ctx.rp / "ui/_ui_defs.json", {
-        "ui_defs": ["ui/ordertocook_stove.json", "ui/ordertocook_forms.json"],
+        "ui_defs": [layout for layout in layouts if (ctx.rp / layout).is_file()],
     })
 
 
