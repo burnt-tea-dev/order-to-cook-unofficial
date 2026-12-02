@@ -10,7 +10,7 @@ import {
 } from './core.js';
 import { VANILLA_FOODS, DEFAULT_MENU, DEFAULT_CONFIG, TIER_COLORS } from './config.js';
 import {
-  initStore, locationId, getRestaurant, restaurants, saveRestaurant, deleteRestaurant, getProfile, saveProfile,
+  initStore, setRestaurantSettings, locationId, getRestaurant, restaurants, saveRestaurant, deleteRestaurant, getProfile, saveProfile,
   getStation, getStationById, findStation, stations, saveStation, deleteStation,
   nearbyStations, nearestRestaurant, hasMachinePlacementConflict, loadedBlock, distanceSquared, setBlockState
 } from './store.js';
@@ -23,7 +23,7 @@ import { message, translate as tr, joinMessages, menuFoodText, foodAmountText } 
 import { createFoodCatalog, connectFoodCatalog } from './food_catalog.js';
 import { createEquipmentVisual } from './block_visual.js';
 import { guideBookScreen } from './guide_book.js';
-import { notify, choose, chooseScreen, guiTexture, chooseMany, textInput, safely } from './ui.js';
+import { notify, choose, chooseScreen, guiTexture, chooseMany, textInput, settingsInput, safely } from './ui.js';
 import { createEntityService } from './entities.js';
 import { createApplianceService } from './appliances.js';
 import { isFridge, isUpperFridge } from './native_fridge.js';
@@ -38,8 +38,10 @@ import { defaultRestaurantName, restaurantNameIsDefault, sanitizeRestaurantName 
 import { SHOP_KINDS, SHOP_ADDONS, normalizeShopType, shopOrderPool, shopTypeCounts } from './shop_type.js';
 import { tickCarriedOrderAlerts, alertCustomerName, ITEM_CUSTOMER_NAME, ORDER_CARRIER_ITEMS } from './carried_order_alerts.js';
 import { MAX_CUSTOM_NUTRITION, registerCommands } from './commands.js';
+import { CONFIG_SECTIONS, extendWorldSettings, restaurantSettingOverrides, settingValue, parseSetting } from './settings.js';
 
 const PREFIX = 'ordertocook:';
+const WORLD_SETTINGS = 'ordertocook:settings';
 const ITEM_RESTAURANT = 'ordertocook:restaurant';
 const ITEM_ORDER = 'ordertocook:order_id';
 const ITEM_PROOF = 'ordertocook:proof';
@@ -1751,6 +1753,109 @@ function customMenu(player, mode, nutrition) {
   return `已登記 ${added} 格物品，營養 ${nutrition}。${skipped ? `虛擬食品設定已滿，略過 ${skipped} 格。` : ''}`;
 }
 
+function saveWorldSettings(data, canSetDevMode, canSetExtended) {
+  const next = { ...settings };
+  const hasDevModeSetting = Object.hasOwn(data, 'devMode');
+  if (hasDevModeSetting) {
+    if (!canSetDevMode) throw new Error('只有主機管理員可以設定開發模式。');
+    if (typeof data.devMode !== 'boolean') throw new Error('devMode 必須為 boolean（true 或 false）');
+    next.devMode = data.devMode;
+  }
+  const hasCustomSkinSetting = Object.hasOwn(data, 'customMultipleCustomerSkins');
+  if (hasCustomSkinSetting) {
+    if (typeof data.customMultipleCustomerSkins !== 'boolean') throw new Error('customMultipleCustomerSkins 必須為 boolean（true 或 false）');
+    next.customMultipleCustomerSkins = data.customMultipleCustomerSkins;
+  }
+  const hasDeliveryRateSetting = Object.hasOwn(data, 'deliveryRate');
+  if (hasDeliveryRateSetting) {
+    if (!isDeliveryRate(data.deliveryRate)) throw new Error('deliveryRate 必須為 0..1 有限數字');
+    next.deliveryRate = data.deliveryRate;
+  }
+  const hasMachineLimitSetting = Object.hasOwn(data, 'maxOrderMachinesWithin24');
+  if (hasMachineLimitSetting) {
+    if (!isMachineLimit(data.maxOrderMachinesWithin24)) throw new Error('maxOrderMachinesWithin24 必須為 -2147483648..2147483647 整數；小於 1 時使用 1');
+    next.maxOrderMachinesWithin24 = Math.max(1, data.maxOrderMachinesWithin24);
+  }
+  const hasLeatherSetting = Object.hasOwn(data, 'countertopConsumeLeather');
+  if (hasLeatherSetting) {
+    if (typeof data.countertopConsumeLeather !== 'boolean') throw new Error('countertopConsumeLeather 必須為 boolean（true 或 false）');
+    next.countertopConsumeLeather = data.countertopConsumeLeather;
+  }
+  const hasExtendedSettings = extendWorldSettings(next, data);
+  if (hasExtendedSettings && !canSetExtended) throw new Error('只有管理員可以修改這些餐廳設定。');
+  const currency = Object.hasOwn(data, 'customCurrencyItem') ? data.customCurrencyItem : data.currencyItem;
+  if (typeof currency === 'string') { if (currency) new ItemStack(currency); next.currencyItem = currency; }
+  const refresh = Object.hasOwn(data, 'orderMachineRefreshSeconds') ? data.orderMachineRefreshSeconds : data.refreshSeconds;
+  if (Number.isInteger(refresh) && refresh >= 10 && refresh <= 86400) next.refreshMs = refresh * 1000;
+  const upgrade = Object.hasOwn(data, 'orderMachineUpgradeBoardHunger') ? data.orderMachineUpgradeBoardHunger : data.upgradeNutrition;
+  if (Array.isArray(upgrade) && upgrade.length === 9 && upgrade.every(n => Number.isInteger(n) && n >= 0 && n <= 10000)) next.orderMachineUpgradeBoardHunger = upgrade;
+  const encoded = JSON.stringify(next);
+  world.setDynamicProperty(WORLD_SETTINGS, encoded);
+  // Verify these global settings before changing live behavior. Per-restaurant
+  // propagation follows this commit; it is not an atomic multi-record update.
+  if (world.getDynamicProperty(WORLD_SETTINGS) !== encoded) throw new Error('餐廳設定寫入未確認；全域設定未變更。');
+  settings = next;
+  if (hasExtendedSettings) setRestaurantSettings(restaurantSettingOverrides(settings));
+  // Count-only and appearance-only commands do not rewrite restaurant records.
+  // Preserve the legacy propagation when its fields are supplied.
+  const legacyRestaurantFields = ['deliveryRate', 'countertopConsumeLeather', 'currencyItem', 'refreshSeconds', 'upgradeNutrition',
+    'customCurrencyItem', 'orderMachineRefreshSeconds', 'orderMachineUpgradeBoardHunger'];
+  if ((!hasMachineLimitSetting && !hasCustomSkinSetting && !hasDevModeSetting && !hasExtendedSettings) ||
+      legacyRestaurantFields.some(key => Object.hasOwn(data, key))) {
+    for (const restaurant of restaurants()) {
+      restaurant.config = { ...restaurant.config, deliveryRate: settings.deliveryRate, refreshMs: settings.refreshMs,
+        orderMachineUpgradeBoardHunger: settings.orderMachineUpgradeBoardHunger };
+      saveRestaurant(restaurant);
+    }
+  }
+}
+
+function canOpenSettings(player) {
+  return ready && player.isValid && player.commandPermissionLevel >= CommandPermissionLevel.Admin;
+}
+
+async function openSettings(player) {
+  if (!canOpenSettings(player)) return;
+  const selection = await choose(player, '餐廳設定',
+    '這些設定適用於整個世界。選擇要編輯的項目。', CONFIG_SECTIONS.map(section => section.title));
+  const section = CONFIG_SECTIONS[selection];
+  if (!section || !canOpenSettings(player)) return;
+
+  const fields = section.fields.filter(field => field.key !== 'devMode' || player.commandPermissionLevel >= CommandPermissionLevel.Host);
+  const initial = fields.map(field => settingValue(settings, field));
+  const submitted = await settingsInput(player, section.title, fields.map((field, index) => ({
+    label: field.label, hint: field.hint, value: initial[index]
+  })));
+  if (!submitted || !canOpenSettings(player)) return;
+  if (submitted.length !== fields.length) {
+    notify(player, '未收到完整設定，請重新開啟表單。');
+    return;
+  }
+
+  const patch = {};
+  for (const [index, field] of fields.entries()) {
+    const value = parseSetting(field, submitted[index]);
+    if (JSON.stringify(value) === JSON.stringify(initial[index])) continue;
+    if (!field.valid(value)) {
+      notify(player, `${field.label}的值無效${field.hint ? `（${field.hint}）` : ''}。`);
+      return;
+    }
+    if (JSON.stringify(settingValue(settings, field)) !== JSON.stringify(initial[index])) {
+      notify(player, `${field.label}已被其他管理操作更新，請重新開啟表單。`);
+      return;
+    }
+    patch[field.key] = value;
+  }
+  if (!Object.keys(patch).length) return;
+  try {
+    saveWorldSettings(patch, player.commandPermissionLevel >= CommandPermissionLevel.Host, true);
+    notify(player, '伺服器餐廳設定已儲存。');
+  } catch (error) {
+    console.warn(`[OrderToCook] Config: ${error}`);
+    notify(player, String(error));
+  }
+}
+
 function registerConfiguration() {
   system.afterEvents.scriptEventReceive.subscribe(event => {
     if (!event.id.startsWith(PREFIX) || !ready) return;
@@ -1777,47 +1882,9 @@ function registerConfiguration() {
         if (player) notify(player, `已註冊 ${food.label}，營養 ${food.nutrition}。`);
       } else if (event.id === 'ordertocook:config') {
         const data = JSON.parse(event.message);
-        const next = { ...settings };
-        const hasDevModeSetting = Object.hasOwn(data, 'devMode');
-        if (hasDevModeSetting) {
-          if (event.sourceType !== 'Server' && !(player?.commandPermissionLevel >= CommandPermissionLevel.Host)) throw new Error('只有主機管理員可以設定開發模式。');
-          if (typeof data.devMode !== 'boolean') throw new Error('devMode 必須為 boolean（true 或 false）');
-          next.devMode = data.devMode;
-        }
-        const hasCustomSkinSetting = Object.hasOwn(data, 'customMultipleCustomerSkins');
-        if (hasCustomSkinSetting) {
-          if (typeof data.customMultipleCustomerSkins !== 'boolean') throw new Error('customMultipleCustomerSkins 必須為 boolean（true 或 false）');
-          next.customMultipleCustomerSkins = data.customMultipleCustomerSkins;
-        }
-        const hasDeliveryRateSetting = Object.hasOwn(data, 'deliveryRate');
-        if (hasDeliveryRateSetting) {
-          if (!isDeliveryRate(data.deliveryRate)) throw new Error('deliveryRate 必須為 0..1 有限數字');
-          next.deliveryRate = data.deliveryRate;
-        }
-        const hasMachineLimitSetting = Object.hasOwn(data, 'maxOrderMachinesWithin24');
-        if (hasMachineLimitSetting) {
-          if (!isMachineLimit(data.maxOrderMachinesWithin24)) throw new Error('maxOrderMachinesWithin24 必須為 -2147483648..2147483647 整數；小於 1 時使用 1');
-          next.maxOrderMachinesWithin24 = Math.max(1, data.maxOrderMachinesWithin24);
-        }
-        const hasLeatherSetting = Object.hasOwn(data, 'countertopConsumeLeather');
-        if (hasLeatherSetting) {
-          if (typeof data.countertopConsumeLeather !== 'boolean') throw new Error('countertopConsumeLeather 必須為 boolean（true 或 false）');
-          next.countertopConsumeLeather = data.countertopConsumeLeather;
-        }
-        if (typeof data.currencyItem === 'string') { if (data.currencyItem) new ItemStack(data.currencyItem); next.currencyItem = data.currencyItem; }
-        if (Number.isInteger(data.refreshSeconds) && data.refreshSeconds >= 10 && data.refreshSeconds <= 86400) next.refreshMs = data.refreshSeconds * 1000;
-        if (Array.isArray(data.upgradeNutrition) && data.upgradeNutrition.length === 9 && data.upgradeNutrition.every(n => Number.isInteger(n) && n >= 0 && n <= 10000)) next.orderMachineUpgradeBoardHunger = data.upgradeNutrition;
-        const encoded = JSON.stringify(next);
-        world.setDynamicProperty('ordertocook:settings', encoded);
-        // Verify these global settings before changing live behavior. Per-restaurant
-        // propagation follows this commit; it is not an atomic multi-record update.
-        if ((hasLeatherSetting || hasMachineLimitSetting || hasDeliveryRateSetting || hasCustomSkinSetting || hasDevModeSetting) && world.getDynamicProperty('ordertocook:settings') !== encoded) throw new Error('餐廳設定寫入未確認；全域設定未變更。');
-        settings = next;
-        // Count-only and appearance-only commands do not rewrite restaurant records.
-        // Preserve the legacy propagation when its fields are supplied.
-        if ((!hasMachineLimitSetting && !hasCustomSkinSetting && !hasDevModeSetting) || ['deliveryRate', 'countertopConsumeLeather', 'currencyItem', 'refreshSeconds', 'upgradeNutrition'].some(key => Object.hasOwn(data, key))) {
-          for (const restaurant of restaurants()) { restaurant.config = { ...restaurant.config, deliveryRate: settings.deliveryRate, refreshMs: settings.refreshMs, orderMachineUpgradeBoardHunger: settings.orderMachineUpgradeBoardHunger }; saveRestaurant(restaurant); }
-        }
+        const server = event.sourceType === 'Server';
+        saveWorldSettings(data, server || player?.commandPermissionLevel >= CommandPermissionLevel.Host,
+          server || player?.commandPermissionLevel >= CommandPermissionLevel.Admin);
         if (player) notify(player, '伺服器餐廳設定已儲存。新刷新間隔於下次刷新後使用。');
       }
     } catch (error) { console.warn(`[OrderToCook] Config: ${error}`); if (player) notify(player, String(error)); }
@@ -1851,6 +1918,7 @@ system.beforeEvents.startup.subscribe(event => {
       return removed ? `已移除附近 ${removed} 位顧客。` : '附近沒有顧客。';
     },
     customMenu,
+    openSettings: player => safely(player, () => openSettings(player)),
     notify
   });
   event.blockComponentRegistry.registerCustomComponent('ordertocook:meal_tick', {
@@ -2057,6 +2125,16 @@ world.afterEvents.entityLoad.subscribe(({ entity }) => {
 world.afterEvents.worldLoad.subscribe(() => {
   try {
     initStore(stationChanged);
+    const rawSettings = world.getDynamicProperty(WORLD_SETTINGS);
+    if (rawSettings !== undefined) {
+      if (typeof rawSettings !== 'string') throw new Error('Expected settings JSON string');
+      const saved = JSON.parse(rawSettings);
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Expected settings object');
+      // Old saves and invalid field types fail safe to the Java default. Do not
+      // repair/write the saved document during load; preserve recovery evidence.
+      settings = { ...settings, ...saved, devMode: saved.devMode === true, customMultipleCustomerSkins: typeof saved.customMultipleCustomerSkins === 'boolean' ? saved.customMultipleCustomerSkins : DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: isDeliveryRate(saved.deliveryRate) ? saved.deliveryRate : Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: isMachineLimit(saved.maxOrderMachinesWithin24) ? Math.max(1, saved.maxOrderMachinesWithin24) : Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: typeof saved.countertopConsumeLeather === 'boolean' ? saved.countertopConsumeLeather : DEFAULT_CONFIG.countertopConsumeLeather };
+    }
+    setRestaurantSettings(restaurantSettingOverrides(settings));
     machineTiming = createMachineTiming({ world, saveRestaurant, getRestaurant,
       refresh: (restaurant, block) => {
         if (syncMenu(restaurant)) saveRestaurant(restaurant);
@@ -2077,15 +2155,6 @@ world.afterEvents.worldLoad.subscribe(() => {
       let changed = machineTiming.adopt(restaurant, time);
       for (const order of restaurant.orders || []) changed = adoptOrderDeadline(order, time) || changed;
       if (changed) saveRestaurant(restaurant);
-    }
-    const rawSettings = world.getDynamicProperty('ordertocook:settings');
-    if (rawSettings !== undefined) {
-      if (typeof rawSettings !== 'string') throw new Error('Expected settings JSON string');
-      const saved = JSON.parse(rawSettings);
-      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Expected settings object');
-      // Old saves and invalid field types fail safe to the Java default. Do not
-      // repair/write the saved document during load; preserve recovery evidence.
-      settings = { ...settings, ...saved, devMode: saved.devMode === true, customMultipleCustomerSkins: typeof saved.customMultipleCustomerSkins === 'boolean' ? saved.customMultipleCustomerSkins : DEFAULT_CONFIG.customMultipleCustomerSkins, deliveryRate: isDeliveryRate(saved.deliveryRate) ? saved.deliveryRate : Number(DEFAULT_CONFIG.deliveryRate), maxOrderMachinesWithin24: isMachineLimit(saved.maxOrderMachinesWithin24) ? Math.max(1, saved.maxOrderMachinesWithin24) : Number(DEFAULT_CONFIG.maxOrderMachinesWithin24), countertopConsumeLeather: typeof saved.countertopConsumeLeather === 'boolean' ? saved.countertopConsumeLeather : DEFAULT_CONFIG.countertopConsumeLeather };
     }
     const rawFoods = world.getDynamicProperty('ordertocook:food_overrides');
     if (typeof rawFoods === 'string') for (const food of JSON.parse(rawFoods)) foodOverrides.set(food.typeId, food);

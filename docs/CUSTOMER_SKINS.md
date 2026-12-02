@@ -25,14 +25,21 @@ The existing entity scan synchronizes three cosmetic properties: skin_profile (0
 
 ## Custom skins
 
-No user custom PNGs were supplied, so both custom lists are currently empty and deliberately fall back to the original ordinary textures.
+由可管理資源包的人準備 64×64 PNG。寬版（4 像素手臂）和窄版（3 像素手臂）各自從 1 編號，可只提供其中一種。例如：
 
-1. Supply your own 64x64 PNG files under assets/customer_skins/customs/custom_wide_1.png, custom_wide_2.png, etc. and custom_slim_1.png, custom_slim_2.png, etc. Supply customs/NOTICE.md identifying their sources and rights.
-2. Run python tools/convert_assets.py --customer-skins-only as normal generation. Full conversion calls the same function, so regeneration retains support. Each list is contiguous from 1 and capped at 512.
-3. Allocate and freeze a fresh paired BP/RP version through the existing release owner before packaging. Changing skin inputs is a runtime payload change, not an in-place P174 replacement.
-4. After the paired pack is installed, enable with the existing server configuration event:
-   /scriptevent ordertocook:config {"customMultipleCustomerSkins":true}
-   Disable with false. The existing server-only authorization boundary applies. Non-boolean values are rejected and the saved world setting is read back before applying it. This appearance-only change does not rewrite restaurant records.
+```text
+assets/customer_skins/customs/
+├── NOTICE.md
+├── custom_wide_1.png
+├── custom_wide_2.png
+├── custom_slim_1.png
+└── custom_slim_2.png
+```
+
+1. 在 `NOTICE.md` 記下每張圖的來源與使用權。每種版型最多 512 張，遇到第一個缺號就停止。例如有寬版 1 和 3 時，補上 2 後才會讀到 3。沒有自訂圖片的版型用原有皮膚。
+2. 在 repo 根目錄執行 `python3 tools/convert_assets.py --customer-skins-only`。生成器會把 PNG、皮膚名稱及清單一起寫入資源包。每次增減圖片後都用同一指令更新。
+3. 由發行者按原流程更新成對的行為包與資源包，再由世界管理員安裝。加入世界的玩家會使用該世界提供的資源包。
+4. 管理員可用 `/ordertocook:config`，在「顧客外觀與小費」打開「使用資源包的自訂顧客皮膚」，或執行 `/scriptevent ordertocook:config {"customMultipleCustomerSkins":true}`。改為 `false` 就恢復普通皮膚。彩蛋顧客始終用自己的皮膚。
 
 A higher-priority RP can replace registered texture paths using Bedrock's normal resource-stack rules. If it adds list members, it must also supply the regenerated customer client-entity aliases and customer render-controller arrays. Copy only the customer controller entry when composing such a pack, preserving unrelated controllers. Merely adding an unregistered numbered filename is not supported. This is a build-time adaptation of Java's runtime resource scan, not automatic discovery of any dropped-in Java resource pack.
 

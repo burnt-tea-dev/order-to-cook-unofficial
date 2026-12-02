@@ -64,6 +64,7 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
     choose: async (...args) => { forms.push(args); const response = formResponses.shift(); return typeof response === 'function' ? response(...args) : response; },
     chooseScreen: (player, _screen, title, body, buttons) => stubs.choose(player, title, body, buttons),
     guiTexture: name => `textures/ordertocook/gui/${name}`,
+    settingsInput: async (...args) => { forms.push(args); const response = formResponses.shift(); return typeof response === 'function' ? response(...args) : response; },
     textInput: async (...args) => { forms.push(args); const result = textResponses.shift(); return typeof result === 'function' ? result(...args) : result === undefined ? undefined : String(result).trim(); },
     safely: (who, fn) => {
       const result = Promise.resolve().then(fn);
@@ -104,6 +105,10 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   const store = await import(await moduleUrl('store.js'));
   const core = await import(await moduleUrl('core.js'));
   const hooks = main.getQaHooks();
+  const fixture = { ...env, hooks, store, core, player, properties, commands, commandEnums,
+    applianceContext, installedItems, scriptEvents, blockComponents, itemComponents,
+    endings, interruptions, forms, formResponses, textResponses, errors, failWrite: predicate => { failProperty = predicate; } };
+  if (!hooks.ready) return fixture;
   const machine = place(env, 'ordertocook:order_machine', { x: 0, y: 0, z: 0 });
   const chair = place(env, 'ordertocook:chair', { x: 2, y: 0, z: 2 }, { 'minecraft:cardinal_direction': 'south' });
   const restaurant = hooks.getMachine(player, machine);
@@ -122,9 +127,8 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   seat.getComponent('minecraft:rideable').addRider(customer);
   customer.setDynamicProperty('ordertocook:restaurant_id', restaurant.id);
   customer.setDynamicProperty('ordertocook:order_id', order.id);
-  return { ...env, hooks, store, core, player, customer, chair, machine, restaurant, order, parcel, properties, commands, commandEnums,
-    applianceContext, finishNativeReaction: (restaurantId = restaurant.id, orderId = order.id) => entityContext.onCustomerReactionFinished(restaurantId, orderId), installedItems, scriptEvents, blockComponents, itemComponents,
-    endings, interruptions, forms, formResponses, textResponses, errors, failWrite: predicate => { failProperty = predicate; },
+  return { ...fixture, customer, chair, machine, restaurant, order, parcel,
+    finishNativeReaction: (restaurantId = restaurant.id, orderId = order.id) => entityContext.onCustomerReactionFinished(restaurantId, orderId),
     linkage: { restaurantId: restaurant.id, orderId: order.id } };
 }
 

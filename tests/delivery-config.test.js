@@ -165,7 +165,8 @@ test('missing and invalid saved probabilities use default 0.3 without rewriting 
 test('malformed global documents stop initialization and remain untouched by configuration', async () => {
   for (const raw of ['{broken', 'null', '[]', 'false', '42', '"wrong"', 42]) {
     const env = await mainFixture([[SETTINGS, raw]]); assert.equal(env.hooks.ready, false);
-    configure(env, { deliveryRate: 1 }); assert.equal(env.properties.get(SETTINGS), raw);
+    configure(env, { deliveryRate: 1 });
+    assert.deepEqual([...env.properties], [[SETTINGS, raw]]);
   }
 });
 
