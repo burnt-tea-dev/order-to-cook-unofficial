@@ -54,4 +54,4 @@ system.afterEvents.scriptEventReceive.subscribe(event=>{
   }
  }catch(error){console.warn('OTC_NATIVE_FATAL '+String(error));if(checks.every(row=>row.passed))checks.push({id:String(error),passed:false});}
  console.warn('OTC_NATIVE_REPORT '+JSON.stringify({mode:event.message,passed:checks.every(row=>row.passed),checks}));
-});
+}, { namespaces: ['ordertocook'] });

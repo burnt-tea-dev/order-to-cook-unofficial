@@ -13,7 +13,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa_display_stack' || running) return;
   running = true;
   run().catch(error => console.error('OTC_DISPLAY_STACK_FATAL ' + error + ' ' + error?.stack));
-});
+}, { namespaces: ['ordertocook'] });
 
 function snapshot(stack) {
   if (!stack) return undefined;

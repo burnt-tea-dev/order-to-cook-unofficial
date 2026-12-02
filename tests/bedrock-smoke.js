@@ -21,7 +21,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa' || running) return;
   running = true;
   run(event.message).catch(error => console.error('OTC_NATIVE_FATAL ' + String(error?.stack || error))).finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 function equipmentVisual(block) {
   const location = { ...block.location, x: block.location.x + 0.5, z: block.location.z + 0.5 };

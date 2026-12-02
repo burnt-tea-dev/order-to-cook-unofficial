@@ -1858,7 +1858,7 @@ async function openSettings(player) {
 
 function registerConfiguration() {
   system.afterEvents.scriptEventReceive.subscribe(event => {
-    if (!event.id.startsWith(PREFIX) || !ready) return;
+    if (!ready) return;
     const player = event.sourceEntity?.typeId === 'minecraft:player'
       ? /** @type {import('@minecraft/server').Player} */ (event.sourceEntity) : undefined;
     if (event.sourceType !== 'Server' && (!player || !isAdmin(player))) return;
@@ -1888,7 +1888,7 @@ function registerConfiguration() {
         if (player) notify(player, '伺服器餐廳設定已儲存。新刷新間隔於下次刷新後使用。');
       }
     } catch (error) { console.warn(`[OrderToCook] Config: ${error}`); if (player) notify(player, String(error)); }
-  });
+  }, { namespaces: ['ordertocook'] });
 }
 
 system.beforeEvents.startup.subscribe(event => {
@@ -2210,7 +2210,7 @@ world.afterEvents.worldLoad.subscribe(() => {
         const result = smoking.registerProvider(JSON.parse(event.message));
         if (!result.ok) console.warn(`[OrderToCook] Smoking provider rejected: ${result.reason}`);
       } catch (error) { console.warn(`[OrderToCook] Invalid smoking provider message: ${error}`); }
-    });
+    }, { namespaces: ['ordertocook'] });
     system.run(() => system.sendScriptEvent('ordertocook:request_smoking_recipes_v1', JSON.stringify({ version: 1 })));
     console.warn('[OrderToCook] Bedrock 26.60 alpha loaded. Server API 2.11; native refrigerator containers require Upcoming Creator Features.');
   } catch (error) { console.error(`[OrderToCook] Initialization stopped; saved data was preserved. ${error}`); }

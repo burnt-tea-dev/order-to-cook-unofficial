@@ -15,7 +15,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa_portable' || running) return;
   running = true;
   run(event.message).catch(error => console.error(`OTC_PORTABLE_FATAL ${error?.stack || error}`)).finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
 
 async function run(mode) {
   const checks = [], hooks = getQaHooks(), dimension = world.getDimension('overworld');

@@ -11,7 +11,7 @@ let running = false;
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== KEY || running) return; running = true;
   run(event.message).catch(error => console.error('OTC_NEARBY_MEAL_FATAL ' + String(error) + ' ' + error?.stack));
-});
+}, { namespaces: ['ordertocook'] });
 async function run(mode) {
   const dimension = world.getDimension('overworld'), hooks = getQaHooks(), checks = [];
   const check = (name, ok) => { checks.push({ name, passed: !!ok }); console.warn('OTC_NEARBY_MEAL_CHECK ' + JSON.stringify(checks.at(-1))); if (!ok) throw Error(name); };
