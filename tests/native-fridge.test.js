@@ -253,7 +253,16 @@ test('command removal cleans the remaining half without replaying automatic nati
 });
 
 
-test('sneak-empty compaction merges matching metadata in first-seen order within one compartment', () => {
+async function respondToSort(service, player, block, response) {
+  const previous = FakeForm.prototype.show;
+  FakeForm.prototype.show = async () => response;
+  try {
+    service.onInteract(player, block);
+    await new Promise(setImmediate);
+  } finally { FakeForm.prototype.show = previous; }
+}
+
+test('confirming the sneak-empty form merges matching metadata in first-seen order within one compartment', async () => {
   const f = setup(), player = new FakePlayer(f.dimension); player.isSneaking = true;
   const apple = new FakeItem('minecraft:apple', 40); apple.nameTag = 'A'; apple.setLore(['saved']);
   const later = apple.clone(); later.amount = 30;
@@ -262,7 +271,9 @@ test('sneak-empty compaction merges matching metadata in first-seen order within
   f.lower.container.setItem(3, apple); f.lower.container.setItem(7, new FakeItem('minecraft:bread', 2));
   f.lower.container.setItem(9, later); f.lower.container.setItem(11, other); f.lower.container.setItem(53, sword);
   f.upper.container.setItem(26, new FakeItem('minecraft:apple', 8));
-  f.service.onInteract(player, f.lower);
+  await respondToSort(f.service, player, f.lower, { canceled: true });
+  assert.equal(f.lower.container.getItem(0), undefined);
+  await respondToSort(f.service, player, f.lower, { canceled: false, selection: 0 });
   assert.deepEqual(f.lower.container.slots.filter(Boolean).map(item => [item.typeId, item.amount, item.nameTag]), [
     ['minecraft:apple', 64, 'A'], ['minecraft:apple', 6, 'A'], ['minecraft:bread', 2, undefined],
     ['minecraft:apple', 4, 'B'], ['minecraft:diamond_sword', 1, sword.nameTag],
@@ -270,7 +281,7 @@ test('sneak-empty compaction merges matching metadata in first-seen order within
   assert.equal(fingerprint(f.lower.container.getItem(4)), fingerprint(sword));
   assert.deepEqual(f.lower.container.getItem(0).getLore(), ['saved']);
   assert.equal(f.upper.container.getItem(26).amount, 8);
-  f.service.onInteract(player, f.upper);
+  await respondToSort(f.service, player, f.upper, { canceled: false, selection: 0 });
   assert.equal(f.upper.container.getItem(0).amount, 8); assert.equal(f.upper.container.getItem(26), undefined);
   assert.equal(f.lower.container.getItem(1).amount, 6); assert.equal(f.dimension.drops.length, 0);
 });
@@ -288,7 +299,7 @@ test('ordinary use, holding an item and denied access cannot compact fridge carg
   }
 });
 
-test('compaction restores full slot snapshots when a write throws before or after acceptance', () => {
+test('compaction restores full slot snapshots when a write throws before or after acceptance', async () => {
   for (const accepted of [false, true]) {
     const f = setup(), player = new FakePlayer(f.dimension); player.isSneaking = true;
     f.lower.container.setItem(8, new MetadataItem('minecraft:apple', 3, 'restore'));
@@ -303,7 +314,7 @@ test('compaction restores full slot snapshots when a write throws before or afte
       }
       write(slot, stack);
     };
-    f.service.onInteract(player, f.lower);
+    await respondToSort(f.service, player, f.lower, { canceled: false, selection: 0 });
     assert.equal(failed, true); assert.deepEqual(snapshot(), before);
     assert.equal(f.dimension.drops.length, 0);
   }

@@ -24,9 +24,9 @@ test('stove panels use the seven native collection indices at their Java positio
   }
 });
 
-test('registers only the stove patch and gates both add-on panels by slot count and title', () => {
+test('registers the two scoped UI patches and gates both stove panels by slot count and title', () => {
   const ui = read('ordertocook_stove.json');
-  assert.deepEqual(read('_ui_defs.json').ui_defs, ['ui/ordertocook_stove.json']);
+  assert.deepEqual(read('_ui_defs.json').ui_defs, ['ui/ordertocook_stove.json', 'ui/ordertocook_forms.json']);
   assert.deepEqual(Object.keys(ui.screen).sort(), ['$otc_title_copy', 'modifications']);
   assert.equal(ui.screen.$otc_title_copy, '$container_title');
   const [patch] = ui.screen.modifications;

@@ -21,9 +21,11 @@ async function counter({ type = 'delivery', saved = [] } = {}) {
   env.player.container.setItem(1, food);
   return { ...env, order, block, food };
 }
-async function prepare(env, entry = 'ticket') {
+async function prepare(env, entry = 'ticket', { inspectSupplies = false } = {}) {
   if (entry === 'picker') { env.player.container.setItem(0, undefined); env.formResponses.push(0); }
-  if (env.order.type === 'dine_in') { env.player.isSneaking = true; env.formResponses.push(1); }
+  env.player.isSneaking = env.order.type === 'dine_in';
+  if (inspectSupplies) env.formResponses.push(2, 0); // Open the ingredient query, then return to the carrier screen.
+  if (entry === 'picker' || env.player.isSneaking) env.formResponses.push(0);
   await env.hooks.countertopForm(env.player, env.block);
 }
 function stock(env, count = 3, typeId = 'ordertocook:shelf') {
@@ -31,7 +33,11 @@ function stock(env, count = 3, typeId = 'ordertocook:shelf') {
   const ticket = env.player.container.getItem(0);
   env.player.container.setItem(0, new FakeItem(typeId === 'ordertocook:shelf' ? 'minecraft:leather' : 'ordertocook:clean_plate', Math.max(count, 1)));
   env.player.isSneaking = true;
-  if (count) env.hooks.shelfInteract(env.player, block); else env.store.saveStation(env.store.getStation(block));
+  if (count) {
+    for (let placed = 0; placed < count; placed++) env.hooks.shelfInteract(env.player, block);
+  } else {
+    env.store.saveStation(env.store.getStation(block));
+  }
   env.player.isSneaking = false; env.player.container.setItem(0, ticket);
   return { block, station: env.store.findStation(block) };
 }
@@ -71,14 +77,15 @@ test('disabled global leather bypasses all shelf IO but preserves exact food rem
         if (shelf && key.startsWith(`ordertocook:s:${shelf.station.id}`)) { shelfWrites++; assert.fail('disabled bag must never write a shelf'); }
         setProperty(key, value);
       };
-      await prepare(env, entry);
+      const inspectSupplies = type === 'dine_in' && state === 'absent';
+      await prepare(env, entry, { inspectSupplies });
       assert.equal(env.order.status, 'packed', `${type}/${entry}/${state}`);
       // loadedBlock deliberately catches native read errors, so assert counts
       // outside the read trap rather than relying on a swallowed assertion.
       assert.equal(shelfReads, 0); assert.equal(shelfWrites, 0);
       assert.equal(env.order.carrier, 'bag'); assert.equal(env.block.above().typeId, 'ordertocook:takeout_bag');
-      if (entry === 'picker' && type === 'delivery') assert.match(env.forms[0][3][0], /可製作/);
-      if (type === 'dine_in') assert.match(env.forms.at(-1)[2], /不需.*包材/);
+      if (entry === 'picker' && type === 'delivery') assert.match(JSON.stringify(env.forms[0][3][0]), /otc.counter.ready/);
+      if (inspectSupplies) assert.match(JSON.stringify(env.forms.at(-2)[2]), /otc\.counter\.carrier_free/);
       const expectedFood = env.food.clone(); expectedFood.amount = 3;
       assert.deepEqual(structuredClone(env.player.container.getItem(1)), structuredClone(expectedFood));
       const native = env.block.above().container.getItem(0);
@@ -174,11 +181,13 @@ test('preparation reads the current global switch after either deferred picker o
   for (const type of ['delivery', 'dine_in']) for (const initial of [false, true]) {
     const env = await counter({ type }); configure(env, { countertopConsumeLeather: initial });
     let close;
-    if (type === 'delivery') env.player.container.setItem(0, undefined); else env.player.isSneaking = true;
+    if (type === 'delivery') { env.player.container.setItem(0, undefined); env.formResponses.push(0); }
+    else env.player.isSneaking = true;
     env.formResponses.push(() => new Promise(resolve => { close = resolve; }));
     const pending = env.hooks.countertopForm(env.player, env.block);
+    await new Promise(setImmediate);
     assert.equal(typeof close, 'function'); configure(env, { countertopConsumeLeather: !initial });
-    close(type === 'delivery' ? 0 : 1); await pending;
+    close(0); await pending;
     assert.equal(env.order.status, initial ? 'packed' : 'accepted');
     assert.equal(itemCount(env.player, 'minecraft:bread'), initial ? 3 : 5);
   }
@@ -197,11 +206,11 @@ test('disabled leather still requires food, drops blocked bags and both plate en
   assert.deepEqual(structuredClone(blocked.dimension.drops[0].stack), structuredClone(blocked.hooks.parcelFor(blocked.restaurant, blocked.order)));
   for (const choice of ['default', 'explicit']) {
     const env = await counter({ type: 'dine_in' }); configure(env, { countertopConsumeLeather: false });
-    env.player.isSneaking = choice === 'explicit'; if (choice === 'explicit') env.formResponses.push(0);
+    env.player.isSneaking = choice === 'explicit'; if (choice === 'explicit') env.formResponses.push(1);
     const before = inventory(env); await env.hooks.countertopForm(env.player, env.block);
     assert.equal(env.order.status, 'accepted'); assert.deepEqual(inventory(env), before);
     const shelf = stock(env, 3, 'ordertocook:plate_shelf');
-    env.player.isSneaking = choice === 'explicit'; if (choice === 'explicit') env.formResponses.push(0);
+    env.player.isSneaking = choice === 'explicit'; if (choice === 'explicit') env.formResponses.push(1);
     await env.hooks.countertopForm(env.player, env.block);
     assert.equal(env.order.status, 'packed'); assert.equal(env.order.carrier, 'plate'); assert.equal(shelf.station.supplies, 2);
   }

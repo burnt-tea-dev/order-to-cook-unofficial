@@ -2057,15 +2057,15 @@
     },
     {
       "source": "assets/localization/en_US.lang",
-      "sha256": "31ab88ec97e25f6a59bf99ff5a849adb9faaeba1177e67a47557ff6e18014822"
+      "sha256": "c61b4b0a48f9a1f349854c009933e763702ee29ba2a18b860b2f0546f2137a96"
     },
     {
       "source": "assets/localization/zh_CN.lang",
-      "sha256": "18e1779da665b62e6626e43edfadee43604b8399256500cbaf8f66d1b159cb80"
+      "sha256": "f998b65ec28e2114bb41edc54783008a8bee7781065c52879bc2ba2310ac02f6"
     },
     {
       "source": "assets/localization/zh_TW.lang",
-      "sha256": "1d2d208eca5971fa401749eda00cc89407418c30f9ac0348af57919bc7b4c233"
+      "sha256": "1141ead43fb8ebbe84f06f7427ae6c513590e4c39baa5a28b2dbdfe70cc890a2"
     }
   ],
   "adaptations": [

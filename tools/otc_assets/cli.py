@@ -18,6 +18,7 @@ from .common import ConversionContext, ROOT, read_json, write_json
 from .creative import make_creative_catalog, make_creative_metadata
 from .dishwasher import make_dishwasher
 from .entities import make_customer_animation_controller, make_customer_names, make_entities
+from .form_ui import make_forms_ui
 from .fridge import FRIDGE_ADAPTATION, make_fridge_only
 from .furniture import make_blocks
 from .items import make_display_names, make_guide_icons, make_helmet_attachable, make_items
@@ -75,6 +76,12 @@ def make_equipment_only(ctx, factories, *, bag_only=False):
     write_json(manifest_path, manifest)
 
 
+def port_asset_entries():
+    paths = sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")])
+    return [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+            for path in paths if path.suffix in (".png", ".lang")]
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source",type=Path,default=ROOT / "upstream/reference",help="Bundled upstream/reference source subset (default), or a local OrdertoCook checkout")
@@ -89,6 +96,7 @@ def main():
     parser.add_argument("--bag-only", action="store_true", help="Regenerate only the placed bag and its source references")
     parser.add_argument("--plates-only", action="store_true", help="Regenerate only placed meal geometry and its existing provenance entries")
     parser.add_argument("--stove-ui-only", action="store_true", help="Generate only native stove UI routing/layout and its RP UI definitions")
+    parser.add_argument("--forms-ui-only", action="store_true", help="Generate only the OTC action-form layouts and RP UI definitions")
     parser.add_argument("--player-poses-only", action="store_true", help="Regenerate only the three standard-bone player animation assets and their provenance")
     args=parser.parse_args()
     ctx = ConversionContext(args.source.resolve(), args.output.resolve())
@@ -103,11 +111,19 @@ def main():
     if args.stove_ui_only:
         make_stove_ui(ctx)
         return
+    if args.forms_ui_only:
+        make_forms_ui(ctx)
+        return
     if args.creative_only:
         make_creative_metadata(ctx)
         return
     if args.languages_only:
         make_languages(ctx)
+        manifest_path = ctx.out / "asset_conversion_manifest.json"
+        if manifest_path.is_file():
+            manifest = read_json(manifest_path)
+            manifest["port_assets"] = port_asset_entries()
+            write_json(manifest_path, manifest)
         return
     if args.item_names_only:
         make_display_names(ctx)
@@ -195,10 +211,10 @@ def main():
     make_customer_skin_resources(ROOT, ctx.bp, ctx.rp)
     make_recipes(ctx)
     make_languages(ctx)
+    make_forms_ui(ctx)
     write_json(ctx.out / "asset_conversion_manifest.json", {"upstream":"https://github.com/breezeth-CN/OrdertoCook","revision":revision,
         "license":"GPL-3.0", "assets":ctx.provenance,
-        "port_assets": [{"source": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
-                        for path in sorted([*(ROOT / "assets/guidebook").glob("*"), *(ROOT / "assets/localization").glob("*.lang")]) if path.suffix in (".png", ".lang")],
+        "port_assets": port_asset_entries(),
         "adaptations":[FRIDGE_ADAPTATION,
             "Washing table includes the source renderer's static translucent water quad in all 11 plate states; whole-block blend and reverse-winding underside require native sorting/backface review",
             EQUIPMENT_ADAPTATION,

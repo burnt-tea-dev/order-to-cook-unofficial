@@ -1,5 +1,6 @@
 {
   "ui_defs": [
-    "ui/ordertocook_stove.json"
+    "ui/ordertocook_stove.json",
+    "ui/ordertocook_forms.json"
   ]
 }

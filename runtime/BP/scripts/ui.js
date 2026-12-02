@@ -36,6 +36,14 @@ export async function choose(player, title, body, buttons) {
   const result = await showForm(player, form);
   return result?.selection;
 }
+const screenMarkers = { machine: '1', board: '2', takeout: '3', ranking: '4', fridge: '5' };
+export const guiTexture = name => `textures/ordertocook/gui/${name}`;
+
+/** @param {keyof typeof screenMarkers} screen */
+export function chooseScreen(player, screen, title, body, buttons) {
+  // Formatting-only marker. The RP uses it to dispatch just these action forms.
+  return choose(player, message(`§r§0§r§${screenMarkers[screen]}§r`, title), body, buttons);
+}
 /** Toggles for a multiple choice; returns one boolean per option. */
 export async function chooseMany(player, title, options) {
   const form = new ModalFormData().title(title);

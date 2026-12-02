@@ -6,6 +6,8 @@ import { createBlockVisual, createEquipmentVisual } from "./block_visual.js";
 import { createNativeFridgeStorage, compactFridgeInventory, FRIDGE_UPPER, isFridge, isUpperFridge } from "./native_fridge.js";
 import { createNativeStoveStorage } from "./stove_controls.js";
 import { SMOKING_RECIPES } from "./smoking_recipes.js";
+import { chooseScreen, guiTexture, safely } from "./ui.js";
+import { translate } from "./i18n.js";
 import { initializeStoveFire, igniteStoveFire, advanceStoveFire, stoveFireFrame } from "./stove_fire.js";
 
 export { SMOKING_RECIPES };
@@ -1029,6 +1031,18 @@ export function createApplianceService(ctx) {
     return true;
   }
 
+  async function sortFridgeForm(player, station, half) {
+    const selection = await chooseScreen(player, 'fridge', translate(`container.ordertocook.refrigerator.${half}`),
+      translate('otc.screen.fridge.hint'), [
+        { label: translate('otc.screen.fridge.sort'), icon: guiTexture('refrigerator_sort') },
+        translate('otc.ui.close'),
+      ]);
+    if (selection !== 0 || ctx.getStationById(station.id) !== station || !accessible(player, station) ||
+        !nativeFridge.peek(station)) return;
+    const container = fridgeBlock(station, half)?.getComponent("minecraft:inventory")?.container;
+    if (container?.isValid) compactFridgeInventory(container);
+  }
+
   function onInteract(player, block, { nativeEntryCancelled = false } = {}) {
     if (!handlesInteraction(player, block)) return false;
     const normalized = normalizeApplianceBlock(block);
@@ -1043,8 +1057,7 @@ export function createApplianceService(ctx) {
           say(ctx, player, inventory ? "冰箱庫存已就緒，請再次點擊開啟原生容器。" : "冰箱原生容器尚未就緒；需 Bedrock 26.60 並啟用 Upcoming Creator Features。舊庫存會保留，請稍後再試。");
         } else if (player.isSneaking && !playerInventory(player)?.getItem(player.selectedSlotIndex)) {
           const half = isUpperFridge(block) ? "upper" : "lower";
-          const container = fridgeBlock(station, half)?.getComponent("minecraft:inventory")?.container;
-          if (container?.isValid) compactFridgeInventory(container);
+          safely(player, () => sortFridgeForm(player, station, half));
         }
       }
       else if (block.typeId === STOVE) {

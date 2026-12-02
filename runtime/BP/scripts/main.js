@@ -6,7 +6,7 @@ import {
   cancelOrder, expireOrders, upgradeRestaurant, getUpgradeQuote,
   getMenuNutrition, getNearbyBoardNutrition, addMenuFood, removeMenuFood, generateWalkInOrder,
   getWalkInChance, synchronizeOfferRewards, normalizeFoodId, normalizeMenu,
-  orderRemainingMs, adoptOrderDeadline, orderCarrier
+  orderRemainingMs, adoptOrderDeadline, orderCarrier, getEffectiveBenefitLevel
 } from './core.js';
 import { VANILLA_FOODS, DEFAULT_MENU, DEFAULT_CONFIG, TIER_COLORS } from './config.js';
 import {
@@ -23,7 +23,7 @@ import { message, translate as tr, joinMessages, menuFoodText, foodAmountText } 
 import { createFoodCatalog, connectFoodCatalog } from './food_catalog.js';
 import { createEquipmentVisual } from './block_visual.js';
 import { guideBookScreen } from './guide_book.js';
-import { notify, choose, chooseMany, textInput, safely } from './ui.js';
+import { notify, choose, chooseScreen, guiTexture, chooseMany, textInput, safely } from './ui.js';
 import { createEntityService } from './entities.js';
 import { createApplianceService } from './appliances.js';
 import { isFridge, isUpperFridge } from './native_fridge.js';
@@ -424,15 +424,27 @@ async function machineForm(player, block) {
   expireOrders(restaurant, orderTime());
   saveRestaurant(restaurant);
   const available = restaurant.orders.filter(order => order.status === 'offered');
-  const working = restaurant.orders.filter(order => ['accepted', 'packed'].includes(order.status));
+  const candidates = available.filter(order => !order.walkIn).slice(0, 5);
+  const otherOffers = available.filter(order => !candidates.includes(order));
   const next = Math.ceil(machineTiming.remaining(restaurant) / 20);
-  const selection = await choose(player, `${restaurant.name} · Lv.${restaurant.level}`,
-    message(restaurant.active ? '§a' : '§7', tr(restaurant.active ? 'otc.machine.open' : 'otc.machine.closed'), '§r\n',
-      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText()),
-      '\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))),
-    [tr(restaurant.active ? 'otc.machine.pause' : 'otc.machine.start'), message(tr('otc.order.offers'), ` (${available.length})`), message(tr('otc.order.working'), ` (${working.length})`), ...['upgrade', 'shop', 'rankings', 'settings', 'progress', 'guide', 'shop_type'].map(key => tr(`otc.machine.${key}`))]);
+  const benefitLevel = getEffectiveBenefitLevel(restaurant);
+  const selection = await chooseScreen(player, 'machine', restaurant.name,
+    message(restaurant.active ? tr('otc.screen.machine.time', Math.floor(next / 60), String(next % 60).padStart(2, '0')) : tr('otc.screen.machine.paused'), '\n',
+      tr(candidates.length ? 'otc.screen.machine.choose' : restaurant.active ? 'otc.screen.machine.wait' : 'otc.screen.machine.open_to_start')),
+    [...Array.from({ length: 5 }, (_, slot) => {
+      const order = candidates[slot];
+      return order ? { label: `${TIER_COLORS[order.tier] || '§f'}${slot + 1}`, icon: 'textures/ordertocook/item/order' } : '';
+    }), restaurant.level < 8 ? tr('otc.screen.machine.upgrade') : '',
+    tr(restaurant.active ? 'otc.screen.machine.rest' : 'otc.screen.machine.open'), tr('otc.screen.machine.rank'),
+    tr('otc.screen.machine.rename'), tr('otc.screen.machine.more'), tr('otc.ui.close'),
+    message(tr('otc.screen.machine.level', restaurant.level), ...(benefitLevel < restaurant.level
+      ? ['\n§c', tr('otc.screen.machine.effective', benefitLevel), '§r'] : []))]);
   if (selection === undefined || !validRestaurant(player, restaurant, block)) return;
-  if (selection === 0) {
+  if (selection < 5) {
+    const order = candidates[selection];
+    if (order) await offeredOrderForm(player, block, restaurant, order);
+  } else if (selection === 5 && restaurant.level < 8) await upgradeForm(player, block, restaurant);
+  else if (selection === 6) {
     if (!restaurant.active && !nearbyStations(restaurant.dimensionId, restaurant.location, 24, 'ordertocook:chair', { shape: 'cylinder', halfHeight: 8 }).length) {
       player.onScreenDisplay.setActionBar(message('§c', tr('otc.machine.no_chair')));
       return;
@@ -447,15 +459,31 @@ async function machineForm(player, block) {
     }
     saveRestaurant(restaurant);
     syncPrinter(restaurant, block);
-  } else if (selection === 1) await orderList(player, block, restaurant, 'offered');
-  else if (selection === 2) await orderList(player, block, restaurant, 'working');
-  else if (selection === 3) await upgradeForm(player, block, restaurant);
-  else if (selection === 4) await shopForm(player, block, restaurant);
-  else if (selection === 5) await leaderboardForm(player);
-  else if (selection === 6) await settingsForm(player, block, restaurant);
-  else if (selection === 7) await progressForm(player);
-  else if (selection === 9) await shopTypeForm(player, block, restaurant);
-  else await guideForm(player);
+  } else if (selection === 7) await leaderboardForm(player);
+  else if (selection === 8) {
+    if (restaurant.ownerId !== player.id && !isAdmin(player)) { notify(player, tr('otc.screen.machine.rename_owner')); return; }
+    await renameForm(player, block, restaurant);
+  } else if (selection === 9) {
+    const working = restaurant.orders.filter(order => ['accepted', 'packed'].includes(order.status));
+    const actions = [
+      { label: message(tr('otc.order.working'), ` (${working.length})`), run: () => orderList(player, block, restaurant) },
+      { label: tr('otc.machine.shop'), run: () => shopForm(player, block, restaurant) },
+      { label: tr('otc.machine.settings'), run: () => settingsForm(player, block, restaurant) },
+      { label: tr('otc.machine.progress'), run: () => progressForm(player) },
+      { label: tr('otc.machine.guide'), run: () => guideForm(player) },
+      { label: tr('otc.machine.shop_type'), run: () => shopTypeForm(player, block, restaurant) },
+    ];
+    if (otherOffers.length) actions.unshift({ label: message(tr('otc.order.offers'), ` (${otherOffers.length})`), run: async () => {
+      const index = await choose(player, tr('otc.order.offers'), tr('otc.order.accept_hint'), otherOffers.map(orderHeading));
+      if (index !== undefined && otherOffers[index] && validRestaurant(player, restaurant, block)) {
+        await offeredOrderForm(player, block, restaurant, otherOffers[index]);
+      }
+    } });
+    const more = await choose(player, tr('otc.screen.machine.more'), message(
+      tr('otc.machine.summary', restaurant.menu.length, getMenuNutrition(restaurant), getNearbyBoardNutrition(restaurant), restaurant.stats.completed, restaurant.stats.earnings, available.length, working.length, next, balance(player), currencyText()),
+      '\n', tr('otc.machine.shop_type_line', shopTypeText(restaurant))), actions.map(({ label }) => label));
+    if (more !== undefined && actions[more] && validRestaurant(player, restaurant, block)) await actions[more].run();
+  }
 }
 
 /** Names the chosen restaurant type and how much of the bound menu it covers. */
@@ -493,18 +521,19 @@ async function shopTypeForm(player, block, restaurant) {
   notify(player, tr('otc.shop_type.saved', shopTypeText(restaurant)));
 }
 
-async function orderList(player, block, restaurant, kind) {
-  const choices = restaurant.orders.filter(order => kind === 'offered' ? order.status === 'offered' : ['accepted', 'packed'].includes(order.status));
-  if (!choices.length) { notify(player, tr(kind === 'offered' ? 'otc.order.no_offers' : 'otc.order.no_working')); return; }
-  const selected = await choose(player, tr(kind === 'offered' ? 'otc.order.offers' : 'otc.order.working'), tr('otc.order.accept_hint'), choices.map(order =>
+async function offeredOrderForm(player, block, restaurant, order) {
+  const accepted = await choose(player, tr('otc.order.details'), orderBody(order), [tr('otc.order.accept'), tr('otc.ui.back')]);
+  if (accepted === 0 && validRestaurant(player, restaurant, block)) acceptWithTicket(player, restaurant, order);
+}
+
+async function orderList(player, block, restaurant) {
+  const choices = restaurant.orders.filter(order => ['accepted', 'packed'].includes(order.status));
+  if (!choices.length) { notify(player, tr('otc.order.no_working')); return; }
+  const selected = await choose(player, tr('otc.order.working'), tr('otc.order.accept_hint'), choices.map(order =>
     message(orderHeading(order), '\n', tr('otc.order.list_reward', order.reward), ' · ', order.status === 'packed' ? tr('otc.order.ready') : tr('otc.order.dishes', order.items.length))));
   if (selected === undefined || !validRestaurant(player, restaurant, block)) return;
   const order = choices[selected];
-  if (kind === 'offered') {
-    const accepted = await choose(player, tr('otc.order.details'), orderBody(order), [tr('otc.order.accept'), tr('otc.ui.back')]);
-    if (accepted !== 0 || !validRestaurant(player, restaurant, block)) return;
-    acceptWithTicket(player, restaurant, order);
-  } else {
+  if (order) {
     const action = await choose(player, tr('otc.order.details'), message(orderBody(order), '\n', tr(order.status === 'packed' ? 'otc.order.status_ready' : 'otc.order.status_accepted')), [tr('otc.order.reprint'), tr('otc.order.cancel'), tr('otc.ui.back')]);
     if (action === undefined || !validRestaurant(player, restaurant, block)) return;
     if (action === 0 && liveStatus.has(order.status)) {
@@ -639,8 +668,46 @@ async function renameForm(player, block, restaurant) {
 
 async function leaderboardForm(player) {
   updateProgressRankings([player]);
-  const ranking = restaurants().sort((a, b) => b.stats.earnings - a.stats.earnings).slice(0, 20);
-  await choose(player, '餐廳排行榜', ranking.length ? ranking.map((restaurant, index) => `${index + 1}. ${restaurant.name} · Lv.${restaurant.level}\n收益 ${restaurant.stats.earnings} · 完成 ${restaurant.stats.completed} · 外送 ${restaurant.stats.delivery} · 遠距 ${restaurant.stats.longDistance}`).join('\n\n') : '還沒有餐廳。', ['關閉']);
+  const columns = ['name', 'owner', 'level', 'completed', 'profit', 'distance', 'walk_in'];
+  const ranking = restaurants().sort((a, b) => b.stats.earnings - a.stats.earnings);
+  const medal = new Map(ranking.slice(0, 3).map(({ id }, index) =>
+    [id, guiTexture(`medal_${['1st', '2nd', '3rd'][index]}`)]));
+  const pageSize = 7;
+  let column = 4, ascending = false, page = 0;
+  while (player.isValid) {
+    const rows = ranking.map(({ id, name, ownerName, level, stats }) => ({
+      id, values: [name, ownerName, level, stats.completed, stats.earnings, stats.maxDeliveryDistance, stats.walkIn], stats
+    }));
+    rows.sort((a, b) => {
+      const left = a.values[column], right = b.values[column];
+      const result = typeof left === 'string' ? left.toLowerCase().localeCompare(String(right).toLowerCase()) : Number(left) - Number(right);
+      return ascending ? result : -result;
+    });
+    const start = page * pageSize;
+    const selection = await chooseScreen(player, 'ranking', tr('otc.screen.ranking.title'),
+      rows.length ? '' : tr('otc.screen.ranking.empty'),
+      [...columns.map((key, index) => message(tr(`otc.screen.ranking.${key}`), index === column ? (ascending ? ' ↑' : ' ↓') : '')),
+        ...Array.from({ length: pageSize }, (_, index) => {
+          const row = rows[start + index];
+          if (!row) return Array(8).fill('');
+          const { stats, values } = row;
+          return [{ label: String(start + index + 1), icon: medal.get(row.id) },
+            values[0], values[1], String(values[2]), `${stats.completed} (${stats.delivery})`,
+            `${stats.earnings} (${stats.deliveryEarnings})`, String(values[5]), String(values[6])];
+        }).flat(),
+        page > 0 ? tr('otc.screen.previous') : '', start + pageSize < rows.length ? tr('otc.screen.next') : '', tr('otc.ui.close')]);
+    if (selection === undefined || selection === 65) return;
+    if (selection < columns.length) {
+      ascending = selection === column && !ascending;
+      column = selection;
+      page = 0;
+    } else if (selection === 63 && page > 0) page--;
+    else if (selection === 64 && start + pageSize < rows.length) page++;
+    else if (selection >= 7 && selection < 63 && (selection - 7) % 8 === 0) {
+      const row = rows[start + Math.floor((selection - 7) / 8)];
+      if (row) await choose(player, String(row.values[0]), tr('otc.screen.ranking.long_distance', row.stats.longDistance), [tr('otc.ui.back')]);
+    }
+  }
 }
 
 async function boardForm(player, block) {
@@ -648,43 +715,76 @@ async function boardForm(player, block) {
   if (!station.initialized) { station.menu = DEFAULT_MENU.map(food => ({ ...food })); station.initialized = true; saveStation(station); }
   // Java opens BoardScreen first; templates are added from its inventory view.
   // Holding food must not silently edit the menu instead of opening the UI.
-  const selection = await choose(player, tr('otc.menu.title'), tr('otc.menu.summary', station.menu.length, getMenuNutrition(station.menu)), [tr('otc.menu.add'), tr('otc.menu.remove'), tr('otc.ui.close')]);
-  if (selection === undefined || !validStationAction(player, block, station)) return;
-  if (selection === 0) {
-    const inventory = containerOf(player);
-    const available = new Map();
-    for (let slot = 0; slot < inventory.size; slot++) {
-      const stack = inventory.getItem(slot);
-      const food = foodFromStack(stack);
-      if (food && !station.menu.some(item => menuFoodsOverlap(item, food))) {
-        const key = menuFoodKey(food);
-        if (!available.has(key)) available.set(key, { food, slot, typeId: stack.typeId, snapshot: inspectSenluoFood(stack) });
+  const pageSize = 24;
+  const sortModes = ['nutrition', 'id', 'recent'];
+  const byId = (a, b) => a.typeId.localeCompare(b.typeId);
+  let page = 0, sortMode = 0, editing = false;
+  while (validStationAction(player, block, station)) {
+    const menu = [...station.menu];
+    if (sortMode === 0) menu.sort((a, b) => b.nutrition - a.nutrition || byId(a, b));
+    if (sortMode === 1) menu.sort((a, b) => byId(a, b) || b.nutrition - a.nutrition);
+    if (sortMode === 2) menu.reverse();
+    page = Math.min(page, Math.max(0, Math.ceil(menu.length / pageSize) - 1));
+    const start = page * pageSize;
+    const cells = menu.slice(start, start + pageSize);
+    const selection = await chooseScreen(player, 'board', tr('otc.menu.title'),
+      tr('otc.screen.board.total', getMenuNutrition(station.menu)),
+      [...Array.from({ length: pageSize }, (_, index) => {
+        const food = cells[index];
+        return food ? message(menuFoodText(food), ` · ${food.nutrition}`) : '';
+      }),
+        { label: tr(editing ? 'otc.screen.board.edit_on' : 'otc.screen.board.edit_off'), icon: guiTexture('board_tab') },
+        editing ? tr(`otc.screen.board.sort_${sortModes[sortMode]}`) : '',
+        editing ? tr('otc.screen.board.add') : '', page > 0 ? tr('otc.screen.previous') : '',
+        start + pageSize < menu.length ? tr('otc.screen.next') : '', tr('otc.ui.close')]);
+    if (selection === undefined || selection === 29 || !validStationAction(player, block, station)) return;
+    if (selection === 24) editing = !editing;
+    else if (selection === 25 && editing) { sortMode = (sortMode + 1) % sortModes.length; page = 0; }
+    else if (selection === 26 && editing) await addBoardFoodForm(player, block, station);
+    else if (selection === 27 && page > 0) page--;
+    else if (selection === 28 && start + pageSize < menu.length) page++;
+    else if (selection < pageSize && cells[selection]) {
+      const food = cells[selection];
+      const button = editing ? { label: tr('otc.screen.board.remove'), icon: guiTexture('board_delete') } : tr('otc.ui.back');
+      const action = await choose(player, menuFoodText(food), tr('otc.food.nutrition', food.nutrition),
+        editing ? [button, tr('otc.ui.back')] : [button]);
+      if (editing && action === 0 && validStationAction(player, block, station)) {
+        const result = removeMenuFood(station, food.typeId, food.foodIdentity);
+        if (result.ok) saveStation(station);
       }
     }
-    const options = [...available.values()];
-    if (!options.length) { notify(player, tr('otc.menu.no_food')); return; }
-    const index = await choose(player, tr('otc.menu.add_title'), tr('otc.menu.add_hint'), options.map(({ food }) =>
-      message(menuFoodText(food), ...(food.servingKind === 'drink' ? [' · ', tr('otc.food.drink')] : []), ' · ', tr('otc.food.nutrition', food.nutrition))));
-    if (index === undefined || !validStationAction(player, block, station)) return;
-    const selected = options[index];
-    const stack = selected && inventory.getItem(selected.slot);
-    const current = stack && foodFromStack(stack);
-    if (!selected || !current || stack.typeId !== selected.typeId || menuFoodKey(current) !== menuFoodKey(selected.food) ||
-        current.nutrition !== selected.food.nutrition || current.label !== selected.food.label ||
-        current.servingKind !== selected.food.servingKind ||
-        JSON.stringify(current.aliases) !== JSON.stringify(selected.food.aliases) ||
-        !matchesSenluoFoodSnapshot(stack, selected.snapshot)) {
-      notify(player, tr('otc.menu.food_changed')); return;
-    }
-    const result = addMenuFood(station, selected.food);
-    if (result.ok) saveStation(station);
-    else notify(player, tr(`otc.menu.${result.reason}`));
-  } else if (selection === 1) {
-    const snapshot = [...station.menu];
-    if (!snapshot.length) return;
-    const index = await choose(player, tr('otc.menu.remove_title'), tr('otc.menu.remove_hint'), snapshot.map(food => message(menuFoodText(food), ' · ', tr('otc.food.nutrition', food.nutrition))));
-    if (index !== undefined && validStationAction(player, block, station)) { removeMenuFood(station, snapshot[index].typeId, snapshot[index].foodIdentity); saveStation(station); }
   }
+}
+
+async function addBoardFoodForm(player, block, station) {
+  const inventory = containerOf(player);
+  const available = new Map();
+  for (let slot = 0; slot < inventory.size; slot++) {
+    const stack = inventory.getItem(slot);
+    const food = foodFromStack(stack);
+    if (food && !station.menu.some(item => menuFoodsOverlap(item, food))) {
+      const key = menuFoodKey(food);
+      if (!available.has(key)) available.set(key, { food, slot, typeId: stack.typeId, snapshot: inspectSenluoFood(stack) });
+    }
+  }
+  const options = [...available.values()];
+  if (!options.length) { notify(player, tr('otc.menu.no_food')); return; }
+  const index = await choose(player, tr('otc.menu.add_title'), tr('otc.menu.add_hint'), options.map(({ food }) =>
+    message(menuFoodText(food), ...(food.servingKind === 'drink' ? [' · ', tr('otc.food.drink')] : []), ' · ', tr('otc.food.nutrition', food.nutrition))));
+  if (index === undefined || !validStationAction(player, block, station)) return;
+  const selected = options[index];
+  const stack = selected && inventory.getItem(selected.slot);
+  const current = stack && foodFromStack(stack);
+  if (!selected || !current || stack.typeId !== selected.typeId || menuFoodKey(current) !== menuFoodKey(selected.food) ||
+      current.nutrition !== selected.food.nutrition || current.label !== selected.food.label ||
+      current.servingKind !== selected.food.servingKind ||
+      JSON.stringify(current.aliases) !== JSON.stringify(selected.food.aliases) ||
+      !matchesSenluoFoodSnapshot(stack, selected.snapshot)) {
+    notify(player, tr('otc.menu.food_changed')); return;
+  }
+  const result = addMenuFood(station, selected.food);
+  if (result.ok) saveStation(station);
+  else notify(player, tr(`otc.menu.${result.reason}`));
 }
 
 function shelfInput(player, block) {
@@ -733,7 +833,7 @@ async function countertopForm(player, block) {
       notify(player, tr('otc.counter.invalid_ticket')); return;
     }
     return chooseCarrier && linked.order.type === 'dine_in'
-      ? countertopCarrierForm(player, block, restaurant, linked.order, linked.proof, true)
+      ? takeoutOrderForm(player, block, restaurant, linked.order, true, linked)
       : prepareOrderAtCountertop(player, block, restaurant, linked.order);
   }
   const orders = restaurant.orders.filter(order => order.status === 'accepted');
@@ -757,23 +857,42 @@ async function countertopForm(player, block) {
   if (index === undefined || !nearBlock(player, block) || block.typeId !== 'ordertocook:countertop' || !canManage(player, restaurant)) return;
   const order = orders[index];
   if (!order) return;
-  return chooseCarrier && order.type === 'dine_in'
-    ? countertopCarrierForm(player, block, restaurant, order)
-    : prepareOrderAtCountertop(player, block, restaurant, order);
+  return takeoutOrderForm(player, block, restaurant, order, chooseCarrier);
 }
 
-async function countertopCarrierForm(player, block, restaurant, order, ticketProof = undefined, requireTicket = false) {
-  const selection = await choose(player, tr('otc.counter.carrier_title'), message(orderBody(order), '\n', tr(settings.countertopConsumeLeather ? 'otc.counter.carrier_leather' : 'otc.counter.carrier_free')), [tr('otc.counter.plate'), tr('otc.counter.takeout')]);
-  if (![0, 1].includes(selection)) return;
-  if (requireTicket) {
-    const current = heldItem(player);
-    const linked = itemOrder(current);
-    if (current?.typeId !== 'ordertocook:order' || linked?.restaurant !== restaurant || linked?.order !== order ||
-        linked.proof !== ticketProof || linked.proof !== order.proof) {
-      notify(player, tr('otc.counter.ticket_changed')); return;
+async function takeoutOrderForm(player, block, restaurant, order, chooseCarrier, ticket = undefined) {
+  const canPack = order.type === 'delivery' || chooseCarrier;
+  const canPlate = order.type === 'dine_in';
+  const valid = () => nearBlock(player, block) && block.typeId === 'ordertocook:countertop' &&
+    nearestRestaurant(block) === restaurant && canManage(player, restaurant) && restaurant.orders.includes(order) &&
+    order.status === 'accepted' && orderRemainingMs(order, orderTime()) > 0;
+  while (valid()) {
+    const plan = planExtraction(ingredientContainers(player, block), order.items);
+    const selection = await chooseScreen(player, 'takeout', tr('otc.counter.title'), orderHeading(order),
+      [canPack ? tr('otc.counter.bag') : '', canPlate ? tr('otc.counter.plate') : '',
+        { label: tr('otc.screen.takeout.query'), icon: guiTexture(plan.ok ? 'takeout_query_ready' : 'takeout_query_missing') },
+        tr('otc.ui.back'), ...Array.from({ length: 12 }, (_, slot) => {
+          const food = order.items[slot];
+          return food ? `×${food.amount}` : '';
+        })]);
+    if (selection === undefined || selection === 3 || !valid()) return;
+    if (ticket) {
+      const stack = heldItem(player);
+      const linked = itemOrder(stack);
+      if (stack?.typeId !== 'ordertocook:order' || linked?.restaurant !== restaurant || linked?.order !== order ||
+          linked.proof !== ticket.proof || linked.proof !== order.proof) {
+        notify(player, tr('otc.counter.ticket_changed')); return;
+      }
     }
+    if (selection === 2) {
+      const current = planExtraction(ingredientContainers(player, block), order.items);
+      const status = current.ok ? tr('otc.counter.ready') : current.missingFoods.length
+        ? tr('otc.counter.missing', joinMessages(current.missingFoods.map(foodAmountText), ', ')) : tr('otc.counter.unreadable');
+      await choose(player, tr('otc.screen.takeout.query'), message(orderBody(order), '\n', status, '\n',
+        tr(settings.countertopConsumeLeather ? 'otc.counter.carrier_leather' : 'otc.counter.carrier_free')), [tr('otc.ui.back')]);
+    } else if (selection === 0 && canPack) return prepareOrderAtCountertop(player, block, restaurant, order, 'bag');
+    else if (selection === 1 && canPlate) return prepareOrderAtCountertop(player, block, restaurant, order, 'plate');
   }
-  return prepareOrderAtCountertop(player, block, restaurant, order, selection === 1 ? 'bag' : 'plate');
 }
 
 function prepareOrderAtCountertop(player, block, restaurant, order, carrier = undefined) {
@@ -1817,8 +1936,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event => {
     return;
   }
   if (handled && isFridge(event.block)) {
-    // Ordinary use opens the native container; sneak-empty use compacts this
-    // compartment through the same deferred permission check as other actions.
+    // Ordinary use opens the native container; sneak-empty use opens its sorting form.
     const station = findStation(appliances.normalizeBlock(event.block));
     const compact = event.player.isSneaking && !item;
     if (!compact && station?.ownerId && appliances.canOpenFridge(event.player, event.block)) return;
