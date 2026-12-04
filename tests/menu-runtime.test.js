@@ -39,7 +39,7 @@ test('V1 metadata alone cannot admit a tool or invent a food nutrition value', a
 test('held menu registration preserves the stack and counts one dish, not the held amount', async () => {
   const env = await mainFixture(), { block, station } = boardFixture(env);
   const item = new FoodStack(7, 64); env.player.container.setItem(0, item);
-  env.formResponses.push(0, 0);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block);
   assert.equal(env.core.getMenuNutrition(station.menu), 7);
   assert.deepEqual(station.menu[0].foodIdentity, { carrier: 'senluo.public.food.v1', nativeVariant: 7 });
@@ -50,13 +50,13 @@ test('inventory picker shows distinct same-ID variants and removes only the sele
   const env = await mainFixture(), { block, station } = boardFixture(env);
   env.player.container.setItem(0, new FoodStack(7)); env.player.container.setItem(1, new FoodStack(8));
   env.player.isSneaking = true;
-  env.formResponses.push(0, (player, title, body, buttons) => {
+  env.formResponses.push(24, 26, (player, title, body, buttons) => {
     assert.equal(buttons.length, 2); assert.deepEqual(buttons[0], {"rawtext": [{"rawtext": [{"rawtext": [{"text": "原菜名"}]}, {"text": " · "}, {"translate": "otc.food.variant", "with": {"rawtext": [{"text": "7"}]}}]}, {"text": " · "}, {"translate": "otc.food.nutrition", "with": {"rawtext": [{"text": "7"}]}}]}); assert.deepEqual(buttons[1], {"rawtext": [{"rawtext": [{"rawtext": [{"text": "原菜名"}]}, {"text": " · "}, {"translate": "otc.food.variant", "with": {"rawtext": [{"text": "8"}]}}]}, {"text": " · "}, {"translate": "otc.food.nutrition", "with": {"rawtext": [{"text": "7"}]}}]}); return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  env.formResponses.push(0, 0); await env.hooks.boardForm(env.player, block);
+  env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(f => f.foodIdentity.nativeVariant), [7, 8]);
-  env.formResponses.push(1, 0); await env.hooks.boardForm(env.player, block);
+  env.formResponses.push(24, 0, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(f => f.foodIdentity.nativeVariant), [8]);
 });
 
@@ -64,7 +64,7 @@ test('async menu selection rejects an item removed or swapped while the form was
   for (const replacement of [undefined, new FoodStack(8)]) {
     const env = await mainFixture(), { block, station } = boardFixture(env);
     env.player.container.setItem(0, new FoodStack(7)); env.player.isSneaking = true;
-    env.formResponses.push(0, () => { env.player.container.setItem(0, replacement); return 0; });
+    env.formResponses.push(24, 26, () => { env.player.container.setItem(0, replacement); return 0; });
     await env.hooks.boardForm(env.player, block);
     assert.deepEqual(station.menu, []);
     assert.deepEqual(env.player.messages.at(-1), { translate: 'otc.menu.food_changed' });
@@ -74,7 +74,7 @@ test('async menu selection rejects an item removed or swapped while the form was
 test('nutrition and names remain snapshots across override changes; explicit remove/re-add updates them', async () => {
   const env = await mainFixture(), { block, station } = boardFixture(env);
   configureFood(env, 7, '登記菜名'); env.player.container.setItem(0, new FoodStack(7));
-  env.formResponses.push(0, 0);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block); env.hooks.syncMenu(env.restaurant);
   const order = env.core.generateOrder(env.restaurant, Date.now(), () => 0.999);
   env.core.acceptOrder(env.restaurant, order.id);
@@ -86,7 +86,7 @@ test('nutrition and names remain snapshots across override changes; explicit rem
   assert.doesNotMatch(JSON.stringify(env.hooks.orderBody(order)), /新設定名稱/);
   assert.deepEqual(env.hooks.parcelFor(env.restaurant, order).getRawLore()[2], {"rawtext": [{"rawtext": [{"rawtext": [{"text": "登記菜名"}]}, {"text": " · "}, {"translate": "otc.food.variant", "with": {"rawtext": [{"text": "7"}]}}]}, {"text": ' ×' + order.items[0].amount}]});
   env.core.removeMenuFood(station, 'test:meal', station.menu[0].foodIdentity);
-  env.formResponses.push(0, 0);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block); env.hooks.syncMenu(env.restaurant);
   assert.equal(env.core.getMenuNutrition(env.restaurant), 900);
   assert.equal(env.restaurant.menu[0].label, '新設定名稱'); assert.deepEqual(order, before);
@@ -95,14 +95,14 @@ test('nutrition and names remain snapshots across override changes; explicit rem
 test('async selection also rejects a changed nutrition registration instead of storing stale data', async () => {
   const env = await mainFixture(), { block, station } = boardFixture(env);
   configureFood(env, 7, '登記菜名'); env.player.container.setItem(0, new FoodStack(7)); env.player.isSneaking = true;
-  env.formResponses.push(0, () => { configureFood(env, 8, '更新菜名'); return 0; });
+  env.formResponses.push(24, 26, () => { configureFood(env, 8, '更新菜名'); return 0; });
   await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu, []);
 });
 
 test('board -> order -> variant-matched cooking counter -> handoff pays once and leaves wrong variant intact', async () => {
   const env = await mainFixture(), { block, station } = boardFixture(env);
-  env.player.container.setItem(0, new FoodStack(7)); env.formResponses.push(0, 0); await env.hooks.boardForm(env.player, block);
+  env.player.container.setItem(0, new FoodStack(7)); env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   env.hooks.syncMenu(env.restaurant); env.restaurant.orders = [];
   const order = env.core.generateOrder(env.restaurant, Date.now(), () => 0.999);
   env.core.acceptOrder(env.restaurant, order.id); env.store.saveRestaurant(env.restaurant);
@@ -135,7 +135,7 @@ test('board -> order -> variant-matched cooking counter -> handoff pays once and
 
 test('counter failure for the wrong variant preserves dishes, supplies and order state', async () => {
   const env = await mainFixture(), { block } = boardFixture(env);
-  env.player.container.setItem(0, new FoodStack(7)); env.formResponses.push(0, 0); await env.hooks.boardForm(env.player, block);
+  env.player.container.setItem(0, new FoodStack(7)); env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   env.hooks.syncMenu(env.restaurant); env.restaurant.orders = [];
   const order = env.core.generateOrder(env.restaurant, Date.now(), () => 0.999);
   env.core.acceptOrder(env.restaurant, order.id); env.store.saveRestaurant(env.restaurant);

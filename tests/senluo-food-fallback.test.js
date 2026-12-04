@@ -8,7 +8,7 @@ import { inspectSenluoFood, matchesSenluoFoodSnapshot } from '../runtime/BP/scri
 const scripts = new URL('../runtime/BP/scripts/', import.meta.url);
 const source = await readFile(new URL('inventory.js', scripts), 'utf8');
 const adapted = source
-  .replace("import { ItemStack } from '@minecraft/server';", 'class ItemStack {}')
+  .replace("import { ItemStack, EquipmentSlot } from '@minecraft/server';", "class ItemStack {} const EquipmentSlot = { Offhand: 'Offhand' };")
   .replace("'./senluo_food.js'", JSON.stringify(new URL('senluo_food.js', scripts).href));
 const { planExtraction, applyExtraction, restoreExtraction } = await import(
   'data:text/javascript;base64,' + Buffer.from(adapted).toString('base64'));

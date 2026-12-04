@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ordertocook.fridge": {
+      "initial_state": "doors",
+      "states": {
+        "doors": {
+          "animations": [
+            {
+              "up_open": "!v.upper_closing"
+            },
+            {
+              "up_close": "v.upper_closing"
+            },
+            {
+              "down_open": "!v.lower_closing"
+            },
+            {
+              "down_close": "v.lower_closing"
+            },
+            {
+              "cabinet_close": "v.upper_closing || v.lower_closing"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

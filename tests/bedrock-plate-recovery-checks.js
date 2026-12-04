@@ -5,13 +5,13 @@ import {world,system,GameMode} from '@minecraft/server';
 import * as gameTest from '@minecraft/server-gametest';
 import {getQaHooks} from './main.js';
 import {getRestaurant,saveRestaurant} from './store.js';
-const KEY='ordertocook:qa_native_plate',BLOCK='ordertocook:dining_plate_block',ACTOR='ordertocook:dining_plate';
+const KEY='ordertocook:qa_native_plate',BLOCK='ordertocook:food_plate_display',ACTOR='ordertocook:dining_plate';
 const wait=ticks=>new Promise(resolve=>system.runTimeout(resolve,ticks));
 let running=false;
 system.afterEvents.scriptEventReceive.subscribe(event=>{
  if(event.id!=='ordertocook:qa_native_plate'||running)return;running=true;
  run().catch(error=>console.error('OTC_NATIVE_PLATE_FATAL '+String(error)+' '+error?.stack));
-});
+}, { namespaces: ['ordertocook'] });
 async function run(){
  const dimension=world.getDimension('overworld'),hooks=getQaHooks(),checks=[],heights={};
  const check=(name,ok)=>{checks.push({name,passed:!!ok});console.warn('OTC_NATIVE_PLATE_CHECK '+JSON.stringify(checks.at(-1)));if(!ok)throw Error(name);};

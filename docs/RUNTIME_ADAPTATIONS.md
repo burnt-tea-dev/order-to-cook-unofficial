@@ -26,16 +26,12 @@
 | 儲存 | **上層 27 格、下層 54 格**直接保存在各方塊的原生 inventory，共 81 格。點哪一半就開哪一半的原生視窗，沒有儲物翻頁選單。 |
 | 可存物品 | 遵守原生容器規則；26.60 schema 不提供食品限定槽，其他物品也可存入。操作台仍僅按訂單所需的有效食品及變體取料。 |
 | 存取 | 引擎處理格子移物；腳本在 before-event 檢查入口、權限與遷移完成狀態。該取消是否可靠阻止 26.60 原生 GUI，仍需真 Player 驗收；已開容器無可用強制關閉 API。 |
-| 開門 | stable `blockContainerOpened`／`blockContainerClosed` 驅動各分區觀看者；每扇門開／關各 11 姿態，正常 20 TPS 下約 1 秒完成，途中可反轉。移除無效觀看者只管理動畫，不代表強制關閉原生視窗。 |
-| 拆除 | 破壞任一半會清理另一半，只掉一個冰箱物品；原生容器內容交由引擎掉落，腳本不能再複製一份貨物。舊 helper 的清理另依遷移狀態處理。 |
+| 開門 | `blockContainerOpened`／`blockContainerClosed` 分別追蹤上下層觀看者。開櫃後同步對應的門屬性，客戶端播放約一秒的原作動畫。已開的原生視窗仍由引擎管理。 |
+| 拆除 | 破壞任一半會移除顯示實體。玩家拆除時也會清理另一半，只掉一個冰箱物品；原生容器內容交由引擎掉落，腳本不能再複製一份貨物。舊 helper 的清理另依遷移狀態處理。 |
 
 原版源碼 `block/entity/RefrigeratorBlockEntity.java` 額外允許每疊 128 件。**本版遵守各 Bedrock 物品自己的最大堆疊數**，一般食品通常為 64；因此相同格數不代表相同的總件數。
 
-模型只把櫃體在 Y=16 分格，整扇下門保留在下半模型並跨至 Y=19.5。上下門分別取樣原 open／close 片段，保留 −135°／−125° 開門終點、GeckoLib Elastic／Bounce 曲線及關門機身縮放。`closing` 表示目前使用哪個片段，不是目標方向；中途反轉倒播當前片段，避免切到另一條曲線時跳角度。從端點開始才換用對應的原開／關片段。負尺寸內壁的面與 UV 已一起正規化。少數姿態平移完整門片不足 0.126 像素以符合幾何邊界；尺寸、UV 及端點不變。詳見 [素材轉換說明](ASSET_PROVENANCE.md#冰箱)。
-
-仍缺原 Java 上／下層各最多 8 件庫存食品的內部陳列。Java 關門縮放作用於整座櫃體；本版改以四態 `root_frame` 同步兩半，保留各自門姿態，active lower close（包含中性樣本）優先。兩方塊寫入非原子，瞬間差異在下一個成功 tick 收斂；下方 anchor 缺失時暫停整站，重載由各門保存姿態重算。有限取樣、靜態 cuboid 剪切近似與既有反轉／STOP 行為不等於 Java 逐幀 renderer，見[驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/fridge-shared-root/README.md)。
-
-門 frame 保存在方塊狀態，重啟後從該姿態收回；觀看者不跨重啟保留。玩家離線、離開、失去權限或區塊卸載會清理動畫觀看者。**這不是原生 GUI 撤權**：26.60 沒有公開的 native container close API，不能把移除觀看者當作已阻止取物。權限變更須考慮已開容器仍可操作的限制；其他腳本取料／表單操作會重新核對權限。入口取消及原生多人畫面列為待驗收。
+顯示實體以冰箱下半格為定位點。區塊載入時接回原實體，缺少實體的已登記冰箱會在設備恢復時補上。舊庫存遷移仍由原生容器服務處理。舊世界讀回界線見 [還原對照](PARITY.md#冰箱顯示2026-12-01來源修改)，動畫映射見 [素材轉換說明](ASSET_PROVENANCE.md#冰箱)。
 
 新冰箱直接使用兩個方塊 inventory；81 格介面只是按「上層 0–26、下層 27–80」映射原生槽位，沒有另一份虛擬庫存。舊世界的不可見 `ordertocook:storage` helper 使用 [Container.moveItem](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable) 逐槽移入；不以 ID＋數量重造物品，訂單 proof、動態屬性、名稱、lore、耐久等 native ItemStack 資料隨物品移動。遷移中途失敗可從來源剩餘槽繼續；目的槽有物品時停止，不能覆寫。
 
@@ -111,7 +107,7 @@ checkpoint 保存而使正常重啟倒退。點火扣燃料、批次出菜與玩
 
 取消、離開或斷線只清該玩家的 session；正常拆池沿 `onBreak` 掉落剩餘髒盤並停止該池所有 session。每人的進度只在記憶體，池內盤數仍用原存檔格式，沒有新增保存欄位。這是來源行為，尚無本題客戶端觀察。
 
-**原作手洗輸入仍未還原。** Java 按住使用鍵，開始後可轉頭，按實際毫秒計時並可續洗；本版保留空手點擊開始／再次點擊停止、持續視線與 **80 tick** 單盤即停（20 TPS 時約 4 秒）。距離仍沿原 `accessible` 的池中心 6 格及頭部 4 格射線條件，與 Java 池中心 4 格不同；看向別處、換物品、超距、騎本包椅子／小電驢、權限被撤銷等會中止，未完成盤子留在池內。沒有猜測 release 超時或新增移動鎖。手洗保留原身體／前臂端點適配，第一人稱左右臂資料及共用顯示請求的目前範圍、接線要求與未確認項統一見 [PARITY](PARITY.md#手洗第一人稱左臂)；真肘關節另列，未改 `player.json`。水花、聲音及 action bar 進度仍走原接點。
+**原作手洗輸入仍未還原。** Java 按住使用鍵，開始後可轉頭，按實際毫秒計時並可續洗；本版保留空手點擊開始／再次點擊停止、持續視線與 **80 tick** 單盤即停（20 TPS 時約 4 秒）。距離仍沿原 `accessible` 的池中心 6 格及頭部 4 格射線條件，與 Java 池中心 4 格不同；看向別處、換物品、超距、騎本包椅子／小電驢、權限被撤銷等會中止，未完成盤子留在池內。沒有猜測 release 超時或新增移動鎖。手洗由原作關鍵格轉成標準玩家骨骼，實際畫面仍待核對，見 [玩家動作](PARITY.md#玩家動作的來源與骨架)。水花、聲音及 action bar 進度仍走原接點。
 
 洗碗機依 `block/entity/DishwasherBlockEntity.java`，沿用既有的直接批次操作：**手持髒盤點擊**，一次從玩家背包收取最多 **16 個**髒盤子；洗好後必須**雙手空**才可點擊領取整批。這不是本輪才加入的無表單介面；本輪補強手持條件與保存錯誤時的回退。
 
@@ -173,19 +169,19 @@ Java 這兩種方塊的 blockstate 是空模型，由完整 Geo renderer 顯示�
 
 ## 餐盤進食、收盤與付款
 
-`dining.js` 的用餐餐盤是 `ordertocook:dining_plate_block` 原生方塊，依原 [FoodPlateBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 的 15／60／80／100 tick 門檻切換外形。型號 `v` 為 0–9，階段範圍為 0–40；方塊使用 `stage + 16 * stage_high`，避免單一方塊狀態超過16值：
+備餐成品和用餐餐盤共用 `ordertocook:food_plate_display`。備餐時原生儲存格保有完整的成品。用餐時由 `dining.js` 依原 [FoodPlateBlockEntity.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/block/entity/FoodPlateBlockEntity.java) 的 15／60／80／100 tick 門檻切換外形。型號 `v` 為 0–9，階段範圍為 0–40；方塊使用 `stage + 16 * stage_high`，避免單一方塊狀態超過16值：
 
 | 交餐後經過時間 | 本型進食階段 | 合成 stage |
 | --- | --- | --- |
-| 0 至不足 0.75 秒 | 原放置食物模型及短動畫 | 0 |
+| 0 至不足 0.75 秒 | 原放置食物模型，前 0.5 秒播放短動畫 | 0 |
 | 0.75 至不足 3 秒 | 第 1 階段 | 4 × v + 1 |
 | 3 至不足 4 秒 | 第 2 階段 | 4 × v + 2 |
 | 4 至不足 5 秒 | 第 3 階段 | 4 × v + 3 |
 | 5 秒起，直到收盤 | 第 4 階段，髒盤 | 4 × v + 4 |
 
-Java stage 0 的 blockstate 為空，實際由 `FoodPlatePlacedRenderer` 顯示食物。本版stage 0沿用原 `ordertocook:dining_plate` helper、32×32材質與0.5秒 `maked`，按 `placement_age` 恢復；stage 1–40由方塊直接顯示原模型及256×256原像素atlas，移除舊helper。027把零cube的方塊空模型改成unit內有合法邊界的mesh，透過原生geometry bone_visibility隱藏，仍只讓helper顯示stage 0；可見階段與未用編碼值的範圍、客戶端限制見 [027來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.27-alpha.1/CLIENT_ASSETS.md)。原實體ID與屬性保留以讀取舊世界，已不用實體命中／互動元件收盤。
+Java 的 `FoodPlatePlacedRenderer` 會在第 0 階段畫出食物。本版方塊和 `ordertocook:dining_plate` 共用這份原作模型和貼圖。實體只在上桌時播放 0.5 秒 `maked`，接著由方塊顯示固定姿勢和第 1–40 階段。收盤和破壞都由方塊處理。舊存檔的用餐方塊在區塊載入後按原有的餐廳記錄轉成同位置的新方塊，舊顯示實體載入時會退場。餐點計時鍵和餐盤識別值繼續沿用。
 
-碰撞保留 `FoodPlateBlock.SHAPE` 的兩部分：底盤14×2×14像素、中央10×3×10像素（中央頂部高5像素）。26.60原生collision array承載兩層；選取框元件只用一個外接長方體14×5×14，因此角落的游標框不是Java的聯集形狀。原作沒有重力，本版亦不因下方桌面拆掉而下墜。用餐餐盤仍由餐廳記錄核准一次新髒盤，沒有新增可領取的helper庫存；未交付展示成品的完整ItemStack已由025原生庫存保存，分界見 [PARITY](PARITY.md#未交付的展示餐點)。客戶端畫面、UV朝向及硬體輸入仍不由服務端探針推定。
+碰撞保留 `FoodPlateBlock.SHAPE` 的兩部分：底盤14×2×14像素、中央10×3×10像素（中央頂部高5像素）。26.60原生collision array承載兩層；選取框元件只用一個外接長方體14×5×14，因此角落的游標框不是Java的聯集形狀。原作沒有重力，本版亦不因下方桌面拆掉而下墜。用餐餐盤由餐廳記錄核准一次髒盤。原生儲存格在用餐時是空的，備餐成品放入儲存格後會原樣取出。詳見 [PARITY](PARITY.md#未交付的展示餐點)。客戶端畫面、UV朝向及硬體輸入仍不由服務端探針推定。
 
 用餐位置優先選椅前方，受阻時嘗試相鄰可用桌面／空位，最後保留椅前的整格錨點；若仍被佔用便拒絕新交餐；不沿用 Java 為放盤直接破壞佔位方塊的行為。餐盤保存維度、位置、方向、型號、開始時間及唯一 token。區塊未載入時等待，重新載入後從記錄恢復方塊；遇到玩家其他方塊會等待，不覆蓋；重複或失去對應記錄的顯示實體會清理。所有餐廳共用位置佔用判斷，避免互相蓋盤。**同一位置尚有未收餐盤時，下一餐在扣除承載物、改訂單及付款之前便拒絕交付。**
 

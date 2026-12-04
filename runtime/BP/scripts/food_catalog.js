@@ -96,6 +96,6 @@ export function connectFoodCatalog(system, catalog) {
     if (event.id !== FOOD_CATALOG_EVENT || event.sourceType !== 'Server') return;
     try { catalog.register(JSON.parse(event.message)); }
     catch (error) { console.warn(`[OrderToCook] Food catalog rejected: ${error}`); }
-  });
+  }, { namespaces: ['ordertocook'] });
   return () => system.run(() => system.sendScriptEvent(FOOD_CATALOG_REQUEST, '{"v":1}'));
 }

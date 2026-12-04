@@ -1,0 +1,17 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.ordertocook.order_machine": {
+      "initial_state": "placed",
+      "states": {
+        "placed": {
+          "animations": [
+            {
+              "neworder": "q.property('ordertocook:mode') != 0"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

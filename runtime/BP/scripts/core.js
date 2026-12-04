@@ -363,7 +363,7 @@ function nextOrderId(restaurant, now) {
 }
 
 /** @param {OrderTime} now */
-function makeOrder(restaurant, now, rng, walkIn, resolveDestination) {
+function makeOrder(restaurant, now, rng, walkIn, resolveDestination, forceEasterEgg = false) {
   const at = clock(now);
   const cfg = configFor(restaurant);
   const level = levelOf(restaurant);
@@ -421,7 +421,7 @@ function makeOrder(restaurant, now, rng, walkIn, resolveDestination) {
     ...(destination ? { destination } : {})
   };
   order.reward = calculateReward(order, order.benefitLevel, cfg);
-  Object.assign(order, createCustomerProfile(cfg, rng));
+  Object.assign(order, createCustomerProfile(forceEasterEgg ? { ...cfg, easterEggCustomerRate: 1 } : cfg, rng));
   ordersOf(restaurant).push(order);
   restaurant.updatedAt = at;
   return order;
@@ -435,8 +435,8 @@ export function generateOrder(restaurant, now = Date.now(), rng = Math.random, r
 
 /** Walk-ins have independent offers, are always dine-in/rush, and expire from arrival. */
 /** @param {OrderTime} [now] */
-export function generateWalkInOrder(restaurant, now = Date.now(), rng = Math.random) {
-  return makeOrder(restaurant, now, rng, true);
+export function generateWalkInOrder(restaurant, now = Date.now(), rng = Math.random, forceEasterEgg = false) {
+  return makeOrder(restaurant, now, rng, true, undefined, forceEasterEgg);
 }
 
 export function getWalkInChance(restaurant) {

@@ -28,7 +28,7 @@ API 模組使用 stable 與方塊需要實驗是兩件事。啟用更多 Test／
 
 真正的物品存在各方塊的 native inventory。操作台看到的 81 格介面只把上層映射為 0–26、下層映射為 27–80，讀寫仍落在原生槽位，沒有第二份「物品 ID＋數量」庫存。點上／下半直接交由引擎開啟相應格子視窗，不使用翻頁式冰箱表單。
 
-[26.50 官方說明][update50]規定容器保存內容、換成不同方塊 ID 時掉出內容；改變同 ID 方塊狀態保留 block entity。因此門的 `open`／`frame` 只改 state，腳本不再複製並掉落另一份原生貨物。
+[26.50 官方說明][update50]規定容器保存內容、換成不同方塊 ID 時掉出內容；改變同 ID 方塊狀態保留 block entity。門的 `open` 更新同一方塊的狀態，容器繼續持有原有物品。舊動畫狀態的相容範圍見 [冰箱顯示](PARITY.md#冰箱顯示2026-12-01來源修改)。
 
 ## 舊世界 81 格庫存遷移
 
@@ -50,13 +50,11 @@ Forge 1.20.1 與 NeoForge 1.21.1 的原爐灶均由方塊互動開啟七槽 GUI�
 
 舊爐灶的七個實物槽以原生 `moveItem` 移入相同編號的方塊槽位，保留完整 ItemStack。目的槽有物、舊 helper 未載入、額外貨物或保存失敗時保留兩端；只有來源已空且新 owner 狀態成功保存後才移除空 helper。沒有重建空貨物來取代未載入的原記錄。
 
-目前生成源已提供爐灶專用原生七槽布局候選：桌面使用 Java 原圖與槽位座標；觸控保留原生左右背包分區與 28px 格子，按同樣角色排成三輸入、下方燃料、右側三輸出。仍沒有逐槽可放物品篩選，也沒有真燃燒／料理進度條。腳本只按上述七槽分工烹調，不清掉放錯的物品。2026-11-12 的使用者截圖仍是原生通用七格單排，不能把舊候選視為成功。最新來源已修正同路徑 UI 入口與連續槽號並正常生成；**修後真客戶端尚未看過，不代表完整爐灶 parity**。沒有新增或執行測試。
+桌面與觸控都使用爐灶專用七槽面板，位置依 Forge 1.20.1 的 `StoveScreenHandler`。基岩版在方塊正面顯示燃燒和烹調進度。逐槽可放物品篩選仍缺，放錯的物品會留在原槽。
 
-### 原操作與畫面接口核對（2026-11-11）
+### 原作槽位與移物規則
 
-本題指定 **BDS 1.26.60.6**，沿既有 Upcoming Creator Features。此處是來源核對，不是重新讀取 staging 安裝或客戶端結果。Java 固定於 [source.lock.json](../upstream/source.lock.json) 的 `e59e3dbcabe19b783d9adb933db5fcb8bc1e4642`；本機已讀 Forge 1.20.1、NeoForge 1.21.1 的 `StoveBlock`、`StoveBlockEntity`、`StoveScreenHandler` 與 `StoveScreen`，兩分支的七槽位置與進度繪製相同。
-
-真呼叫鏈為 `StoveBlock.use`（NeoForge：`useWithoutItem`）→ `player.openMenu(stove)` → `StoveBlockEntity.createMenu` → `StoveScreenHandler`；client 的 `MenuScreens.register(..., StoveScreen::new)` 才把這個 menu 接到畫面。不能只複製 PNG 就稱為已接入。
+Java 來源固定於 [source.lock.json](../upstream/source.lock.json) 的 `e59e3dbcabe19b783d9adb933db5fcb8bc1e4642`。Bedrock 使用 1.26.60 的原生容器和既有 Upcoming Creator Features 實驗功能。
 
 | Java 槽位 | 原畫面內座標（x, y） | 玩家放入規則 | 現有 Bedrock 實物槽 |
 | --- | --- | --- | --- |
@@ -68,40 +66,15 @@ Java 快捷移動把設備內物品移至玩家背包；從背包移入時先辨
 
 Java 的四個同步數值為 `litTime`、`litDuration`、`cookProgress`、`cookTotalTime=200`。`StoveScreenHandler.litProgress()` 取整數 `litTime*13/litDuration`；`cookProgress(lane)` 實際不使用 lane，取整數 `cookProgress*24/cookTotalTime`，所以三路共用一支箭頭。`StoveScreen.renderBg` 只在數值大於零時裁切原圖：火焰目的地 `(57,48-flame)`、來源 `(176,12-flame)`、尺寸 `14×(flame+1)`；箭頭目的地 `(79,35)`、來源 `(176,14)`、尺寸 `(progress+1)×16`。不是依時間自行循環的動畫。
 
-現有真 consumer 與生成責任：
+### 基岩版介面與進度
 
-- [stove_controls.js](../runtime/BP/scripts/stove_controls.js) 的 `createNativeStoveStorage` 只管理七槽實物與舊 helper 遷移；[appliances.js](../runtime/BP/scripts/appliances.js) 的 `getStorage`、`canOpenStove`、`interact`、`tickStove` 使用同一方塊容器。`tickStove` 持有既有料理及燃料數值，仍由原設備更新與 `ctx.saveStation` 保存。`lit`／爐火貼圖／點火姿態不是料理進度的資料通道。
-- [main.js](../runtime/BP/scripts/main.js) 的爐灶 before-interact 分支沿 `canOpenStove` 決定放行原生操作；未就緒時沿原 owner 認領／遷移流程處理。本題沒有修改共用訂閱。
-- [convert_assets.py](../tools/convert_assets.py) 的 `make_blocks` 爐灶段生成同 ID 的七槽與標題 `container.ordertocook.stove`，現在同段呼叫 `make_stove_ui` 生成下面的 UI 接線；`make_textures_and_sounds` 已將原 `textures/gui/stove.png` 正常複製到 [RP 原貼圖](../runtime/RP/textures/ordertocook/gui/stove.png)。已直接檢視原 256×256 圖：含設備背景、背包區、火焰與箭頭區域；本題沿用原圖，沒有新造或修改 PNG。
+[爐灶 UI 生成器](../tools/otc_assets/ui.py) 透過 `modifications` 增加兩個面板選項。控制器提供的容器大小為 7，且未翻譯的標題等於 `container.ordertocook.stove`，才會加掛爐灶面板。比較使用本地標題變數副本。2026-11-13 的診斷曾確認副本可以比較，本次面板仍待客戶端驗收。其他容器走引擎原有面板。 [原版容器畫面][data-driven-ui]
 
-官方同代樣本固定到 `15701fa9c13923f12662984c32c124327e40e3d3`（1.26.60.5），不能冒稱取得了 1.26.60.6 客戶端內部程式。其 [`_ui_defs.json`][ui-defs] 載入 [`data_driven_container_screen.json`][data-driven-ui]：`data_driven_container.screen` 的桌面／觸控分支各選 `desktop_panel`／`pocket_containers.data_driven_container_panel`。官方註解明示 `$container_size` 由 `ChestScreenController::addStaticScreenVars` 發布；同檔 `container_label` 與 [chest_label][chest-ui] 讀 `$container_title` 並以 `$localize_title` 控制顯示翻譯。因此不能把舊畫面失敗直接歸咎於「size 變數不存在」或「標題已翻譯」。本次先將 `$container_title` 複製至 `$otc_title_copy`，再要求 `$container_size = 7` 與 `$otc_title_copy = 'container.ordertocook.stove'` 同時成立，避免把第三方七槽容器套成爐灶。2026-11-13 的 0.1.64 診斷 B 客戶端實測：原變數直接比較為 false，副本的 visible 與 screen requires 比較均為 true，字面量對照亦為 true。這支持先複製再比較；移除診斷後的完整版面仍待實測。不匹配時保留原生通用 panel，不猜譯名或退回無身份的七槽條件。原生資料集合仍是 `container_items`，不是另一份腳本庫存。
+兩種介面各自將七個原生物品格明確連到 `container_items` 的索引 0–6。電腦使用 `stove.png` 的 176×166 底圖。觸控保持左右分區，右半裁出爐灶區域並使用 18px 格框，以保留 Java 的格子間距。玩家背包、選取和移物都沿用原生控制元件。 [原版觸控熔爐][furnace-pocket-ui]
 
-| 所需接口 | 已讀接口與確定邊界 | 本題決定 |
-| --- | --- | --- |
-| 選擇爐灶畫面 | 官方登記的入口是 `ui/data_driven_container_screen.json`，controller 提供 `$container_size`。 | 改在同路徑覆寫 screen；不再於另一檔重複宣告同名 screen。同時要求七槽和原始爐灶 key；不匹配仍用原 panel。原始 key 在實際分支作用域是否可用、真 client 選窗均未確認。 |
-| 真燃料／料理進度 | `tickStove` 已有真數值；已讀 data-driven UI 沒有對應這四個數值的 binding，block container schema 也沒有自訂進度通道。 | 不接普通熔爐的進度 binding，不加玩家 HUD／lore carrier、第二份保存或 timer。這是本次已讀接口的缺口，不是未來 API 的永久結論。 |
-| 燃料限定、輸出禁止放入 | 固定 container schema 無逐槽 filter。現用 server 2.11.0 的 `Container.containerRules` 是唯讀可選屬性；`ContainerRules` 描述整個容器的 allowed／banned items、巢狀儲物及重量，沒有逐槽 `mayPlace`／fuel／output 設定入口。 | 不靠修改 rules 快照、鎖住成品 ItemStack 或事後搬回物品冒充原生交易限制；保留現有可用槽位。 |
+[設備腳本](../runtime/BP/scripts/appliances.js) 把現有烹調進度換成 0–8 段。0 隱藏箭頭，烹調時每 25 tick 一段，完成或換料時清空，燃料耗盡後隨原有冷卻進度縮短。火焰在仍有燃料燃燒時顯示。這兩種圖案由[爐灶模型生成器](../tools/otc_assets/stove.py) 從原 Java 介面圖裁出，放在爐灶正面。腳本把 `cook_stage` 更新到方塊，並把進度、火焰與點火起始狀態同步給顯示實體，由客戶端播放。讀取舊爐灶時由已存的烹調進度重新推算。 [方塊骨骼可見性][geometry-ui]
 
-### 布局候選的生成與接入（2026-11-12 修正）
-
-使用者截圖顯示的是原生通用 176×130 單排面板，沒有進入候選 176×166 爐灶面板。staging 的 0.1.60 確有前輪 sparse grid 與 size selector，但這不證明 client 載入了哪份定義。跨檔同名 screen 的勝出順序未獲官方文件保證，因此本次移除歧義入口；沒有把這個推論寫成已重現的引擎根因。另將 sparse 9×3 改回連續索引 0–6，避免把位置索引當成控制陣列順序。Java 槽座標及料理、保存、原生庫存 owner 均未改。
-
-正常定向生成命令（在本 repo 根目錄執行）是：
-
-```sh
-python3 tools/convert_assets.py --stove-ui-only
-```
-
-此命令只寫下面三個 RP UI 檔，不呼叫測試、lint/typecheck、打包或服務。完整既有 `python3 tools/convert_assets.py` 也會由 `make_blocks` 的爐灶段呼叫相同 `make_stove_ui`；本題只執行定向生成，避免重產無關資產。
-
-- [`ui/_ui_defs.json`](../runtime/RP/ui/_ui_defs.json) 明確登記既有同路徑的 data_driven_container_screen.json 與 pocket 定義，不再只依賴客戶端基底清單載入覆寫檔；不新增別名 screen，也不複製官方 UI 清單。此註冊修正已作靜態生成比對，真客戶端路由與操作仍待驗證。
-- [`ui/data_driven_container_screen.json`](../runtime/RP/ui/data_driven_container_screen.json) 在官方原路徑覆寫同一 `data_driven_container.screen`，保留傷害關閉、桌面背景與觸控 toast；四個互斥分支按 desktop／pocket 及「七槽＋原始爐灶 title key」選內容。原 `ordertocook_stove.json` 由生成器移除，避免留下第二個 screen writer。未覆寫官方普通 panel 或任何 `chest.*` 定義。
-- 桌面專用 panel 用原 `stove.png` 的 `(0,0,176,166)` 區域作底圖。七個 cell 外框座標比 Java 的 16px 物品座標各減一，讓 native 18px cell 內的物品正好落在上表位置。玩家背包與 hotbar 仍用 `common` 的原生集合及控件，只對齊原圖位置。
-- [`ui/ordertocook_stove_pocket.json`](../runtime/RP/ui/ordertocook_stove_pocket.json) 在原 `pocket_containers` namespace 繼承 data-driven panel，保留標頭、關閉按鈕、左側 36 格玩家庫存、原生捲動、手把 helpers、selected item、item lock、cursor、tooltip 與 flying item 路徑。只有右側容器內容改成三個 28px 輸入、下方燃料、右側三個輸出；輸出靠右隨可用寬度移動，不將觸控格縮成桌面大小。觸控沿原生格子底圖，不硬拉伸 Java 整頁背景。
-
-集合索引沿官方 [brewing_output_slots][brewing-ui] 與 [armor_grid][inventory-ui] 的接法：有 `collection_name` 的 grid，用顯式 `grid_position` 指定槽號，在 cell 的 panel 內 offset 原生 item 控件。桌面 `[7,1]` 的 `[0,0]`–`[6,0]`、觸控 `[1,7]` 的 `[0,0]`–`[0,6]` 都對應**同一** `container_items` 0–6；位移施於完整 `common.container_item` input_panel，其子樹包含背景、物品、按鈕與選取控制，不是只移圖示；不搬貨。桌面 item 沿 `chest.chest_grid_item → common.container_item`；觸控沿 `common.pocket_ui_container_item → common.container_item`，原拖放、數量、耐久、focus、鎖定與 bundle 控件均保留。
-
-來源與三個 RP 產物已更新並直接對照原版控件與 Java 座標，未執行測試、lint/typecheck、CI 或 gameplay probe；僅作未改版的本機布局候選，manifest、baseline、發版與 staging 安裝由總協調接手。真客戶端、不同 GUI 比例／小螢幕的觸控顯示、手把導航與實際移物仍未觀察。真進度還缺原 `tickStove` 到 native container UI 的資料接口；逐槽放入／快捷移動分流仍缺引擎交易接口。沒有接普通 furnace binding、另造 timer／DP／lore／HUD carrier、假火焰循環或事後回搬。既有按鈕列表與手持投入沒有復活。
+只重生爐灶介面可執行 `python3 tools/convert_assets.py --stove-ui-only`。客戶端仍需確認桌面和觸控能開啟專用面板、每格能拿放正確物品，以及方塊正面圖案會隨烹調開始、冷卻和結束更新。Java 宣傳片缺少這組畫面。 [參考畫面索引](reference/INDEX.md#片中未確認的畫面)
 
 ## 權限與多人界線
 
@@ -123,7 +96,7 @@ python3 tools/convert_assets.py --stove-ui-only
 | 只收食品 | schema 沒有 allowed-items／槽位篩選，冰箱可收其他物品；操作台仍只消耗訂單匹配的食品。 |
 | 同層整理 | 蹲下空手點擊目前上／下層，按 Java 初次出現順序合併同資料物品；不跨層搬運。原生可堆疊判定及完整 ItemStack 副本保留名稱、lore 與額外資料；寫入失敗時回復觸及格子。 |
 | 每格 128 件 | 整理仍遵守 Bedrock 原生堆疊上限；不將 128 件寫進原生 64 件格子，也不改成分頁儲物表單。 |
-| 爐灶 3 輸入＋燃料＋3 輸出的專用槽位 | 已使用真正七槽方塊 inventory；本機來源與 RP 已生成專用布局候選，真 client 未看。燃燒／進度條、燃料限定、輸出鎖與 Java 快捷移動分流仍未解，不以按鈕列表或事後回搬冒充。 |
+| 爐灶 3 輸入＋燃料＋3 輸出的專用槽位 | 專用面板使用七槽原生容器。燃燒和烹調進度移到方塊正面，畫面仍待客戶端驗收。燃料限定、輸出鎖與 Java 快捷移動分流仍缺。 |
 | 操作台原 12 格與進度布局 | 持有效票據直接製作，或同頁顯示訂單菜名／數量／缺料；沿用現有食品變體與交易。 |
 | 洗碗機批次介面 | 既有手持髒盤裝入最多 16 盤，雙手空領整批；本輪補強保存錯誤回退，並非首次改為直接互動。 |
 | 撤權即關閉已開原生容器 | 缺少可用 API；已列明限制，沒有以回滾快照或刪容器偽造保證。 |
@@ -140,8 +113,6 @@ python3 tools/convert_assets.py --stove-ui-only
 [player]: https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/player?view=minecraft-bedrock-experimental
 [ui-manager]: https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-ui/uimanager?view=minecraft-bedrock-stable
 [preview70]: https://feedback.minecraft.net/hc/en-us/articles/49576818675597-Minecraft-Beta-Preview-26-70-20
-[ui-defs]: https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/ui/_ui_defs.json
 [data-driven-ui]: https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/ui/data_driven_container_screen.json
-[chest-ui]: https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/ui/chest_screen.json
-[brewing-ui]: https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/ui/brewing_stand_screen.json
-[inventory-ui]: https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/ui/inventory_screen.json
+[furnace-pocket-ui]: https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/ui/furnace_screen_pocket.json
+[geometry-ui]: https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_geometry?view=minecraft-bedrock-stable

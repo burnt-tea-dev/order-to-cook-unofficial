@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Original timing: FoodPlateBlockEntity.java at pinned upstream e59e3db.
-// Entity geometry is cosmetic. Only restaurant.pendingDishes can mint a plate.
+// Only restaurant.pendingDishes owns the dining plate and its dirty return.
 
 import { orderCarrier } from './core.js';
 
 export const DINING_ENTITY = 'ordertocook:dining_plate';
-export const DINING_BLOCK = 'ordertocook:dining_plate_block';
+export const DINING_BLOCK = 'ordertocook:food_plate_display';
+export const LEGACY_DINING_BLOCK = 'ordertocook:dining_plate_block';
 export const MEAL_TOKEN = 'ordertocook:meal_token';
 const RESTAURANT = 'ordertocook:restaurant_id';
 const ORDER = 'ordertocook:order_id';
 const STAGE = 'ordertocook:stage';
+const DINING = 'ordertocook:dining';
+const PLACEMENT = 'ordertocook:placement_fx';
 const PLACEMENT_AGE = 'ordertocook:placement_age';
 const DIRTY_PLATE = 'ordertocook:dirty_plate';
+const PLACEMENT_TICKS = 10;
 const FOOD_TICKS = 100;
 const FOOD_CLOCK = 'ordertocook:food_tick:';
 const DIRECTIONS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
@@ -20,6 +24,11 @@ function distance2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b
 function validLocation(value) { return value && ['x', 'y', 'z'].every(key => Number.isFinite(value[key])); }
 function clampVariant(value) { return Math.min(9, Math.max(0, Math.floor(Number(value) || 0))); }
 function floorLocation(value) { return { x: Math.floor(value.x), y: Math.floor(value.y), z: Math.floor(value.z) }; }
+
+export function isDiningPlate(permutation) {
+  return permutation?.type.id === LEGACY_DINING_BLOCK ||
+    (permutation?.type.id === DINING_BLOCK && permutation.getState(DINING) === true);
+}
 
 /** Ten food variants each have four stages; stage zero is the shared placement. */
 export function mealStage(meal, ticks) {
@@ -39,7 +48,7 @@ export function resolveMealAnchor(entity, chair) {
   const base = floorLocation(chair?.location || entity.location);
   const front = { x: base.x + forward[0], y: base.y + 1, z: base.z + forward[1] };
   const clear = location => {
-    try { const block = dimension.getBlock(location); return !!block && (block.isAir || block.typeId === DINING_BLOCK); } catch { return false; }
+    try { const block = dimension.getBlock(location); return !!block && (block.isAir || isDiningPlate(block.permutation)); } catch { return false; }
   };
   const center = location => ({ x: location.x + 0.5, y: location.y + 0.0125, z: location.z + 0.5 });
   if (clear(front)) return { dimensionId: dimension.id, location: center(front), rotationY: yaw + 180 };
@@ -68,10 +77,8 @@ export function resolveMealAnchor(entity, chair) {
  */
 export function createDiningService(ctx) {
   const gameWorld = ctx.world;
-  const lastStages = new Map();
-  const blockMeals = new Set();
+  const placements = new Map();
   const foodClocks = new Map();
-  let lastSweepAt = -Infinity;
   let lookupTick;
   let mealIndexes = new WeakMap();
 
@@ -142,6 +149,10 @@ export function createDiningService(ctx) {
         meal = { ...meal, reactionPending: Date.now() < meal.finishAt };
         changed = true;
       }
+      if (validMeal(meal) && 'visualEntityId' in meal) {
+        delete meal.visualEntityId;
+        changed = true;
+      }
       const previous = unique.get(meal.id);
       if (previous) {
         // A claimed copy dominates an eating copy, so a duplicated legacy row
@@ -178,86 +189,60 @@ export function createDiningService(ctx) {
     const anchor = resolveMealAnchor(customer, ctx.getCustomerSeat?.(customer));
     const dimension = loadedDimension(anchor);
     const block = dimension?.getBlock(floorLocation(anchor.location));
-    if (!block || (!block.isAir && block.typeId !== DINING_BLOCK)) return false;
+    if (!block || (!block.isAir && !isDiningPlate(block.permutation))) return false;
     return !ctx.restaurants().some(owner => (owner.pendingDishes || []).some(meal => meal && meal.status !== 'claiming' &&
       meal.dimensionId === anchor.dimensionId && validLocation(meal.location) && distance2(meal.location, anchor.location) < 0.64));
   }
 
-  function queryVisuals(dimension, token) {
-    return dimension.getEntities({ type: DINING_ENTITY }).filter(entity => entity.isValid && entity.getDynamicProperty(MEAL_TOKEN) === token);
-  }
-  function removeActors(meal, dimension = loadedDimension(meal)) {
-    if (!dimension) return false;
-    let complete = true;
-    for (const entity of queryVisuals(dimension, meal.token)) {
-      try { lastStages.delete(entity.id); entity.remove(); } catch { complete = false; }
-    }
-    return complete;
-  }
-  function removeVisuals(meal, dimension = loadedDimension(meal)) {
-    if (!dimension) return false;
-    let complete = removeActors(meal, dimension);
-    const block = dimension.getBlock(floorLocation(meal.location));
-    const retained = ctx.restaurants().some(owner => (owner.pendingDishes || []).some(other => other !== meal &&
-      other.status !== 'claiming' && other.dimensionId === meal.dimensionId && validLocation(other.location) &&
-      distance2(floorLocation(other.location), floorLocation(meal.location)) === 0));
-    if (block?.typeId === DINING_BLOCK && !retained) {
-      try { block.setType('minecraft:air'); } catch { complete = false; }
-    }
-    blockMeals.delete(meal.token);
-    if (complete) {
-      gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, undefined);
-      foodClocks.delete(meal.token);
-    }
-    return complete;
+  function endPlacement(token) {
+    const actor = placements.get(token);
+    if (actor?.isValid) actor.remove();
+    placements.delete(token);
   }
 
-  function syncVisual(restaurant, meal, now) {
-    const dimension = loadedDimension(meal);
-    if (!dimension) return;
+  function removeVisuals(meal, dimension = loadedDimension(meal)) {
+    if (!dimension) return false;
+    endPlacement(meal.token);
     const block = dimension.getBlock(floorLocation(meal.location));
-    if (!block.isAir && block.typeId !== DINING_BLOCK) return;
-    if (block.isAir) block.setType(DINING_BLOCK);
+    const retained = ctx.restaurants().some(owner => (owner.pendingDishes || []).some(other => other !== meal &&
+      other?.status !== 'claiming' && other?.dimensionId === meal.dimensionId && validLocation(other.location) &&
+      distance2(floorLocation(other.location), floorLocation(meal.location)) === 0));
+    if (isDiningPlate(block?.permutation) && !retained) block.setType('minecraft:air');
+    gameWorld.setDynamicProperty(FOOD_CLOCK + meal.token, undefined);
+    foodClocks.delete(meal.token);
+    return true;
+  }
+
+  function syncPlate(block, meal, now) {
+    const current = block.permutation;
+    if (!block.isAir && !isDiningPlate(current)) return;
     const ticks = foodTicks(meal, now);
     adoptFoodClock(meal, ticks);
     const stage = mealStage(meal, ticks);
     const facing = ['south', 'west', 'north', 'east'][((Math.round((Number(meal.rotationY) || 0) / 90) % 4) + 4) % 4];
-    if (block.permutation.getState(STAGE) !== stage % 16 || block.permutation.getState(`${STAGE}_high`) !== Math.floor(stage / 16) ||
-        block.permutation.getState('minecraft:cardinal_direction') !== facing) {
-      block.setPermutation(block.permutation.withState(STAGE, stage % 16).withState(`${STAGE}_high`, Math.floor(stage / 16))
-        .withState('minecraft:cardinal_direction', facing));
+    if (ticks >= PLACEMENT_TICKS) endPlacement(meal.token);
+    const states = {
+      [DINING]: true, [PLACEMENT]: placements.get(meal.token)?.isValid === true,
+      [STAGE]: stage % 16, [`${STAGE}_high`]: Math.floor(stage / 16),
+      'minecraft:cardinal_direction': facing
+    };
+    if (current.type.id !== DINING_BLOCK || Object.entries(states).some(([key, value]) => current.getState(key) !== value)) {
+      block.setPermutation(ctx.BlockPermutation.resolve(DINING_BLOCK, states));
     }
-    if (stage > 0) {
-      if (!blockMeals.has(meal.token)) { if (removeActors(meal, dimension)) blockMeals.add(meal.token); }
-      delete meal.visualEntityId;
-      return;
-    }
-    let entity;
-    try { entity = meal.visualEntityId ? gameWorld.getEntity(meal.visualEntityId) : undefined; } catch { /* Query a loaded anchor below. */ }
-    if (!entity?.isValid || entity.typeId !== DINING_ENTITY || entity.getDynamicProperty(MEAL_TOKEN) !== meal.token) {
-      const matching = queryVisuals(dimension, meal.token);
-      entity = matching[0];
-      for (const duplicate of matching.slice(1)) duplicate.remove();
-    }
-    if (!entity?.isValid) {
-      // This helper is never loot: a failed metadata write removes it, and a
-      // crash leaving an unbound actor is removed by the orphan sweep.
+    if (current.type.id !== DINING_BLOCK && ticks < PLACEMENT_TICKS) {
+      // A failed effect still leaves the collectable block visible.
+      let actor;
       try {
-        entity = dimension.spawnEntity(DINING_ENTITY, meal.location);
-        entity.setDynamicProperty(MEAL_TOKEN, meal.token);
-        entity.setDynamicProperty(RESTAURANT, restaurant.id);
-        entity.setDynamicProperty(ORDER, meal.id);
-        entity.setRotation({ x: 0, y: meal.rotationY || 0 });
-      } catch (error) { try { entity?.remove(); } catch { /* Cosmetic cleanup retries. */ } throw error; }
-      meal.visualEntityId = entity.id;
-      // Entity ID is a cache. A stale/missing ID never decides plate ownership.
-    }
-    // Stage zero uses Java's placed-food model and half-second maked clip.
-    // A helper restored partway through placement seeks to the saved meal age.
-    if (stage === 0) entity.setProperty(PLACEMENT_AGE, Math.min(0.5, Math.max(0, ticks / 20)));
-    if (lastStages.get(entity.id) !== stage) {
-      entity.setProperty(STAGE, stage);
-      lastStages.set(entity.id, stage);
+        actor = block.dimension.spawnEntity(DINING_ENTITY, meal.location);
+        actor.setDynamicProperty(MEAL_TOKEN, meal.token);
+        actor.setRotation({ x: 0, y: meal.rotationY || 0 });
+        actor.setProperty(PLACEMENT_AGE, ticks / 20);
+        block.setPermutation(block.permutation.withState(PLACEMENT, true));
+        placements.set(meal.token, actor);
+      } catch (error) {
+        if (actor?.isValid) actor.remove();
+        console.warn(`[OrderToCook] Meal placement effect: ${String(error)}`);
+      }
     }
   }
 
@@ -285,7 +270,7 @@ export function createDiningService(ctx) {
    */
   function tickFood(block, now = Date.now()) {
     const linked = atBlock(block, false);
-    if (!linked || linked.restaurant.removing || block.typeId !== DINING_BLOCK) return;
+    if (!linked || linked.restaurant.removing || !isDiningPlate(block.permutation)) return;
     const { restaurant, meal } = linked;
     const ticks = foodTicks(meal, now);
     adoptFoodClock(meal, ticks);
@@ -299,7 +284,7 @@ export function createDiningService(ctx) {
     if (ticks + 1 >= FOOD_TICKS && meal.status !== 'dirty') {
       meal.status = 'dirty'; ctx.saveRestaurant(restaurant);
     }
-    syncVisual(restaurant, meal, now);
+    syncPlate(block, meal, now);
   }
 
   function tick(now = Date.now()) {
@@ -329,37 +314,17 @@ export function createDiningService(ctx) {
             const order = restaurant.orders?.find(order => order.id === meal.id);
             ctx.resumeCustomerMeal?.(restaurant, order || { id: meal.id, type: 'dine_in', status: 'completed', meal }, meal);
           }
-          syncVisual(restaurant, meal, now);
+          const block = loadedDimension(meal)?.getBlock(floorLocation(meal.location));
+          if (block) syncPlate(block, meal, now);
         }
       } catch (error) { console.warn(`[OrderToCook] Dining ${restaurant.id}: ${String(error)}`); }
     }
-    if (now - lastSweepAt >= 1000) { lastSweepAt = now; sweepOrphans(); }
   }
 
-  function sweepOrphans() {
-    for (const id of ['overworld', 'nether', 'the_end']) {
-      try {
-        const seen = new Set();
-        for (const entity of gameWorld.getDimension(id).getEntities({ type: DINING_ENTITY })) {
-          try {
-            const token = entity.getDynamicProperty(MEAL_TOKEN);
-            const restaurant = ctx.getRestaurant(entity.getDynamicProperty(RESTAURANT));
-            const meal = restaurant?.pendingDishes?.find(meal => validMeal(meal) && meal.token === token && meal.status !== 'claiming');
-            if (!meal || meal.dimensionId !== entity.dimension.id || seen.has(token) || distance2(entity.location, meal.location) > 0.25) {
-              lastStages.delete(entity.id); entity.remove();
-            } else seen.add(token);
-          } catch { /* A helper may unload during the scan; retry when loaded. */ }
-        }
-      } catch { /* No dimension or chunk is loaded by a cleanup scan. */ }
-    }
-  }
-
-  function resolveEntity(entity) {
-    if (!entity?.isValid || entity.typeId !== DINING_ENTITY) return undefined;
-    const restaurant = ctx.getRestaurant(entity.getDynamicProperty(RESTAURANT));
-    const token = entity.getDynamicProperty(MEAL_TOKEN);
-    const meal = restaurant?.pendingDishes?.find(value => validMeal(value) && value.token === token);
-    return meal ? { restaurant, meal } : undefined;
+  function retireLoadedActor(actor) {
+    if (!actor.isValid || actor.typeId !== DINING_ENTITY) return;
+    const token = actor.getDynamicProperty(MEAL_TOKEN);
+    if (placements.get(token)?.id !== actor.id) actor.remove();
   }
 
   function indexMeals(restaurant) {
@@ -383,7 +348,7 @@ export function createDiningService(ctx) {
   }
 
   /** Native plate lookup, with the existing supporting-table pickup shortcut. */
-  function atBlock(block, includeSupport = block.typeId !== DINING_BLOCK) {
+  function atBlock(block, includeSupport = !isDiningPlate(block.permutation)) {
     const key = cellKey(block.dimension.id, block.location);
     const supportKey = includeSupport ? cellKey(block.dimension.id, { ...block.location, y: block.location.y + 1 }) : undefined;
     let selected;
@@ -588,5 +553,5 @@ export function createDiningService(ctx) {
     return !(restaurant.pendingDishes || []).length;
   }
 
-  return { queueMeal, hasVacancy, tick, tickFood, finishReaction, migrate, claim, resolveEntity, atBlock, cleanupRestaurant, removeBlock, sweepOrphans };
+  return { queueMeal, hasVacancy, tick, tickFood, finishReaction, migrate, claim, atBlock, cleanupRestaurant, removeBlock, retireLoadedActor };
 }

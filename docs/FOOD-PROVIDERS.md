@@ -187,7 +187,7 @@ function announce() {
 
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id === 'ordertocook:food_catalog_request_v1' && event.sourceType === 'Server') announce();
-});
+}, { namespaces: ['ordertocook'] });
 world.afterEvents.worldLoad.subscribe(() => system.run(announce));
 ```
 

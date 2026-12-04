@@ -49,10 +49,3 @@ test('all generated block meshes stay strictly within the observed native envelo
 test('serialized block geometry remains bounded with Float32 arithmetic in all four facings', () => {
   for (const { path, mesh } of meshes) for (let facing = 0; facing < 4; facing++) check(mesh, path, Math.fround, facing);
 });
-test('corrected fridge depth swing extremes retain a positive inward rounding guard', () => {
-  for (const path of ['refrigerator_lower_close_2.geo.json', 'refrigerator_upper_3.geo.json']) {
-    const mesh = meshes.find(m => m.path === path).mesh;
-    const lowZ = Math.min(...corners(mesh, Math.fround, 0).map(p => p[2]));
-    assert.ok(lowZ >= -22 + 1/2048, `${path}: ${lowZ} must not be rounded onto the edge`);
-  }
-});

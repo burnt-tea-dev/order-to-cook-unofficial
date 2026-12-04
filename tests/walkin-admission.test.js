@@ -50,7 +50,10 @@ for (const refreshTogether of [false, true]) for (const blocked of ['occupied', 
   test(`no eligible ${blocked} chair withdraws only this new arrival (refresh=${refreshTogether})`, () => withRandom(async () => {
     const env = await fixture({ blocked, refreshTogether }), before = env.saved(), customers = env.count('customer'), seats = env.count('seat');
     const spawn = env.dimension.spawnEntity.bind(env.dimension), sounds = env.dimension.sounds.length; let allocations = 0;
-    env.dimension.spawnEntity = (type, location) => { allocations++; return spawn(type, location); };
+    env.dimension.spawnEntity = (type, location) => {
+      if (type === 'ordertocook:customer' || type === 'ordertocook:seat') allocations++;
+      return spawn(type, location);
+    };
     env.step(1201); const saved = env.saved();
     assert.equal(saved.orders.filter(order => order.walkIn).length, 0);
     assert.equal(saved.orders.filter(order => order.source === 'machine').length, Number(refreshTogether));
@@ -59,7 +62,7 @@ for (const refreshTogether of [false, true]) for (const blocked of ['occupied', 
     assert.equal(saved.machineRefreshOrigin, refreshTogether ? 1201 : 0);
     assert.equal(env.count('customer'), customers); assert.equal(env.count('seat'), seats);
     assert.equal(allocations, 0); assert.equal(env.dimension.sounds.length - sounds, Number(refreshTogether));
-    assert.equal(env.properties.get(MACHINE_TICKS + env.restaurant.id), 1201);
+    assert.equal(env.properties.get(MACHINE_TICKS + env.restaurant.id), refreshTogether ? 1201 : 1200);
     assert.equal(env.store.getRestaurant(env.restaurant.id), env.restaurant);
   }));
 }
@@ -105,9 +108,9 @@ for (const failure of ['spawn-rejected', 'metadata-rejected', 'cleanup-unconfirm
   }));
 }
 
-test('no nearby player is not classified as a confirmed no-chair rejection', () => withRandom(async () => {
+test('a simulated empty chair admits a walk-in with no nearby player', () => withRandom(async () => {
   const env = await fixture({ blocked: false }); env.world.players = [];
-  env.step(1201); assert.equal(env.saved().orders.filter(order => order.walkIn).length, 1); assert.equal(env.count('customer'), 0);
+  env.step(1201); assert.equal(env.saved().orders.filter(order => order.walkIn).length, 1); assert.equal(env.count('customer'), 1);
 }));
 
 for (const phase of ['chunk', 'root', 'silent-root']) test(`failed final ${phase} save restores the snapshot after a no-chair attempt`, () => withRandom(async () => {

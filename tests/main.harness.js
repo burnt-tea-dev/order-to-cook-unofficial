@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Loads the shipped main/core/store/inventory/dining source with isolated native
 // doubles. This checks adapter transactions, not native GUI or actual disk IO.
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { FakeItem, FakePlayer, FakePermutation, FakeMolangVariableMap, makeEnvironment, place } from './appliances.harness.js';
 
 let sequence = 0;
@@ -40,6 +43,9 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   env.world.players.push(player);
   const native = { world: env.world, system: env.system, ItemStack: FakeItem, MolangVariableMap: FakeMolangVariableMap,
     ItemTypes: { get: id => id.startsWith('minecraft:') || id.startsWith('ordertocook:') || installedItems.has(id) ? { id } : undefined },
+    CommandPermissionLevel: { Admin: 2, Host: 3 }, CustomCommandStatus: { Success: 0, Failure: 1 },
+    CustomCommandParamType: { Enum: 'Enum', Integer: 'Integer' },
+    EquipmentSlot: { Feet: 'Feet', Legs: 'Legs', Chest: 'Chest', Head: 'Head', Offhand: 'Offhand' },
     BlockPermutation: FakePermutation, GameMode: { Creative: 'Creative', Survival: 'Survival' } };
   const key = `__otcMainTests${++sequence}`;
   const endings = [], interruptions = [];
@@ -56,19 +62,24 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
       }, resumeCustomerMeal() {},
       interruptCustomerMeal: (...args) => interruptions.push(args),
       getCustomerSeat: entity => entity?.qaChair || chair }; },
-    createApplianceService: context => { applianceContext = context; return { init() {}, onPlace() {}, onBreak() {}, onInteract() { return false; }, handlesInteraction() { return false; }, canOpenStove() { return false; }, getStorage() {}, normalizeBlock: block => block }; },
+    createApplianceService: context => { applianceContext = context; return { init() {}, onPlace() {}, onBreak() {}, onVisualBreak() {}, onInteract() { return false; }, handlesInteraction() { return false; }, canOpenStove() { return false; }, getStorage() {}, normalizeBlock: block => block }; },
     notify: (who, text) => who.sendMessage(text),
     choose: async (...args) => { forms.push(args); const response = formResponses.shift(); return typeof response === 'function' ? response(...args) : response; },
+    chooseScreen: (player, _screen, title, body, buttons) => stubs.choose(player, title, body, buttons),
+    guiTexture: name => `textures/ordertocook/gui/${name}`,
+    settingsInput: async (...args) => { forms.push(args); const response = formResponses.shift(); return typeof response === 'function' ? response(...args) : response; },
     textInput: async (...args) => { forms.push(args); const result = textResponses.shift(); return typeof result === 'function' ? result(...args) : result === undefined ? undefined : String(result).trim(); },
     safely: (who, fn) => {
       const result = Promise.resolve().then(fn);
       return captureErrors ? result.catch(error => { errors.push(error); who.sendMessage('Operation failed'); }) : result;
     },
   };
+  const directory = await mkdtemp(join(tmpdir(), 'otc-main-test-'));
   globalThis[key] = { native, stubs };
-  const loaded = new Map();
-  async function moduleUrl(name) {
-    if (loaded.has(name)) return loaded.get(name);
+  const loaded = new Set();
+  function modulePath(name) { return join(directory, name.replace(/\.js$/, '.mjs')); }
+  async function stageModule(name) {
+    if (loaded.has(name)) return;
     let source = await readFile(new URL(name, scripts), 'utf8');
     const imports = [...source.matchAll(/import\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"];?/g)];
     for (const match of imports) {
@@ -76,25 +87,43 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
       let replacement;
       if (specifier === '@minecraft/server') replacement = `const {${bindings}} = globalThis.${key}.native;`;
       else if (['./entities.js', './appliances.js', './ui.js'].includes(specifier)) replacement = `const {${bindings}} = globalThis.${key}.stubs;`;
-      else if (specifier.startsWith('./')) replacement = `import {${bindings}} from '${await moduleUrl(specifier.slice(2))}';`;
-      else throw Error(`Unmocked import ${specifier}`);
+      else if (specifier.startsWith('./')) {
+        await stageModule(specifier.slice(2));
+        replacement = `import {${bindings}} from '${specifier.replace(/\.js$/, '.mjs')}';`;
+      } else throw Error(`Unmocked import ${specifier}`);
       source = source.replace(match[0], replacement);
     }
-    // Pure modules also need a unique URL when they close over native modules.
-    const url = `data:text/javascript;base64,${Buffer.from(source + `\n// fixture ${key}`).toString('base64')}`;
-    loaded.set(name, url); return url;
+    const target = modulePath(name);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, source);
+    loaded.add(name);
   }
-  const main = await import(await moduleUrl('main.js'));
-  const blockComponents = new Map(), itemComponents = new Map();
+  let main, store, core;
+  try {
+    // Keep one small module file per dependency instead of nesting encoded copies in every import.
+    await stageModule('main.js');
+    [main, store, core] = await Promise.all(
+      ['main.js', 'store.js', 'core.js'].map(name => import(pathToFileURL(modulePath(name)))));
+  } finally {
+    delete globalThis[key];
+    await rm(directory, { recursive: true, force: true });
+  }
+  const blockComponents = new Map(), itemComponents = new Map(), commands = new Map(), commandEnums = new Map();
   for (const fn of env.system.beforeEvents.startup.subscriptions) fn({
     blockComponentRegistry: { registerCustomComponent: (id, value) => blockComponents.set(id, value) },
-    itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) }
+    itemComponentRegistry: { registerCustomComponent: (id, value) => itemComponents.set(id, value) },
+    customCommandRegistry: {
+      registerCommand: (definition, run) => commands.set(definition.name, { definition, run }),
+      registerEnum: (name, values) => commandEnums.set(name, values)
+    }
   });
   beforeWorldLoad?.(env);
   for (const fn of env.world.afterEvents.worldLoad.subscriptions) fn();
-  const store = await import(await moduleUrl('store.js'));
-  const core = await import(await moduleUrl('core.js'));
   const hooks = main.getQaHooks();
+  const fixture = { ...env, hooks, store, core, player, properties, commands, commandEnums,
+    applianceContext, installedItems, scriptEvents, blockComponents, itemComponents,
+    endings, interruptions, forms, formResponses, textResponses, errors, failWrite: predicate => { failProperty = predicate; } };
+  if (!hooks.ready) return fixture;
   const machine = place(env, 'ordertocook:order_machine', { x: 0, y: 0, z: 0 });
   const chair = place(env, 'ordertocook:chair', { x: 2, y: 0, z: 2 }, { 'minecraft:cardinal_direction': 'south' });
   const restaurant = hooks.getMachine(player, machine);
@@ -113,9 +142,8 @@ export async function mainFixture(savedProperties = [], { captureErrors = false,
   seat.getComponent('minecraft:rideable').addRider(customer);
   customer.setDynamicProperty('ordertocook:restaurant_id', restaurant.id);
   customer.setDynamicProperty('ordertocook:order_id', order.id);
-  return { ...env, hooks, store, core, player, customer, chair, machine, restaurant, order, parcel, properties,
-    applianceContext, finishNativeReaction: (restaurantId = restaurant.id, orderId = order.id) => entityContext.onCustomerReactionFinished(restaurantId, orderId), installedItems, scriptEvents, blockComponents, itemComponents,
-    endings, interruptions, forms, formResponses, textResponses, errors, failWrite: predicate => { failProperty = predicate; },
+  return { ...fixture, customer, chair, machine, restaurant, order, parcel,
+    finishNativeReaction: (restaurantId = restaurant.id, orderId = order.id) => entityContext.onCustomerReactionFinished(restaurantId, orderId),
     linkage: { restaurantId: restaurant.id, orderId: order.id } };
 }
 

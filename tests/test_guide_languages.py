@@ -2,21 +2,22 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Execute language regeneration and compare values, independent of key order."""
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import shutil
+import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from tools.otc_assets.common import ConversionContext
+from tools.otc_assets.languages import make_languages
+
 LANGUAGES = ("en_US", "zh_CN", "zh_TW")
 BAGGING_KEYS = tuple(f"otc.guide.page.bagging.{part}"
                      for part in ("title", "step1", "step2", "step3"))
-spec = importlib.util.spec_from_file_location("guide_converter", ROOT / "tools/convert_assets.py")
-converter = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(converter)
 
 
 def translations(path):
@@ -40,12 +41,7 @@ class GuideLanguageGenerationTests(unittest.TestCase):
         # only redirect output and provenance state, never the merge algorithm.
         for folder in ("blocks", "items"):
             shutil.copytree(ROOT / "runtime/BP" / folder, self.output / "BP" / folder)
-        source = ROOT / "upstream/reference"
-        context = patch.multiple(converter, create=True, SOURCE=source,
-                                 ASSETS=source / converter.ASSET_REL, OUT=self.output,
-                                 BP=self.output / "BP", RP=self.output / "RP", PROVENANCE=[])
-        context.start()
-        self.addCleanup(context.stop)
+        self.context = ConversionContext(ROOT / "upstream/reference", self.output)
         self.shipped = {language: translations(ROOT / f"runtime/RP/texts/{language}.lang")
                         for language in LANGUAGES}
 
@@ -54,7 +50,7 @@ class GuideLanguageGenerationTests(unittest.TestCase):
 
     def test_fresh_regeneration_preserves_every_shipped_translation(self):
         # No destination exists: exercise the real shipped-language fallback.
-        converter.make_languages()
+        make_languages(self.context)
         for language in LANGUAGES:
             with self.subTest(language=language):
                 actual = translations(self.generated_path(language))
@@ -67,7 +63,7 @@ class GuideLanguageGenerationTests(unittest.TestCase):
                          list(LANGUAGES))
 
     def test_existing_output_keeps_new_messages_but_refreshes_guide_and_labels(self):
-        converter.make_languages()
+        make_languages(self.context)
         expected = {}
         for language in LANGUAGES:
             path = self.generated_path(language)
@@ -81,7 +77,7 @@ class GuideLanguageGenerationTests(unittest.TestCase):
                      **{key: "stale delivery-only guide" for key in BAGGING_KEYS}}
             path.write_text("\n".join(f"{key}={value}" for key, value in stale.items()) + "\n",
                             encoding="utf-8")
-        converter.make_languages()
+        make_languages(self.context)
         key_order = {}
         for language in LANGUAGES:
             with self.subTest(language=language):
@@ -89,7 +85,7 @@ class GuideLanguageGenerationTests(unittest.TestCase):
                 self.assertEqual(actual, expected[language])
                 key_order[language] = list(actual)
         # Repeated regeneration must not accumulate, remove or reorder keys.
-        converter.make_languages()
+        make_languages(self.context)
         for language in LANGUAGES:
             with self.subTest(language=language, pass_number=3):
                 actual = translations(self.generated_path(language))

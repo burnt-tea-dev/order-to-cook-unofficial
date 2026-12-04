@@ -49,11 +49,27 @@
         "ordertocook:ignition_frame_high": [
           false,
           true
+        ],
+        "ordertocook:cook_stage": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
         ]
       }
     },
     "components": {
-      "minecraft:geometry": "geometry.ordertocook.stove",
+      "minecraft:geometry": {
+        "identifier": "geometry.ordertocook.stove_item",
+        "bone_visibility": {
+          "root": false
+        }
+      },
       "minecraft:material_instances": {
         "ordertocook_block_stove": {
           "texture": "ordertocook_block_stove",
@@ -93,6 +109,23 @@
         "container": {
           "slot_count": 7,
           "title": "container.ordertocook.stove"
+        }
+      },
+      "minecraft:item_visual": {
+        "geometry": "geometry.ordertocook.stove_item",
+        "material_instances": {
+          "ordertocook_block_stove": {
+            "texture": "ordertocook_block_stove",
+            "render_method": "alpha_test",
+            "ambient_occlusion": false,
+            "face_dimming": true
+          },
+          "*": {
+            "texture": "ordertocook_block_stove",
+            "render_method": "alpha_test",
+            "ambient_occlusion": false,
+            "face_dimming": true
+          }
         }
       }
     },
@@ -143,215 +176,6 @@
               0
             ]
           }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:fire_frame') == 1",
-        "components": {
-          "minecraft:material_instances": {
-            "ordertocook_block_stove": {
-              "texture": "ordertocook_block_stove_fire",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            },
-            "*": {
-              "texture": "ordertocook_block_stove_fire",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            }
-          }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:fire_frame') == 2",
-        "components": {
-          "minecraft:material_instances": {
-            "ordertocook_block_stove": {
-              "texture": "ordertocook_block_stove_fire_0",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            },
-            "*": {
-              "texture": "ordertocook_block_stove_fire_0",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            }
-          }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:fire_frame') == 3",
-        "components": {
-          "minecraft:material_instances": {
-            "ordertocook_block_stove": {
-              "texture": "ordertocook_block_stove_fire_1",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            },
-            "*": {
-              "texture": "ordertocook_block_stove_fire_1",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            }
-          }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:fire_frame') == 4",
-        "components": {
-          "minecraft:material_instances": {
-            "ordertocook_block_stove": {
-              "texture": "ordertocook_block_stove_fire_2",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            },
-            "*": {
-              "texture": "ordertocook_block_stove_fire_2",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            }
-          }
-        }
-      },
-      {
-        "condition": "q.block_state('ordertocook:fire_frame') == 5",
-        "components": {
-          "minecraft:material_instances": {
-            "ordertocook_block_stove": {
-              "texture": "ordertocook_block_stove_fire_3",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            },
-            "*": {
-              "texture": "ordertocook_block_stove_fire_3",
-              "render_method": "alpha_test",
-              "ambient_occlusion": 0,
-              "face_dimming": true
-            }
-          }
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 1",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_1"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 2",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_2"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 3",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_3"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 4",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_4"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 5",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_5"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 6",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_6"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 7",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_7"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 8",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_8"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 9",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_9"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 10",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_10"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 11",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_11"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 12",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_12"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 13",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_13"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 14",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_14"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 15",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_15"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 16",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_16"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 17",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_17"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 18",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_18"
-        }
-      },
-      {
-        "condition": "(q.block_state('ordertocook:ignition_frame') + 16 * q.block_state('ordertocook:ignition_frame_high')) == 19",
-        "components": {
-          "minecraft:geometry": "geometry.ordertocook.stove_ignition_19"
         }
       }
     ]

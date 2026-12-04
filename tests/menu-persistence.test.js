@@ -237,10 +237,11 @@ test('unavailable board does not block printer expiry state or unrelated progres
   env.restaurant.progressEvents = [{ playerId: env.player.id, event: { type: 'order_machine_placed' } }];
   env.store.saveRestaurant(env.restaurant);
   env.hooks.syncPrinter(env.restaurant, env.machine);
-  assert.equal(env.machine.permutation.getState('ordertocook:mode'), 'waiting');
+  const printer = env.dimension.getEntities({ type: 'ordertocook:order_machine_visual' })[0];
+  assert.equal(printer.getProperty('ordertocook:mode'), 2);
   withUnavailable(env, value.block, 'throw'); tick(env);
   assert.equal(savedRestaurant(env).orders.find(o => o.id === env.order.id).status, 'expired');
-  assert.equal(env.machine.permutation.getState('ordertocook:mode'), 'idle');
+  assert.equal(printer.getProperty('ordertocook:mode'), 0);
   assert.deepEqual(savedRestaurant(env).progressEvents, []);
   assert.ok(env.hooks.progression.getState(env.player.id).unlocked.root);
   assert.equal(savedRestaurant(env).boardId, value.record.id);

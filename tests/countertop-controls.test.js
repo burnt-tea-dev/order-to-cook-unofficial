@@ -61,9 +61,9 @@ for (const type of ['dine_in', 'delivery']) {
         const env = await countertopFixture(type);
         moveSupply(env, { x, y, z });
         env.formResponses.push((_player, _title, _body, buttons) => {
-          assert.match(buttons[0], /可製作/);
+          assert.match(JSON.stringify(buttons[0]), /otc.counter.ready/);
           return 0;
-        });
+        }, type === 'delivery' ? 0 : 1);
         await env.hooks.countertopForm(env.player, env.counter);
         assert.equal(env.order.status, 'packed');
         assert.equal(env.shelf.supplies, 2);
@@ -79,10 +79,10 @@ for (const type of ['dine_in', 'delivery']) {
         moveSupply(env, { x: 0, y: 0, z: 0, [axis]: side });
         const before = inventorySnapshot(env.player);
         env.formResponses.push((_player, _title, _body, buttons) => {
-          assert.doesNotMatch(buttons[0], /可製作/);
-          assert.match(buttons[0], /缺少包材|缺少乾淨餐盤/);
+          assert.doesNotMatch(JSON.stringify(buttons[0]), /otc.counter.ready/);
+          assert.match(JSON.stringify(buttons[0]), /otc.counter.no_packaging|otc.counter.no_plate/);
           return 0;
-        });
+        }, type === 'delivery' ? 0 : 1);
         await env.hooks.countertopForm(env.player, env.counter);
         assert.equal(env.order.status, 'accepted');
         assertStockUnchanged(env, before);
@@ -99,9 +99,9 @@ for (const type of ['dine_in', 'delivery']) {
     env.hooks.getMachine(neighbor, place(env, 'ordertocook:order_machine', { x: 7, y: 5, z: 5 }));
     env.shelf.ownerId = neighbor.id; env.store.saveStation(env.shelf);
     env.formResponses.push((_player, _title, _body, buttons) => {
-      assert.doesNotMatch(buttons[0], /可製作/);
+      assert.doesNotMatch(JSON.stringify(buttons[0]), /otc.counter.ready/);
       return 0;
-    });
+    }, type === 'delivery' ? 0 : 1);
     const before = inventorySnapshot(env.player);
     await env.hooks.countertopForm(env.player, env.counter);
     assert.equal(env.order.status, 'accepted');
@@ -230,9 +230,9 @@ test('empty-hand picker shows ready and missing-food status in one page; cancel 
   const before = inventorySnapshot(env.player);
   env.formResponses.push((player, title, body, buttons) => {
     assert.equal(buttons.length, 2);
-    assert.match(buttons[0], /可製作/);
-    assert.match(buttons[1], /缺|不足/);
-    assert.match(buttons[1], /蘋果|minecraft:apple/);
+    assert.match(JSON.stringify(buttons[0]), /otc.counter.ready/);
+    assert.match(JSON.stringify(buttons[1]), /otc.counter.missing/);
+    assert.match(JSON.stringify(buttons[1]), /蘋果|minecraft:apple/);
     return undefined;
   });
   await env.hooks.countertopForm(env.player, env.counter);
@@ -242,11 +242,21 @@ test('empty-hand picker shows ready and missing-food status in one page; cancel 
   assertStockUnchanged(env, before);
 });
 
-test('a single empty-hand order still requires an explicit selection and has no nested confirmation', async () => {
+test('choosing an order and checking ingredients does not prepare it until Plate is pressed', async () => {
   const env = await countertopFixture();
-  env.formResponses.push(0);
+  const before = inventorySnapshot(env.player);
+  env.formResponses.push(0, (_player, _title, _body, buttons) => {
+    assert.equal(buttons[0], '');
+    assert.equal(buttons[1].translate, 'otc.counter.plate');
+    assert.match(buttons[2].icon, /takeout_query_ready$/);
+    return 2;
+  }, (_player, _title, body) => {
+    assert.match(JSON.stringify(body), /otc.counter.ready/);
+    assertStockUnchanged(env, before);
+    return 0;
+  }, 1);
   await env.hooks.countertopForm(env.player, env.counter);
-  assert.equal(env.forms.length, 1);
+  assert.equal(env.forms.length, 4);
   assert.equal(env.forms[0][3].length, 1);
   assert.equal(env.order.status, 'packed');
   assert.equal(itemCount(env.player, 'minecraft:bread'), 3);
@@ -285,7 +295,7 @@ test('a stale picker cannot prepare an order that another player has already mad
   env.store.saveRestaurant(env.restaurant);
   env.world.players.push(second);
   let resolveFirst;
-  env.formResponses.push(() => new Promise(resolve => { resolveFirst = resolve; }), 0);
+  env.formResponses.push(() => new Promise(resolve => { resolveFirst = resolve; }), 0, 1);
   const first = env.hooks.countertopForm(env.player, env.counter);
   assert.equal(typeof resolveFirst, 'function');
   await env.hooks.countertopForm(second, env.counter);
@@ -295,7 +305,7 @@ test('a stale picker cannot prepare an order that another player has already mad
   const secondAfter = inventorySnapshot(second);
   resolveFirst(0);
   await first;
-  assert.equal(env.forms.length, 2);
+  assert.equal(env.forms.length, 3);
   assert.equal(itemCount(env.player, 'minecraft:bread'), 5);
   assert.equal(itemCount(second, 'minecraft:bread'), 3);
   assert.equal(env.shelf.supplies, 2);

@@ -31,6 +31,7 @@ function boardFixture(env) {
 async function registerHeld(env, block, item) {
   env.player.isSneaking = false; env.player.selectedSlotIndex = 0;
   env.player.container.setItem(0, item);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block);
 }
 async function drinkBoard(env, withCola = true) {
@@ -150,13 +151,14 @@ test('a provider serving-kind change while the picker is open rejects the stale 
   publish(env, supplied);
   env.player.container.setItem(0, new FakeItem(supplied.typeId)); env.player.isSneaking = true;
   assert.equal(env.hooks.foodFromStack(env.player.container.getItem(0)).servingKind, 'drink');
-  env.formResponses.push(0, () => {
+  env.formResponses.push(24, 26, () => {
     const { servingKind, ...asFood } = supplied;
     publish(env, asFood);
     return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  assert.deepEqual(station.menu, []); assert.match(env.player.messages.at(-1), /已改變/);
+  assert.deepEqual(station.menu, []);
+  assert.deepEqual(env.player.messages.at(-1), { translate: 'otc.menu.food_changed' });
   assert.equal(env.player.container.getItem(0).amount, 1);
 });
 

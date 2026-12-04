@@ -9,15 +9,24 @@ import { VANILLA_FOODS } from './config.js';
 import { coinBalance, countItem } from './inventory.js';
 import { transferStackToRange } from './appliances.js';
 import { runCustomerChecks } from './bedrock-customer-checks.js';
-import { DINING_ENTITY, MEAL_TOKEN } from './dining.js';
+import { DINING_BLOCK, DINING_ENTITY, isDiningPlate, MEAL_TOKEN } from './dining.js';
 
+const plateAt = (dimension, meal) => dimension.getBlock({
+  x: Math.floor(meal.location.x), y: Math.floor(meal.location.y), z: Math.floor(meal.location.z)
+});
+const plateStage = block => block.permutation.getState('ordertocook:stage') + 16 * block.permutation.getState('ordertocook:stage_high');
 const WAIT = ticks => new Promise(resolve => system.runTimeout(() => resolve(undefined), ticks));
 let running = false;
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa' || running) return;
   running = true;
   run(event.message).catch(error => console.error('OTC_NATIVE_FATAL ' + String(error?.stack || error))).finally(() => { running = false; });
-});
+}, { namespaces: ['ordertocook'] });
+
+function equipmentVisual(block) {
+  const location = { ...block.location, x: block.location.x + 0.5, z: block.location.z + 0.5 };
+  return block.dimension.getEntities({ type: `${block.typeId}_visual`, location, maxDistance: 0.25 })[0];
+}
 
 async function run(mode) {
   const checks = [];
@@ -42,20 +51,21 @@ async function run(mode) {
     test('refrigerator persisted state accepts independent frame encoding', fridge.permutation.getState('ordertocook:frame') === 0 && fridge.above()?.permutation.getState('ordertocook:frame') === 0);
     const washer = dim.getBlock({ x: 10, y: 4, z: 0 });
     test('finished dishwasher retains all plates across restart or upgrade', getStation(washer).appliance?.plates === 16 && getStation(washer).appliance?.phase === 5);
-    test('finished dishwasher loads new final frame permutation', washer.permutation.getState('ordertocook:frame') === 15);
+    test('finished dishwasher restores its display phase', equipmentVisual(washer)?.getProperty('ordertocook:phase') === 5);
     if (mode === 'upgrade') {
       test('saved baseline is alpha.1 QA schema', !expected.addonVersion && !expected.meal);
       test('completed alpha.1 history does not mint a new dirty plate', !(restaurant.pendingDishes || []).length && !dim.getEntities({ type: DINING_ENTITY }).length);
     } else {
       const meal = restaurant.pendingDishes?.find(entry => entry.id === expected.meal?.id);
       test('unfinished meal restores canonical token and original clock', meal?.token === expected.meal?.token && meal?.startedAt === expected.meal?.startedAt && meal?.finishAt === expected.meal?.finishAt);
-      const visuals = dim.getEntities({ type: DINING_ENTITY }).filter(entity => entity.getDynamicProperty(MEAL_TOKEN) === meal?.token);
-      test('restart reconciles exactly one dirty visual', visuals.length === 1 && visuals[0].getProperty('ordertocook:stage') === meal?.variant * 4 + 4 && meal?.status === 'dirty');
+      const plate = plateAt(dim, meal);
+      test('restart reconciles exactly one dirty display block', plate.typeId === DINING_BLOCK &&
+        isDiningPlate(plate.permutation) && plateStage(plate) === meal.variant * 4 + 4 && meal.status === 'dirty');
       test('restart does not respawn the finished meal customer', !dim.getEntities({ type: 'ordertocook:customer' }).some(entity => entity.getDynamicProperty('ordertocook:order_id') === meal?.id));
       const player = makePlayer(dim, storage.getComponent('minecraft:inventory').container);
       player.location = { ...meal.location, y: meal.location.y - 1 };
       const before = countItem([player.getComponent('minecraft:inventory').container], 'ordertocook:dirty_plate');
-      hooks.collectDiningPlate(player, visuals[0]);
+      hooks.collectDiningPlate(player, plate);
       test('restored dirty plate can be collected exactly once', countItem([player.getComponent('minecraft:inventory').container], 'ordertocook:dirty_plate') === before + 1 && !restaurant.pendingDishes.some(entry => entry.id === meal.id));
       hooks.collectDiningPlate(player, { restaurant, meal });
       test('stale restored meal reference cannot mint a second plate', countItem([player.getComponent('minecraft:inventory').container], 'ordertocook:dirty_plate') === before + 1);
@@ -84,22 +94,13 @@ async function run(mode) {
   }
   visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:refrigerator', { 'ordertocook:closing': true, 'ordertocook:frame': 5 }));
   test('fridge original close-clip selector is accepted by the engine', visualBlock.permutation.getState('ordertocook:closing') === true && visualBlock.permutation.getState('ordertocook:frame') === 5);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:dishwasher', { 'ordertocook:phase': 6, 'ordertocook:frame': 15 }));
-  test('dishwasher visual preview is a legal native permutation', visualBlock.permutation.getState('ordertocook:phase') === 6 && visualBlock.permutation.getState('ordertocook:frame') === 15);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:order_machine', { 'ordertocook:mode': 'printing', 'ordertocook:frame': 15 }));
-  test('printer original terminal animation pose is a legal native permutation', visualBlock.permutation.getState('ordertocook:mode') === 'printing' && visualBlock.permutation.getState('ordertocook:frame') === 15);
-  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:takeout_bag', { 'ordertocook:frame': 1 }));
-  await WAIT(12);
-  test('bag native tick completes its finite placement animation without a viewer', visualBlock.permutation.getState('ordertocook:frame') === 0);
+  visualBlock.setPermutation(BlockPermutation.resolve('ordertocook:takeout_bag', { 'ordertocook:frame': 7 }));
+  hooks.onPlace(visualBlock);
+  await WAIT(1);
+  test('an old bag frame migrates into the native display age', equipmentVisual(visualBlock)?.getProperty('ordertocook:pose_age') === 6);
+  await WAIT(5);
+  test('the migrated bag reaches its settled pose', equipmentVisual(visualBlock)?.getProperty('ordertocook:pose_age') === 10);
   visualBlock.setType('minecraft:air');
-  const visualPlate = dim.spawnEntity(DINING_ENTITY, { x: 14.5, y: 4, z: 12.5 });
-  let plateStages = 0;
-  // Native property writes commit next tick. Check range/type acceptance here;
-  // canonical dining below observes actual stages after scheduled updates.
-  for (let stage = 0; stage <= 40; stage++) { visualPlate.setProperty('ordertocook:stage', stage); plateStages++; }
-  visualPlate.setProperty('ordertocook:placement_age', 0.35);
-  test('all 41 plate stages and placement seek property writes are accepted natively', plateStages === 41);
-  visualPlate.remove();
   const visualCustomer = dim.spawnEntity('ordertocook:customer', { x: 14.5, y: 4, z: 12.5 });
   visualCustomer.setProperty('ordertocook:action_elapsed', 3.25);
   test('customer action seek property write is accepted natively', true);
@@ -183,10 +184,12 @@ async function run(mode) {
   test('native submission completes order', order.status === 'completed' && restaurant.stats.completed === 1);
   test('native submission pays exact recorded reward', coinBalance(fakePlayer) === order.paidReward);
   const meal = restaurant.pendingDishes.find(entry => entry.id === order.id);
-  const mealVisual = world.getEntity(meal?.visualEntityId);
+  const mealPlate = plateAt(dim, meal);
+  const effect = dim.getEntities({ type: DINING_ENTITY }).find(entity => entity.getDynamicProperty(MEAL_TOKEN) === meal.token);
   test('handoff starts native scale action with canonical deadline', customer.getProperty('ordertocook:action') === 6 && customer.getDynamicProperty('ordertocook:depart_at') === order.meal?.finishAt);
-  test('native dining helper starts at shared stage zero', mealVisual?.typeId === DINING_ENTITY && mealVisual.getProperty('ordertocook:stage') === 0 && mealVisual.getDynamicProperty(MEAL_TOKEN) === meal.token);
-  test('native dining helper carries no recoverable inventory', !mealVisual?.getComponent('minecraft:inventory'));
+  test('dining starts on the shared stage-zero display with an empty native slot', mealPlate.typeId === DINING_BLOCK &&
+    isDiningPlate(mealPlate.permutation) && plateStage(mealPlate) === 0 && !mealPlate.getComponent('minecraft:inventory')?.container?.getItem(0));
+  test('placement effect carries no recoverable inventory', !!effect && !effect.getComponent('minecraft:inventory'));
   const earned = coinBalance(fakePlayer);
   let copiedSlot = 0;
   while (inventory.getItem(copiedSlot)) copiedSlot++;
@@ -229,31 +232,24 @@ async function run(mode) {
   }
   for (const [elapsed, phase] of [[1100, 1], [3350, 2], [4350, 3], [5350, 4]]) {
     await until(elapsed);
-    test(`native dining reaches source phase ${phase}`, mealVisual?.isValid && mealVisual.getProperty('ordertocook:stage') === meal.variant * 4 + phase);
+    test(`native dining reaches source phase ${phase}`, mealPlate.typeId === DINING_BLOCK && plateStage(mealPlate) === meal.variant * 4 + phase);
   }
   await until(6250);
   test('native completed customer leaves at the saved deadline', !customer.isValid);
-  test('native dirty plate persists after customer departure', mealVisual?.isValid && meal.status === 'dirty');
+  test('native dirty plate persists after customer departure', mealPlate.typeId === DINING_BLOCK && plateStage(mealPlate) === meal.variant * 4 + 4 && meal.status === 'dirty' && effect?.isValid === false);
   const dirtyCount = dim.getEntities({ type: 'minecraft:item', location: fakePlayer.location, maxDistance: 12 })
     .map(entity => entity.getComponent('minecraft:item')?.itemStack).filter(item => item?.typeId === 'ordertocook:dirty_plate').reduce((sum, item) => sum + item.amount, 0);
   test('native meal completion does not auto-drop an extra plate', dirtyCount === 0, String(dirtyCount));
-  const duplicate = dim.spawnEntity(DINING_ENTITY, meal.location);
-  duplicate.setDynamicProperty(MEAL_TOKEN, meal.token);
-  duplicate.setDynamicProperty('ordertocook:restaurant_id', restaurant.id);
-  duplicate.setDynamicProperty('ordertocook:order_id', meal.id);
-  await WAIT(24);
-  const canonicalVisuals = dim.getEntities({ type: DINING_ENTITY }).filter(entity => entity.getDynamicProperty(MEAL_TOKEN) === meal.token);
-  test('native duplicate dining helpers reconcile to one', canonicalVisuals.length === 1);
   fakePlayer.location = { ...meal.location, y: meal.location.y - 1 };
   const dirtyBefore = countItem([inventory], 'ordertocook:dirty_plate');
-  hooks.collectDiningPlate(fakePlayer, canonicalVisuals[0]);
+  hooks.collectDiningPlate(fakePlayer, mealPlate);
   test('explicit native plate pickup returns exactly one dirty plate', countItem([inventory], 'ordertocook:dirty_plate') === dirtyBefore + 1 && !restaurant.pendingDishes.some(entry => entry.id === meal.id));
   hooks.collectDiningPlate(fakePlayer, { restaurant, meal });
   test('stale native plate pickup cannot return another plate', countItem([inventory], 'ordertocook:dirty_plate') === dirtyBefore + 1);
   await until(12000);
   test('native stove cooks three lanes', stoveContainer.getItem(4)?.typeId === 'minecraft:cooked_beef' && stoveContainer.getItem(5)?.typeId === 'minecraft:cooked_chicken' && stoveContainer.getItem(6)?.typeId === 'minecraft:baked_potato');
   test('native dishwasher completes all 16 plates', getStation(washer).appliance?.phase === 5 && getStation(washer).appliance?.plates === 16);
-  test('native dishwasher selects the final source pose', washer.permutation.getState('ordertocook:frame') === 15);
+  test('native dishwasher displays the ready pose and maximum visible plates', equipmentVisual(washer)?.getProperty('ordertocook:phase') === 5 && equipmentVisual(washer)?.getProperty('ordertocook:plates') === 3);
   await runCustomerChecks({ world, system, hooks, restaurant, player: fakePlayer, dimension: dim, test, wait: WAIT });
   // Leave a genuine second paid meal in progress. Reload must retain the same
   // clock/token, finish while offline, and allow one collection after restart.

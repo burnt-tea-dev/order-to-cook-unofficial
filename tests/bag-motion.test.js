@@ -4,51 +4,50 @@ import assert from 'node:assert/strict';
 import { mainFixture, itemCount } from './main.harness.js';
 import { FakeItem, place } from './appliances.harness.js';
 
-function registeredBagTick(env) {
-  const components = new Map();
-  for (const start of env.system.beforeEvents.startup.subscriptions) start({
-    blockComponentRegistry: { registerCustomComponent: (id, component) => components.set(id, component) },
-    itemComponentRegistry: { registerCustomComponent() {} }
-  });
-  assert.equal(components.get('ordertocook:interact').onTick, undefined);
-  assert.equal(typeof components.get('ordertocook:bag_motion').onTick, 'function');
-  return block => components.get('ordertocook:bag_motion').onTick({ block });
-}
+const visual = env => env.dimension.getEntities({ type: 'ordertocook:takeout_bag_visual' })[0];
+const age = env => visual(env).getProperty('ordertocook:pose_age');
 
-test('placed delivery bag plays ten source ticks once and preserves its physical proof', async () => {
-  const env = await mainFixture(), tick = registeredBagTick(env);
+test('placing a signed delivery bag starts the display immediately and pickup removes it', async () => {
+  const env = await mainFixture();
   env.order.type = 'delivery'; env.order.carrier = 'bag'; env.store.saveRestaurant(env.restaurant);
   const parcel = env.hooks.parcelFor(env.restaurant, env.order);
   env.player.container.setItem(0, parcel); env.player.isSneaking = true;
   const table = place(env, 'minecraft:stone', { x: 1, y: 0, z: 2 });
   env.hooks.placeParcel(env.player, table, 'Up');
   const bag = table.above(), proof = env.store.findStation(bag).proof;
+  assert.equal(age(env), 0);
   assert.equal(itemCount(env.player, 'ordertocook:takeout_bag'), 0);
   assert.equal(proof, env.order.proof);
-  for (let frame = 1; frame <= 10; frame++) {
-    assert.equal(bag.permutation.getState('ordertocook:frame'), frame);
-    env.system.currentTick++; tick(bag);
-  }
-  assert.equal(bag.permutation.getState('ordertocook:frame'), 0);
-  tick(bag);
-  assert.equal(bag.permutation.getState('ordertocook:frame'), 0);
+  const callbacks = env.system.callbacks.splice(0);
+  env.system.currentTick += 10;
+  for (const callback of callbacks) callback();
+  assert.equal(age(env), 10);
+  assert.equal(env.store.findStation(bag).bagMotion, undefined);
   assert.equal(env.order.status, 'packed');
   env.hooks.pickupDisplay(env.player, bag);
   assert.equal(bag.typeId, 'minecraft:air');
-  assert.equal(itemCount(env.player, 'ordertocook:takeout_bag'), 1);
+  assert.equal(visual(env), undefined);
   assert.equal(env.player.container.getItem(0).getDynamicProperty('ordertocook:proof'), proof);
-  tick(bag); // A queued native callback after pickup cannot recreate a bag.
-  assert.equal(bag.typeId, 'minecraft:air');
+});
 
-  // A saved mid-animation permutation needs no transient marker or new store
-  // record: the native tick callback advances its remaining frames to rest.
+test('an old in-flight bag migrates once and a chunk unload pauses its remaining motion', async () => {
+  const env = await mainFixture();
   const restored = place(env, 'ordertocook:takeout_bag', { x: 4, y: 1, z: 0 }, { 'ordertocook:frame': 7 });
-  const savedProperties = [...env.properties];
-  for (let i = 0; i < 4; i++) tick(restored);
+  env.hooks.onPlace(restored);
+  assert.equal(age(env), 6);
   assert.equal(restored.permutation.getState('ordertocook:frame'), 0);
-  tick(restored);
-  assert.equal(restored.permutation.getState('ordertocook:frame'), 0);
-  assert.deepEqual([...env.properties], savedProperties);
+  env.system.currentTick++;
+  const unloaded = visual(env);
+  unloaded.remove();
+  for (const callback of env.world.afterEvents.entityRemove.subscriptions) callback({ removedEntityId: unloaded.id });
+  assert.deepEqual(env.store.findStation(restored).bagMotion, { age: 7 });
+  env.system.currentTick += 100;
+  env.hooks.tickRestaurants();
+  assert.equal(age(env), 7);
+  env.system.currentTick += 3;
+  for (const callback of env.system.callbacks.splice(0)) callback();
+  assert.equal(age(env), 10);
+  assert.equal(env.store.findStation(restored).bagMotion, undefined);
 });
 
 test('countertop delivery output starts the same bag animation after the transaction commits', async () => {
@@ -63,7 +62,7 @@ test('countertop delivery output starts the same bag animation after the transac
   env.hooks.prepareOrderAtCountertop(env.player, counter, env.restaurant, env.order);
   const bag = counter.above();
   assert.equal(bag.typeId, 'ordertocook:takeout_bag');
-  assert.equal(bag.permutation.getState('ordertocook:frame'), 1);
+  assert.equal(age(env), 0);
   assert.equal(env.order.status, 'packed');
   assert.equal(itemCount(env.player, 'minecraft:bread'), 0);
   assert.equal(supply.supplies, 0);

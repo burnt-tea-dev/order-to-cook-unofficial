@@ -11,7 +11,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== 'ordertocook:qa_machine_timing' || running) return;
   running = true;
   run().catch(error => console.error('OTC_MACHINE_TIME_FATAL ' + error + ' ' + error?.stack));
-});
+}, { namespaces: ['ordertocook'] });
 async function run() {
   const h = getQaHooks(), d = world.getDimension('overworld'), raw = world.getDynamicProperty(KEY);
   const saved = raw ? JSON.parse(raw) : undefined, phase = saved ? 'restart' : 'seed', checks = [];

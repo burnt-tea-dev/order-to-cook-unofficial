@@ -1,10 +1,22 @@
 # 可行性與原作還原對照
 
-## 現有模型 PR 的來源整合範圍（2026-11-16）
+## 餐廳介面（第 4 波來源）
+
+打單機、菜單看板、外帶台、餐廳排行和冰箱排序確認使用原作貼圖。候選詳情、食材查詢和菜品加入使用基岩版表單，冰箱日常拿放仍走原生容器。在排行中沿用存檔的完成數，畫面仍待客戶端驗收。[五個畫面對照](reference/JAVA-GUI.md)
+
+## 冰箱顯示（2026-12-01，來源修改）
+
+上下 27／54 格原生冰箱沿用既有方塊與庫存。櫃身與兩扇門由同一個顯示實體繪製，各門的開關由各層容器事件帶動。第一人稱左右手使用 Java 模型的 0.4 縮放。冰箱內的食品陳列仍待移植。試玩要核對四個朝向、上下門獨立開關、中途反向、重新進入區塊與手持比例。兩半均保留舊存檔可用的 `frame`、`closing`、`root_frame` 狀態和值域。各層容器的觀看者同時決定 `open` 和顯示實體的門姿態。仍待 Bedrock 26.60 的舊世界副本確認原生載入與庫存。素材映射詳見 [資產來源](ASSET_PROVENANCE.md#冰箱)。
+
+## 靜態模型轉換（2026-12-02）
+
+方塊和用到的物品模型由 Blockbench 5.2.2 匯出。新舊生成結果的立方體、旋轉後邊界和逐面貼圖資料相同。實際遊戲畫面仍待核對。[模型來源與重建](ASSET_PROVENANCE.md#java-模型)
+
+## 模型 PR 的歷史整合範圍（2026-11-16）
 
 生成器沿 #87 的原數值去掉一根完全重複椅腿，將餐點階段5／6端塊沿Z各端內縮0.015模型像素，面罩前片沿X各端裁去0.0625，並將機車箱底連接塊沿Y上移0.015。端塊與面罩同步裁切UV，原貼圖不改。除椅腿去重外，這些是明列的幾何適配，不能稱Java原頂點完全相等。機車的來源映射與適配分界見[MOTORCYCLE_SOURCE_MAPPING.md](MOTORCYCLE_SOURCE_MAPPING.md#connector-clearance)。
 
-污漬沿現有 `separate_plate_surface_layers`，只省去不透明污漬下的盤面，保留原污漬高度與像素；不另加#87的烘焙貼圖／刪污漬薄片路徑。洗碗機門背／抽屜修法仍待圈選位置的具體面證據。#88的完整冰箱物品及item_visual已有後修接線，其第一人稱0.8降0.4是另一份縮小適配，本次不混入。176份放置姿態、顧客皮膚、玩家骨架及爐灶title-copy來源保留。
+當時的污漬處理只省去不透明污漬下的盤面，保留原污漬高度與像素；不另加#87的烘焙貼圖／刪污漬薄片路徑。洗碗機門背／抽屜修法仍待圈選位置的具體面證據。#88的完整冰箱物品及item_visual已有後修接線，其第一人稱0.8降0.4是另一份縮小適配，本次不混入。176份放置姿態、顧客皮膚、玩家骨架及爐灶title-copy來源保留。
 
 本節描述來源差異，不代表已生成、實裝或通過客戶端觀察。舊PR的有限編輯器角度、測試結果及模型計數只適用原來的輸入。完整動畫、相反朝向薄面及本次精確輸出的聲畫仍未確認。
 
@@ -56,7 +68,7 @@ HUD／使用查看詳情讀目前 `order.destination`。外送袋在原 `onUse` 
 
 Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedrock 行為包、資源包及穩定 Script API 重寫；原生冰箱與爐灶另需啟用 Upcoming Creator Features。原作已有 GeckoLib／Blockbench 格式資源，因此能保留大量原模型、UV、紋理及聲音；跨平台主要成本在程式、介面與動畫驅動。
 
-本文件對應 [package.json 的目前整合來源](../package.json)。冰箱改用 Bedrock 26.60 的上下獨立原生容器；爐灶改用原生方塊七槽容器，不再使用按鈕列表或手持直接投入，操作台支援持訂單直接製作與同頁缺料，洗碗機沿用批次操作並補強寫入失敗回退。使用 stable `@minecraft/server 2.11.0`／`@minecraft/server-ui 2.0.0`，不要求 Beta APIs。**完整一比一仍未達成**，原生爐灶已有 Java 專用布局候選，燃燒／進度條及逐槽放入限制仍缺；冰箱與爐灶已開介面的即時撤權沒有可用 API。入口攔截、鍵鼠／觸控／手把及真實多人 GUI 仍需客戶端驗收。官方能力核對見 [NATIVE-CONTAINERS.md](NATIVE-CONTAINERS.md)，冰箱既有實測見 [0.1.5 驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不將該歷史結果當作新爐灶 GUI 通過。
+本文件對應 [package.json 的目前整合來源](../package.json)。冰箱改用 Bedrock 26.60 的上下獨立原生容器；爐灶改用原生方塊七槽容器，不再使用按鈕列表或手持直接投入，操作台支援持訂單直接製作與同頁缺料，洗碗機沿用批次操作並補強寫入失敗回退。使用 stable `@minecraft/server 2.11.0`／`@minecraft/server-ui 2.0.0`，不要求 Beta APIs。**完整一比一仍未達成**，原生爐灶加掛 Java 七槽布局，方塊正面顯示燃燒與八段烹調進度，逐槽放入限制仍缺；冰箱與爐灶已開介面的即時撤權沒有可用 API。入口攔截、鍵鼠／觸控／手把及真實多人 GUI 仍需客戶端驗收。官方能力核對見 [NATIVE-CONTAINERS.md](NATIVE-CONTAINERS.md)，冰箱既有實測見 [0.1.5 驗證報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不將該歷史結果當作新爐灶 GUI 通過。
 
 2026-11-05 原生 BDS 1.26.60.6 載入抓到 0.1.8／0.1.9 共用物品元件的 `onConsume` 註冊錯誤；兩版不適用遊戲交付。0.1.10 將此回呼只掛到具有 `minecraft:food` 的包裹；修正後固定來源已通過原生命令破壞、完整metadata及同一QA世界正常保存／重啟；具體範圍與原失敗見 [原生報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.10-alpha.1/PORTABLE_NATIVE.md)，不以來源CI或fixture actor冒稱真人輸入。
 
@@ -72,7 +84,15 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 
 0.1.43 來源候選補上餐廳命名收費：目前無自訂名稱免費，有名稱時每次確認（包含同名及清除）收 1 單位目前實物貨幣；清除後下次命名恢復免費。僅店主或本移植既有管理員覆寫可操作，普通員工不可改名。新舊 JSON／portable 的名稱區別、保存失敗退款及不可保證的原生交易界線見 [命名修復驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.43-alpha.1/RESTAURANT_RENAME.md)。此段不代表已發布版本或原生／客戶端驗收。
 
-0.1.42 接上 Java 全域 `deliveryRate`，預設 `0.3`，僅接受 `0..1` 有限 JSON 數字。沿用 Server／創造模式／`otc_admin` 的 `ordertocook:config` 入口；Java 已核對的是啟動時讀取全域設定檔，不是假設兩端有相同 GUI。零讓未來打單機候選全為堂食，一讓其全為外送；普通到店單仍是堂食。首次開業、管理員刷新及原生 tick 生成都在 canonical 身分檢查後套目前全域值。新機器與 portable 還原直接繼承；舊存檔、部分餐廳傳播或日後保存回退留下的舊 config 在下次生成時覆蓋，不復活舊物件。設定本身不重抽／重定型既有候選、已接、已備妥或已完成單，不改 proof、期限、承載物。缺值／無效欄位安全使用預設且不重寫文件，損壞文件保留並停止初始化。
+0.1.42 接上 Java 全域 `deliveryRate`，預設 `0.3`，僅接受 `0..1` 有限 JSON 數字。沿用 Server／創造模式／`otc_admin` 的 `ordertocook:config` 事件入口。零讓未來打單機候選全為堂食，一讓其全為外送；普通到店單仍是堂食。目前由管理員刷新或原生計時到點生成候選，兩條路徑都套用當下的全域值。首次開業從現有計時繼續。新機器與 portable 還原直接繼承；舊存檔、部分餐廳傳播或日後保存回退留下的舊 config 在下次生成時覆蓋，不復活舊物件。設定本身不重抽／重定型既有候選、已接、已備妥或已完成單，不改 proof、期限、承載物。缺值／無效欄位安全使用預設且不重寫文件，損壞文件保留並停止初始化。
+
+### 全域設定表單
+
+Java 從設定檔讀取 `ModConfig`。Bedrock 管理員可執行 `/ordertocook:config`，選擇一類後用原生表單編輯 38 個已接入的欄位。開發模式只對主機管理員開放。多人同時修改時，若同一欄已變更，先開的表單須重新開啟。表單與舊 `scriptevent` 共用原有世界設定，既有的 `currencyItem`、`refreshSeconds` 和 `upgradeNutrition` 仍可用。新增的欄位也可用 Java 欄位名由伺服器事件寫入。
+
+新值交給現有訂單、餐廳、顧客及小費邏輯。更改到店間隔後，已開始的倒數會跑完，之後用新間隔。保留既有刷新間隔與升級門檻的輸入範圍。基岩版的貨幣獎勵可能要逐疊發放，因此新增的基本獎勵、急單額外獎勵及小費上限為 100，外送倍率上限為 10。Java 預設都在範圍內。
+
+`normalCustomerRate` 在釘選的 Java 原始碼沒有玩法讀取端。VanillaEraFaresChron、SDMShop／SDM Economy 和 Touhou Little Maid 的四個 Java 整合欄位尚未接入 Bedrock。這五個欄位沒有可操作的表單控制。顧客皮膚的資源包用法見 [自訂顧客皮膚](CUSTOMER_SKINS.md#custom-skins)。
 
 全域已提交、餐廳保存後續失敗時，仍以已提交值控制未來生成，不聲稱所有記錄一起原子提交。寫入後例外／讀回失敗可能保留新存檔但舊即時值，重載後才生效；.40 不確定原生結果界線與 .41 count-only 不遷移餐廳規則不變。未開放其他機率欄位，未改 core 取樣、機車或 NPC 生成，也未完成原生／客戶端驗收。[固定來源、紅綠測試及限制](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.42-alpha.1/DELIVERY_RATE.md)。
 
@@ -106,7 +126,7 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 | 到店顧客 | 已實作並適配；來單修正為未部署來源草稿 | 到店等待按營業機器 callback 遞減；預設每 1201 tick 抽已購買等級的機率，必須有空椅。2026-11-10 移除空菜單、32 張未結單與餐廳顧客 64 格玩家門檻，未改原間隔／機率；沒有執行測試或觀察畫面。完整條件及剩餘界線由[來單規則](UPSTREAM_RULES.md#來客與來單節奏)維護。 |
 | 普通顧客與座位 | 已實作；姿態修正為未部署來源草稿 | 優先使用水平 24 格、垂直 ±8 格內空椅；沒有椅子時在打單機 5 格內找可站位置。顧客 movement 為 0，依上游直接安排位置。2026-11-10 修正 [`entities.js`](../runtime/BP/scripts/entities.js) 的顧客座位高度與原椅上的位置維持，與玩家座位分開；沒有遊戲觀察，未確認畫面。 |
 | 訂單物品／包裹／餐盤 | 已實作 | 真ItemStack附餐廳、訂單和proof；存入載具保留元資料；核心狀態與獨立 carrier 防重複或錯誤承載物結算；堂食可用盤或袋，外送只用袋。 |
-| 操作台取料 | 已實作並適配 | 取玩家背包與可使用的附近原生冰箱；持有效訂單直接裝盤／打包，空手同頁顯示菜名、數量、可製作／缺料；蹲下點台額外選擇堂食裝盤或打包。沿用完整需求、食品變體與交易核對，不照搬原 12 格 GUI。 |
+| 操作台取料 | 已實作並適配 | 取玩家背包與可使用的附近原生冰箱；持有效訂單直接裝盤／打包，空手先查看菜名、數量和缺料，再選單進入外帶台。蹲下點台可選堂食裝盤或打包。保留食品變體、出餐交易核對與持單快捷操作。 |
 | 真實擺放成品 | 已實作 | 在操作台上方生成原盤／袋模型；點取、蹲下擺放、破壞掉回有效成品。 |
 | 菜品模型的逐段變化 | 已實作並適配 | stage 0 使用原放盤食物模型、材質與 0.5 秒 `maked` 動畫；按原生方塊計數第15／60／80／100 tick依次切換該型1–4階段。10 種 ×4 形狀由原像素 entity atlas 顯示，第 4 階段為髒盤。區域停止模擬及關服時不補算進度；保存後重開接續計數。 |
 | 收盤與洗碗循環 | 收盤已實作；多人手洗來源已修，原作輸入未還原 | 髒盤持續留在用餐位置，店主／員工點餐盤或下方桌面取回；打破餐盤及滿包回收時落地一盤；裝盤交付時同一位置先清舊盤；打包堂食不占用桌面，不留下髒盤。食品第100 tick前收盤同樣返一個髒盤，並按原生查詢順序中斷盤周圍方盒內第一位進食者約0.5秒；可能是另一桌，其食品進度保持原值。多人手洗共用盤數、各人進度、完成保存／交付與清理，以及仍保留的點擊／視線／計時差距，統一見[洗碗池行為](RUNTIME_ADAPTATIONS.md#洗碗池及洗碗機)；尚無本題客戶端觀察。 |
@@ -115,6 +135,16 @@ Order To Cook 的訂單、菜單、等級、餐盤及設備狀態均能以 Bedro
 | 「好吃到爆炸」 | 已實作並適配 | 普通椅上堂食 10% 機率、加賞 1–4＋實際餐廳級別，使用原120 tick動作；不造成真實爆炸、傷害或方塊破壞。 |
 | 特殊彩蛋人物 | 已實作並適配 | 原七人姓名／帳號／UUID、預設10%抽選、紅色姓名、特殊小費與60%驚喜動作已接入普通和到店訂單，選定後隨訂單保存，不在重生時重抽。後續未版本化來源以七個官方 UUID 的原 PNG 快照選擇正確模型，Assumine 舊式64×32另有鏡像UV骨架；自訂皮膚預設關閉、經生成器註冊後可切換，特殊人物優先。[實作與限制](CUSTOMER_SKINS.md)。非即時下載，尚未部署／觀察。普通顧客用原姓名名單、預設50%窄版比例。 |
 | 原作進度 | 已實作 11／11 並適配 | 包內個人清單／通知，不是 Xbox 平台成就、不加獎勵。依實際交餐玩家累積結算；首單／加急／遠距、三個收益門檻、放置機器／洗碗機升級／八星／金牌均已接線。逾時包裹由原生食用完成事件解鎖，零營養／零飽和；新包裹自帶到期時間，訂單歷史裁剪後仍可食用。詳見 [PROGRESSION.md](PROGRESSION.md)。 |
+
+## 原生管理指令
+
+以釘選的 Forge 1.20.1 [ModCommands.java](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/main/java/cn/breezeth/ordertocook/command/ModCommands.java#L29-L77) 為準。Java 的開發指令要求權限 4，Bedrock 使用可由主機玩家執行的 `Host`，並沿用預設關閉的開發模式。`custommenu` 使用 Bedrock 的 `Admin` 對應 Java 權限 2，並沿用 [食品覆寫的範圍與上限](../README.md#原生管理指令)。基岩專用伺服器的實際權限與指令回饋仍待確認。
+
+`rank` 依 Java 實際比較器由低至高排列收益，上限 30。Bedrock 顯示現有的餐廳座標識別與結算統計。Java 的數字機器 ID、累計接單數、接單數同分排序和拆除後排行紀錄仍有差距。主控台來源沒有維度時顯示主世界。
+
+`neworder` 和 `newnpc` 在已登記且載入的打單機中搜尋，水平兩軸各 64 格，高度差最多 8 格。`removenpc` 沿用座位清理，並記下已手動移除的訂單顧客，防止 Bedrock 的背景補生立刻把顧客補回。`custommenu` 寫入世界的食品覆寫設定，同一物品類型共用該值。玩家指令通過參數檢查後，世界操作排到可寫入的時段，結果由聊天回報。
+
+計畫列出的 `/ordertocook:money` 在釘選的 Java 指令來源沒有對應項目。原作拼法是 `totlemoney`，查詢玩家的累計聲望，本次略過。既有 `/scriptevent` 用法見 [管理員設定及相容](../README.md#管理員設定及相容)。
 
 ## 手洗完整使用輸入
 
@@ -142,15 +172,15 @@ Java 要雙手空、開始時瞄準有盤的池子，按住使用並在放開時
 
 | 項目 | 保留內容 | 已知差異／待驗收 |
 | --- | --- | --- |
-| 打單機／立牌／桌椅／架子 | 原模型紋理、朝向、容量可見狀態、音效 | 打單機改為完整 Geo 機身與原材質，16 個列印姿態加 idle／waiting 共 18 個；紙張依普通候選單持續顯示。各方向 UV 仍須實機確認。菜單及店主／員工／等級／統計已隨掉落物保存，見上方「拆除與重放」；放置座標識別仍不同於 Java 數字機器 ID。 |
-| 外賣袋 | 完整原放置 Geo、專用材質、11 個姿態 | 原 0.5 秒放置動作逐 tick 取樣；既有方塊預設為完成姿態。區塊卸載時暫停，有限姿態的畫面節奏仍待實機比對。 |
+| 打單機／立牌／桌椅／架子 | 原模型紋理、朝向、容量可見狀態、音效 | 打單機的顯示實體用原作模型播放 neworder。有普通候選單時，列印結束後仍顯示紙張。各方向 UV 仍須實機確認。菜單及店主／員工／等級／統計已隨掉落物保存，見上方「拆除與重放」；放置座標識別仍不同於 Java 數字機器 ID。 |
+| 外賣袋 | 原放置模型、專用材質、半秒放置動作 | 原生方塊容器保留成品。顯示實體播放 maked。舊存檔讀到放置中的幀號時，轉成剩餘播放時間。區塊卸載與重載的畫面仍待實機比對。 |
 | 洗碗檯水面 | 原 renderer 的 10×9 像素平面、Y=15.08、完整原 UV／alpha；0–10 盤世界狀態均包含，物品保留乾檯 | 為符合原生同方塊材質規則，世界材質全部改用 blend；兩面、透明排序、池壁／盤子遮擋及乾檯 item_visual 尚待原生客戶端驗收。[來源與測試](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/UNRELEASED-washingtable-water.md)。 |
-| 冰箱 | 上 27／下 54 格原生方塊容器、上下門獨立；蹲下空手點擊可整理目前那層 | 整理依 Java `RefrigeratorScreenHandler.compactRefrigerator` 的初次出現順序分組，僅合併 native 可堆疊物品並保留 metadata；寫入失敗回復已觸及格子。`native-fridge.test.js` 13項通過；BDS1.26.60.6首次7項、同世界重啟4項通過，真實cargo含名稱、lore、自訂資料、耐久與keepOnDeath。控制入口由實際adapter測試，未宣稱真人輸入或GUI畫面驗收。仍無食品限定槽、每格 128 件及內部食品陳列；原生容器已開啟時無法強制關閉。 |
-| 洗碗機 | 16 盤容量、原 phase／時間、82 個門／抽屜姿態 | 批次存取失敗保留物品，補回非均勻機身變形、原盤數可見規則與 `empty_out` 預覽。預覽由合資格玩家共用方塊狀態，與 Java 每客戶端獨立預覽不同；旋轉子部件的剩餘剪切誤差與有限取樣詳見素材說明。 |
-| 三槽爐灶 | 原生方塊7槽：0–2輸入、3燃料、4–6配對輸出；共用200 tick，保留實際產量、堵塞、換料重置與保存；15／5／8 tick獨立爐火 | Forge／NeoForge 原作確有七槽 GUI。沿 Bedrock 原生容器移物；專用七槽布局已由生成源接入，燃燒／進度條、燃料限定和輸出槽放入鎖仍缺。首次互動沿原規則認領，若此次開啟被攔截則提示再次點擊；不再用按鈕列表或手持直接扣物。舊 helper 原生逐槽移入並成功保存後才退役，異常保留貨物。原版9條＋有效安裝時煙火2條，其他供應商沿既有smoking契約；爐火來源與其餘畫面限制見[來源驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/stove-ignition/README.md)。本次只完成來源審閱與正常布局生成，未執行測試或觀察客戶端 GUI。 |
+| 冰箱 | 上 27／下 54 格原生方塊容器、上下門獨立；蹲下空手點擊可開啟目前那層的排序表單 | 整理依 Java `RefrigeratorScreenHandler.compactRefrigerator` 的初次出現順序分組，僅合併 native 可堆疊物品並保留 metadata；寫入失敗回復已觸及格子。`native-fridge.test.js` 13項通過；BDS1.26.60.6首次7項、同世界重啟4項通過，真實cargo含名稱、lore、自訂資料、耐久與keepOnDeath。控制入口由實際adapter測試，未宣稱真人輸入或GUI畫面驗收。仍無食品限定槽、每格 128 件及內部食品陳列；原生容器已開啟時無法強制關閉。 |
+| 洗碗機 | 16 盤容量、原階段與時間、五段原作動作 | 批次存取失敗保留物品。顯示實體依階段播放門和抽屜，保留 1、2、3 盤以上分別顯示的規則。Bedrock 預覽由符合資格的玩家共用，Java 由各客戶端獨立處理。 |
+| 三槽爐灶 | 原生方塊7槽：0–2輸入、3燃料、4–6配對輸出；共用200 tick，保留實際產量、堵塞、換料重置與保存；15／5／8 tick獨立爐火 | Forge／NeoForge 原作確有七槽 GUI。沿 Bedrock 原生容器移物；專用七槽布局與方塊正面的燃燒／八段烹調進度待客戶端驗收，燃料限定和輸出槽放入鎖仍缺。首次互動沿原規則認領，若此次開啟被攔截則提示再次點擊；不再用按鈕列表或手持直接扣物。舊 helper 原生逐槽移入並成功保存後才退役，異常保留貨物。原版9條＋有效安裝時煙火2條，其他供應商沿既有smoking契約；顯示實體用原作 fire 動畫，保留六張爐火貼圖與八段烹調箭頭。改動後的點火、燃燒、熄火和進度畫面仍待客戶端驗收。 |
 | 顧客 | 兩款原皮膚／骨架、等待與坐姿各 4 變體、7 個 action | idle 權重 55／15／15／15，完成片段後再選變體；action 按原生實體已模擬的tick定位，保留12／40／60／120／110／10 tick時長及保存進度。2026-11-10 [`convert_assets.py`](../tools/convert_assets.py) 來源草稿以真乘座關係選坐姿，使用原生 controller state time 重播原片段，移除無動畫的 select／reset 和未使用的自製 walk；已生成相關 RP，未執行測試、未部署或觀察修後畫面。後續來源已另取得七個有來源/hash的官方玩家皮膚快照，非即時下載，仍未部署或觀察，見 [顧客皮膚](CUSTOMER_SKINS.md)。 |
-| 用餐餐盤 | 原生方塊、原兩層碰撞、40個進食模型；stage 0沿用原食物與放盤短動畫 | 舊記錄及token保留，穩定階段舊helper會移除；點取／拆除走唯一領取記錄。Java 用餐中或完成後刻意回傳新髒盤；未交付成品的完整物品另見[展示餐點保存](#未交付的展示餐點)。選取框是兩層形狀的外接長方體，原作沒有重力。用餐部分見[原生餐盤](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.15-alpha.1/NATIVE_PLATE.md)，不由服務端推定客戶端聲畫。 |
-| 椅子／玩家動作 | 原安坐循環、拍手全身／前臂／足端轉換、手洗身體及獨立FP雙臂 | 原生整臂／整腿匹配分段來源的兩端；手洗FP補回臂長及肩端補位，拍手TP／FP分開，安坐保持同一身體高度。可見性仍須共享player/controller接線；單包不保證空手左臂。真肘／膝、Java ACTION絕對校準、Slim／客製骨架及可見姿勢／停止仍未完成或未確認。沒有player.json覆寫；目前範圍見[玩家來源與骨架](#玩家動作的來源與骨架)、[手洗FP](#手洗第一人稱左臂)及[安坐與拍手](#安坐與拍手)。[020](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.20-alpha.1/PLAYER_POSES.md)／[013](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.13-alpha.1/CHAIR_CLAP.md)原生證據保留原範圍，不回填新畫面結論。 |
+| 用餐餐盤 | 與備餐共用 `food_plate_display`，保留兩層碰撞、40 個進食模型和半秒放盤動畫 | 沿用舊餐廳記錄和餐盤識別值。用餐中或完成後，點取或打破只交出一個髒盤。選取框使用兩層形狀的外接長方體。實際畫面及舊世界升級待驗。見[餐盤進食與收盤](RUNTIME_ADAPTATIONS.md#餐盤進食收盤與付款)及[未交付的展示餐點](#未交付的展示餐點)。 |
+| 椅子／玩家動作 | 原安坐循環、3 秒拍手、手洗循環 | 由原作關鍵格轉為標準玩家骨骼。待驗收的畫面見 [玩家動作](#玩家動作的來源與骨架)。 |
 | 小電驢 | 原Java模型、四車色、保溫箱、燈面、喇叭 | 原生載具物理及按鍵；現版未綁把手／前輪轉向，輪轉以無方向累積距離驅動，與 Java 的帶方向內部速度、倒車及碰撞語義不同，見[來源與GUI對照](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/visual-audio/MOTORCYCLE_VISUAL_BINDING_20261108.md)。燈面發光但不照亮地形。原騎車自動頭盔屬玩家渲染層，本版未重建該層及完整玩家姿勢。 |
 | 原始美術 | 67原PNG、12原OGG原樣保留；原geo／動畫正規化存档 | 保存未使用片段不等於其在玩法中已被觸發；動畫清單詳見ASSET_PROVENANCE。 |
 
@@ -158,9 +188,7 @@ Java 要雙手空、開始時瞄準有盤的池子，按住使用並在放開時
 
 2026-11-11 收件審閱：已撤回本題未充分成立的 seat Y `+0.4` 及其生成器常數／註解，正常重產原 `[0,0.6,-0.45]`。PNX 的 `getMountedOffset`／`getSeatOffsetFor`／`applySeatOffsets` 是第三方引擎產生 `SEAT_OFFSET` 的路徑，不能證明本機 BDS 客戶端眼位；舊 `1.62−1.22=0.4` 只是假說，未定位遮擋根因，也不是已確認的補償量。提高 rideable seat 會改乘客附著位置，原草稿沒有獨立處理人物 mesh；不能保證臀部仍貼座墊，故不保留該變更，也不加反向 mesh 抵銷。
 
-2026-11-11 來源重建補入獨立的 `make_player_riding_source`，把五個原 drive 片段轉為兩份真 native 基底的分段 TP 動畫。`player-presentation.json.riding` 由此入口實際讀取，共享 Grilling composer 與 Core／private 的完整玩家 prepare 已接入其讀取與回寫路徑；實際接線及保留範圍只維護於 [玩家來源文件](PLAYER-RIG-PROTOTYPE.md#機車第三人稱的共享來源接線)。原 imported 動畫不再被當成有效 player 已在播放的證據；一般手洗／椅子與 FP 原型的邊界不變。
-
-上述來源已收入 [0.1.55 本機固化批次](../CHANGELOG.md#0155-alpha1-local-integration-unpublished)。2026-11-11 後續 camera 題只作來源審閱與本節更正，沒有新增 runtime 修復，也不能併稱已包含在55。完整共享玩家的配對與選包仍查其實際 owner；TP 選型、皮膚／衣物／持物、轉頭與離座恢復仍沒有本題的新 client 畫面。
+騎乘第三人稱的播放入口與原作片段見 [玩家動作](#玩家動作的來源與骨架)。
 
 Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/animation/RidePerspectiveSwitch.java)／[NeoForge 同類別](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/client/java/cn/breezeth/ordertocook/client/animation/RidePerspectiveSwitch.java)由各自 `OrderToCookModClient::onClientSetup` 註冊，按真 `MotorcycleEntity.fromVehicle` 的狀態邊緣切換。失敗掛載不切換；上車切一次背後第三人稱，騎乘中仍可手動切回FP；下車切第一人稱，**不保存／恢復上車前的視角選項**。client player 為空只清 `wasRidingMotorcycle`，重新進入按當前乘座重新判定。`RideOrientationLock` 只寫 body yaw，不能移作鎖 head yaw／pitch 的理由。
 
@@ -168,17 +196,17 @@ Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCoo
 
 | 路徑 | 已讀來源可確定的事實 | 仍缺什麼 |
 | --- | --- | --- |
-| 乘客位置 | 兩個Java分支 `MotorcycleEntity::positionRider` 都用旋轉後 `(0,0.6,0.45)`；Bedrock [生成 owner](../tools/convert_assets.py) 的 `make_motorcycle_entity` 保留反轉Z後的 `[0,0.6,-0.45]`。 | 這是乘客附著位置，不是獨立眼位；不能據此重加Y補償。 |
+| 乘客位置 | 兩個Java分支 `MotorcycleEntity::positionRider` 都用旋轉後 `(0,0.6,0.45)`；Bedrock [motorcycle.py](../tools/otc_assets/motorcycle.py) 的 `make_motorcycle_entity` 保留反轉Z後的 `[0,0.6,-0.45]`。 | 這是乘客附著位置，不是獨立眼位；不能據此重加Y補償。 |
 | 車體及裁切 | [Forge 車體 renderer](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/render/MotorcycleRenderer.java)與NeoForge同路徑均畫完整模型／燈面，沒有依FP隱藏車頭或整車的分支；座標詳見[車體來源](MOTORCYCLE_SOURCE_MAPPING.md#authority-and-coordinate-frame)。 | 來源沒這個分支不等於已量出遊戲 near plane 或眼位；目前遮擋的完整根因仍未知。 |
 | 相機高度 | [Forge CameraMixin](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/mixin/client/vehicle/CameraMixin.java)與NeoForge同類只對無機車parent的普通椅子FP降低 `8/16`；直接騎機車或機車parent seat均跳過。 | 機車沿原版camera／玩家眼位路徑，沒有可從此抽出的機車eye補償值；不能套普通椅子的下降量。 |
-| TP模型與FP雙臂 | 55已有TP接線；Java另由 `HeldItemRendererMixin → RiderFirstPersonArmRenderer` 用 `FirstPersonArmCalibration.Profile.DRIVE` 的左右獨立矩陣、原drive骨鏈、喇叭附加變換及 `ROOT_Y=-27/16` 畫FP雙臂。這些都是人物renderer，不會設定Camera。 | TP exporter沒有輸出這條FP consumer；須由既有共享人物owner協調，不能再造player覆寫。補手臂不能直接算車體遮擋修復。 |
+| 第三人稱模型與第一人稱雙臂 | Java 從 `HeldItemRendererMixin → RiderFirstPersonArmRenderer` 套用 DRIVE 左右手的矩陣及原機車骨鏈。 | Bedrock 機車動作目前只在第三人稱播放。車頭遮擋與眼位另待遊戲對照。 |
 | 騎乘生命週期 | [entities.js](../runtime/BP/scripts/entities.js) 的 `onEntityInteract → addRider成功 → trackMotorcycleRider`、既有tick的 `updateMotorcyclePresentation`、`playerLeave`、`playerSpawn`／script reload已有真車判斷及短暫pose狀態清理／恢復。 | 目前沒有本題camera override需釋放；不能為補空白camera owner而在取消／下車清掉別人的相機。這是直接讀碼結論，沒有新遊戲觀察。 |
 
 2026-11-11重新核對現用 server 2.11.0 型別與官方 [stable camera語義](https://learn.microsoft.com/en-us/minecraft/creator/documents/camerasystem/cameracommandintroduction?view=minecraft-bedrock-stable)、[experimental Camera](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/camera?view=minecraft-bedrock-experimental)及[原生rideable欄位](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_rideable?view=minecraft-bedrock-stable)：`setCamera`持續到clear／斷線，`setDefaultCamera`重設preset的位置／旋轉；`clear`回玩家原選項，不會改成Java要求的FIRST_PERSON。`attachToEntity`只附著非玩家實體；`CameraFixedBoomOptions.entityOffset`是第三人稱boom設定。rideable的`position`移乘客，`third_person_camera_radius`與`camera_relax_distance_smoothing`調第三人稱距離／回彈，均不是獨立FP眼位入口。不能以一次set、下一tick clear或短相機動畫冒充一次改選項。
 
 同引擎固定 Mojang 1.26.60.5／`15701fa9c13923f12662984c32c124327e40e3d3` 的 [player.entity.json](https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/entity/player.entity.json)只對列出的原生minecart／boat／chest_boat／strider給 `riding_y_offset=-3`；[player.animation.json](https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/animations/player.animation.json)的 `animation.player.riding.root`將它寫入模型root。該列表不含OTC機車，這也不是可移用的眼位公式。原生boat／horse的rideable定義沒有另外給出FP眼位接點；這些開放資產不包含BDS內部eye frame的實作。
 
-**仍未修復：FP車體遮擋、獨立眼位及Java一次視角選擇。** 本次所讀原生入口沒有找到保留自由切視角的等價能力；不能擴大成平台永遠不支援。未改seat／車體、共享人物來源或camera狀態；無受影響資產需重產。本題只有文檔來源更正與跨owner回件，未執行測試、提交、發布或部署，沒有實際新畫面。
+**仍待處理的差距包括第一人稱車頭遮擋、眼位及上／下車時的視角選擇。**
 
 ## 未交付的展示餐點
 
@@ -196,47 +224,11 @@ Java 的 [Forge RidePerspectiveSwitch](https://github.com/breezeth-CN/OrdertoCoo
 
 ## 玩家動作的來源與骨架
 
-本批反例、執行版本與來源檢查結果見 [0.1.26 驗證](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.26-alpha.1/PLAYER_ACTIONS.md)。
+[玩家動畫生成器](../tools/otc_assets/player_poses.py) 讀取 Java 的 `player.animation.json`、`player_wash.animation.json` 和 `drive.animation.json`。它沿原本的時間點把胸部、頭和四肢轉到 Bedrock 標準骨骼，交給客戶端用 Catmull–Rom 曲線補出中間動作。原骨架有獨立的肘和膝，標準骨骼只可讓整條手臂或腿跟隨原有的肩到手、髖到腳的方向。模型空間位置以原來的骨架及 Bedrock 標準關節為準。用 `python3 tools/convert_assets.py --player-poses-only` 可只重新生成這三份動畫和來源清單。
 
-目前共用 `tools/convert_assets.py::player_action_pose`／`player_limb_pose` 轉換洗盤、安坐與拍手。body根位移／縮放轉到native root；原head、手臂是torso的同級，native則在body下面，因此手洗先消除父torso變換，避免重算一次。native腿在root下；腿網格／pivot中心為±1.9，原rig為±2，已修正原先0.1像素的中心差。拍手／安坐使用原body下移2像素，前臂與foot的旋轉／位移參與末端目標。這是模型局部位置的轉換；沒有改玩家碰撞、椅子世界錨點或直接照抄Java世界高度。
+腳本用 `Player.playAnimation` 開始和收尾。機車按真實乘座、車速及手勢切換五個片段，離開後釋放車上姿勢。第三人稱仍可轉頭，持物的手仍由一般持物姿勢接手。坐椅同樣讀真實乘座，拍手維持 3 秒並於第 0、12、20 tick 播放聲音。手洗沿用 80 tick 單盤流程，會播放兩次原作兩秒片段，原有中止條件會停掉動作。第一人稱拍手和手洗沿用雙手空、非 VR、非 UI 預覽的條件，兩手骨骼由客戶端依其目前的玩家外觀繪製。
 
-兩組完整原rig一直保留在 `player-presentation.json.rig_references` 指向的RP檔案，由 `preserve_imported_geometry` 生成；classic與slim都是64×64皮膚UV，手臂寬分別4／3像素。兩者都有 `body → upper arm → hand` 與 `body → leg → foot`；其中 `hand` 是分段前臂。native參考骨架為 `root → waist → body → Arm/head`、`root → Leg`。因此不能直接替換Geometry.default：原rig的body是根，現native clip的body是胸部。保留rig檔案不代表它已成為玩家有效geometry；本次沒有切換geometry，rigid轉換仍以經核對的classic native骨架為準。
-
-Java選定source與API版本查 [upstream鎖](../upstream/source.lock.json)。Forge1.20.1的實際全身入口是[LivingEntityRendererMixin](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/mixin/client/vehicle/LivingEntityRendererMixin.java)，在已完成vanilla父矩陣的model renderToBuffer處替換；其[RiderGeoRenderer.preRender](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/gecko/RiderGeoRenderer.java)另含X180／Y180、super、中心抵銷及依玩家身高／模式下移。NeoForge1.21.1則由[PlayerRenderer HEAD](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/client/java/cn/breezeth/ordertocook/mixin/client/vehicle/PlayerEntityRendererMixin.java)進[Bridge.renderIfAnimated](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/client/java/cn/breezeth/ordertocook/client/gecko/RiderRenderBridge.java)，洗盤先下移0.58、拍手／安坐下移1.125再作yaw／中心變換，其GeoRenderer沒有Forge的該preRender。兩分支已分別核對，不能把單一數字套到Bedrock來聲稱世界或鏡頭等價。
-
-第一人稱兩分支皆由HeldItemRendererMixin按手別先做ACTION平移與X/Y/Z旋轉，再由RiderFirstPersonArmRenderer加ROOT_Y（−27/16）且只畫body及該手的兩節骨。校準值來源為[Forge FirstPersonArmCalibration](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/forge-1.20.1/src/client/java/cn/breezeth/ordertocook/client/gecko/FirstPersonArmCalibration.java)及[NeoForge同類別](https://github.com/breezeth-CN/OrdertoCook/blob/e59e3dbcabe19b783d9adb933db5fcb8bc1e4642/neoforge-1.21.1/src/client/java/cn/breezeth/ordertocook/client/gecko/FirstPersonArmCalibration.java)。本版仍用既有native空手鏡頭基準，不將這些Java常數假裝成已驗證的Bedrock投影。
-
-共享顯示producer的唯一資料源是 [player-presentation.json](../player-presentation.json) 的 `first_person_arm_requests`；生成器由它取得各動作的旗標名。公共Core的[多request contract](https://github.com/burnt-tea-dev/senluo-bedrock-core/blob/e8dbc451d307625d1859ac863b4299665449eb52/docs/PORT-ADAPTERS.md#shared-first-person-left-arm-request)接收這些values，每幀各自reset並OR入有效FP的leftArm／leftSleeve。各動作只清自己的旗標，不能用拍手stop抹掉另一個尚有效的request。整批producer何時採用新Core／descriptor由共享owner決定；來源合併不自動改既有候選或LIVE。
-
-### 分段rig的接入邊界（2026-11-06來源查證）
-
-所選025整批候選的有效owner仍啟用attachables；普通FP、TP及持槍副手FP均讀 `Geometry.default`／`Texture.default`。普通FP以 `rightArm`／`rightSleeve`／`leftArm`／`leftSleeve` 控可見性，TP還沿既有armor layer條件。原分段rig只有原作者骨名，沒有native的 `root`／`waist`、Arm／Item／Leg／Sleeve／Pants等骨名，也沒有locator。因此只把default改成imported rig，並不能同時保留原有姿勢、持物錨點及衣物顯示。這是已選輸入的來源結構差異，不是平台禁止分段骨架的證據；本版未做該切換。
-
-所選官方[原生骨架](https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/models/entity/humanoid.custom.geo.json)保留 `rightItem`／`leftItem` 及lead locator。[原生胸甲attachable](https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/attachables/iron_chestplate.player.json)另設 `chest_layer_visible=0`，使用[armor geometry](https://github.com/Mojang/bedrock-samples/blob/15701fa9c13923f12662984c32c124327e40e3d3/resource_pack/models/entity/player_armor.json)的native body／waist／Arm等骨名；不能只看玩家皮膚網格。Java也須分支核對：上述Forge入口只替換base model的renderToBuffer；Neo則在自訂renderer成功後取消整個PlayerRenderer。所選兩分支RiderGeoRenderer只自加motorcycle helmet layer，沒有另加一般armor／held-item layer。這不等於已觀察兩分支穿甲實景，也不要求額外重做所有盔甲分節。
-
-classic／slim 的來源及目前機車 selector 見 [玩家來源文件](PLAYER-RIG-PROTOTYPE.md#機車第三人稱的共享來源接線)。025 的「未宣告 queryable_geometry」只描述當時輸入；現有 IE 宿主輸入已宣告 `default`，而完整 TACZ 玩家 prepare 由同一 composer 補入它。來源中已按真 native 肩 pivot 選型，不代表已觀察 client 查詢結果；不以 skin_id、名稱或手臂寬度猜身形。
-
-全身、前臂與分段 FP 的歷史來源原型及矩陣結果仍見 [玩家來源文件](PLAYER-RIG-PROTOTYPE.md)。本次機車 TP 重用它的雙基底、分段 UV 與父鏈，並接入完整玩家 prepare；沒有把一般手洗／椅子或 FP 原型一併換成新 runtime，也沒有部署。眼位、特殊 avatar 與實際持物／衣物畫面仍未確認。
-
-## 手洗第一人稱左臂
-
-`make_player_handwashing_animation` 使用原left／right arm與hand的相對節拍。0.1.26修正FP原只旋轉／移位而未套臂長的差異：原右肩到手端11.183676像素、左11.161967像素，native整臂卻仍12。現在FP也套來源長度比例，並補償頂端位移以維持原鏡頭肩端。既有native空手旋轉基準、左右鏡射、blend gate與stop不變；TP只另修真native腿網格中心差。這仍不是Java ACTION絕對校準或分段肘關節。
-
-有限四秒 FP clip 先直接寫入 `variable.senluo_fp_left_arm_request`，再回傳已賦值的同一條件作為實際 blend：第一人稱、非 VR、非 UI 預覽、主副手皆空，且 `0 <= query.anim_time < 4`。因此拿起地圖／副手物品到既有 server cancel 到達前，洗盤姿勢也會收回，不只關閉顯示請求。這擴充了 FP blend 條件，不能稱整個 FP 行為未變。既有 stop replacement／0.1 秒退場保留，stop clip 直接清零，不先讀取可能尚未定義的共用變量。
-
-可見性由上節公共Core contract擁有：`compose_first_person_arm_request` 同時處理有效client-player與FP controller。OTC不包含該兩個owner檔案，不新增player屬性、保存資料或輪詢；只有姿勢與短暫請求。未接入helper的獨立安裝不能宣稱空手左臂可見。
-
-測試執行真生成器並擾動原左臂來源，確認左臂跟隨自己的資料、右側與其他骨骼不變；既有身體／端點正向計算仍保留。實際生成的 boolean／assignment expression 亦以相同 JavaScript 子集執行，驗證 FP／TP／VR／UI、兩手持物、時間邊界、未定義旗標及停止清除。這是來源與條件測試，並非原生 Molang 執行或 renderer 求值順序的證明。
-
-`appliances.js`、洗盤取物／數量／取消／付款及 BP API 請求均未改，沿用 [0.1.20 原生 API 接受與 session 證據](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.20-alpha.1/player-poses-native.json)，不為新 bone／Molang 字串重開同一 headless BDS。所選 client 對注入 clip → part visibility 的同幀傳遞、左臂落點、換視角與可見停止仍未觀察，不新增真人等待門檻。
-
-## 安坐與拍手
-
-安坐沿原 `player_sit` 的4.5秒TP循環，拍手沿 `player_sit&clap` 的3秒片段。source body兩者都下移2像素；先接回安坐基底，再由拍手暫時覆蓋，結束重起安坐，避免只在拍手期間換身體高度。共用姿勢生成器保留source knot及20TPS取樣，包含不落在整tick的拍手轉折與非循環末幀；原foot移動也參與native整腿的端點近似。手洗／拍手都以完整肩手距修FP長度；真肘膝的輪廓仍未重建。
-
-安坐loop只在自有chair啟動；同一既有服務tick清理離座／換成非chair seat的短暫外觀狀態。native stopExpression另在離開seat類型時停止。script重載及playerSpawn恢復已有安坐，不新增world DP、玩家property、持久ID登記或輪詢服務。拍手仍60tick、聲音仍0／12／20tick，不改顧客、交易、庫存或動作輸入規則；一個視角的動畫API失敗不阻止另一個視角或正常遊戲。
-
-Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製並畫ACTION雙臂。本版BP同樣不要求空手；目前只對FP姿勢使用「雙空手、非VR／UI、0≤時間<3」render gate，持物時保留native held-item畫面，TP／拍手session及聲音照常。這是尚未完全等價的渲染適配，不能寫成Java也要求空手。各視角各自的controller起停，拍手只清自己的request；空手左臂仍需上節多producer共享接線。新循環、圖層優先與可見停止尚未由真client觀察；原013服務端證據不冒充本批畫面證明。
+操作由 [機車與椅子腳本](../runtime/BP/scripts/entities.js) 及 [洗碗池腳本](../runtime/BP/scripts/appliances.js) 負責。標準骨骼的實際朝向、空手左臂可見性、雙手合攏和碰到餐盤的程度、騎士貼座與握把仍待客戶端核對。以 classic、slim 及 persona 皮膚測試，兼看持物、轉頭、變更視角和動作停止時是否回到原姿勢。對照畫面見 [Java 參考索引](reference/INDEX.md)。
 
 ## 可選光影模式的相容宣告
 
@@ -254,7 +246,7 @@ Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製�
 | Jade 顯示（Java 可選相容） | 未發布來源已移除自加的設備視線 action bar；手洗操作回饋、外送導航及互動後訊息保留。來源依據與未部署界線見[設備準星資訊](RUNTIME_ADAPTATIONS.md#設備準星資訊與個人進度)。 |
 | 女僕、航空學等API | 沒有直接移植。需要對相應基岩附加包建立各自的協議。 |
 | 多人資料 | 餐廳、設備與個人進度用固定 UUID 下的分片 world dynamic properties；冰箱與新爐灶實物在方塊原生 inventory，載具沿用實體 inventory；爐灶舊 helper 遷移未完成時保留原來源。兩 buffer 最後提交 manifest；原生容器已開視窗不具有即時撤權保證。 |
-| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；門姿態與廚電剩餘 tick 恢復。執行範圍見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
+| 跨版本／重啟 | 舊 81 格冰箱 helper 以 native moveItem 逐槽移入上下容器，未載入時等待且不重建空庫存；冰箱門依仍有效的容器查看者還原，其他廚電沿用剩餘 tick。執行範圍見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)；歷史結果仍在 [VALIDATION.md](VALIDATION.md)，真客戶端卸載、手機及多人待驗收。 |
 
 存檔分片保證單筆記錄切換完整快照；**世界磁碟、玩家背包、方塊庫存和實體庫存並不是可跨服務提交的同一筆資料庫交易**。目前同步操作預檢及回退能防止常見競態／扣物失敗，不能把它描述成任何強制斷電時刻都絕不丟失物品的保證。
 
@@ -271,7 +263,7 @@ Java拍手可持物，兩分支HeldItemRendererMixin會取消原held-item繪製�
 1. Bedrock 26.60 真 Player 確認冰箱原生開啟／入口取消、兩人同櫃、移物與拆除，並測鍵鼠／觸控／手把；已開容器即時撤權列為引擎限制。再跑完整生存循環與兩人同時裝盤／打包／取貨。
 2. 對照Java固定視角核對所有家具方向、UV、盤面與顧客姿勢。
 3. 調校載具碰撞與輸入、完成手機／控制器操作及跨區塊重啟測試。
-4. 實機比對餐盤放置與全部階段、7 個顧客 action、打單機／外賣袋及有限取樣廚電動畫；核對修正後的 easing、機身變形、音效和粒子時序，再逐項建立其他基岩料理／貨幣包的聯動。
+4. 實機比對餐盤放置與全部階段、7 個顧客 action、打單機、外賣袋及廚電的顯示實體動畫；核對修正後的 easing、機身變形、音效和粒子時序，再逐項建立其他基岩料理／貨幣包的聯動。
 
 0.1.5-alpha.1 的原生容器與控制項執行結果見 [本輪報告](https://github.com/burnt-tea-dev/order-to-cook-unofficial/blob/cd110b40ea0e2cf3d8bbddd1100f5d2014e49a02/docs/validation/0.1.5-alpha.1/CONTAINER_GUI.md)，不能由原生服務端探針推定 GUI 已驗收。歷史 alpha.3 交接入口為 [DOT_HANDOFF.md](DOT_HANDOFF.md)，完整舊基線在 [PLAYTEST.md](PLAYTEST.md)；[VALIDATION.md](VALIDATION.md) 保留舊版指紋及實際結果，均不可直接套用到本輪。
 

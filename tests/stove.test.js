@@ -23,6 +23,11 @@ function makeStove(options = {}) {
   return { ...env, env, service, block, station, inventory, saved };
 }
 
+function visual(fixture) {
+  const location = { ...fixture.block.location, x: fixture.block.location.x + 0.5, z: fixture.block.location.z + 0.5 };
+  return fixture.dimension.getEntities({ type: 'ordertocook:stove_visual', location, maxDistance: 0.1 })[0];
+}
+
 function restart(fixture) {
   const station = JSON.parse(JSON.stringify(fixture.saved.get(fixture.station.id)));
   fixture.records.set(station.id, station);
@@ -31,6 +36,40 @@ function restart(fixture) {
   service.tick();
   return { station, service };
 }
+
+test('the existing stove tick publishes eight arrow stages and clears them on completion', () => {
+  const f = makeStove();
+  const stage = 'ordertocook:cook_stage';
+  assert.equal(visual(f).getProperty(stage), 0);
+  f.inventory.setItem(0, new FakeItem('minecraft:beef'));
+  f.inventory.setItem(3, new FakeItem('minecraft:coal'));
+  for (let expected = 1; expected <= 8; expected++) {
+    advance(f.service, f.env, expected === 1 ? 1 : 25);
+    assert.equal(visual(f).getProperty(stage), expected);
+  }
+  advance(f.service, f.env, 23);
+  assert.equal(visual(f).getProperty(stage), 8);
+  advance(f.service, f.env, 1);
+  assert.equal(f.inventory.getItem(4).typeId, 'minecraft:cooked_beef');
+  assert.equal(visual(f).getProperty(stage), 0);
+});
+
+test('the arrow follows saved progress on load and shrinks when the stove cools', () => {
+  const f = makeStove();
+  const stage = 'ordertocook:cook_stage';
+  f.inventory.setItem(0, new FakeItem('minecraft:beef'));
+  f.inventory.setItem(3, new FakeItem('minecraft:stick'));
+  advance(f.service, f.env, 100);
+  f.block.setPermutation(f.block.permutation.withState(stage, 0));
+  const reloaded = restart(f);
+  assert.equal(reloaded.station.appliance.cookProgress, 100);
+  assert.equal(visual(f).getProperty(stage), 4);
+  advance(reloaded.service, f.env, 13);
+  assert.equal(visual(f).getProperty(stage), 3);
+  assert.equal(visual(f).getProperty('ordertocook:lit'), false);
+  advance(reloaded.service, f.env, 37);
+  assert.equal(visual(f).getProperty(stage), 0);
+});
 
 test('mixed stove lanes finish together at 200 ticks and keep their paired outputs', () => {
   const f = makeStove();
@@ -93,14 +132,14 @@ test('fuel exhaustion cools by two points per tick and new fuel resumes the rema
   assert.equal(f.station.appliance.cookProgress, 100);
   advance(f.service, f.env, 10);
   assert.equal(f.station.appliance.cookProgress, 80);
-  assert.equal(f.block.permutation.getState('ordertocook:lit'), false);
+  assert.equal(visual(f).getProperty('ordertocook:lit'), false);
   f.inventory.setItem(3, new FakeItem('minecraft:coal'));
   advance(f.service, f.env, 119);
   assert.equal(f.inventory.getItem(4), undefined);
   advance(f.service, f.env, 1);
   assert.equal(f.inventory.getItem(4).amount, 1);
   assert.equal(f.inventory.getItem(0).amount, 1);
-  assert.equal(f.block.permutation.getState('ordertocook:lit'), true);
+  assert.equal(visual(f).getProperty('ordertocook:lit'), true);
 });
 
 test('invalid fuel is retained and lava fuel returns exactly one empty bucket', () => {
@@ -234,7 +273,8 @@ test('ignition is persisted immediately so reloading a JSON snapshot does not lo
   advance(loaded.service, f.env, 200 - loaded.station.appliance.cookProgress);
   assert.equal(f.inventory.getItem(4).amount, 1);
   assert.equal(f.inventory.getItem(0).amount, 1);
-  assert.equal(f.dimension.spawnCount, 0);
+  assert.equal(f.dimension.getEntities({ type: 'ordertocook:storage' }).length, 0);
+  assert.equal(f.dimension.getEntities({ type: 'ordertocook:stove_visual' }).length, 1);
 });
 
 test('batch completion saves zero progress outside the periodic checkpoint and survives reload once', () => {
@@ -289,7 +329,8 @@ test('legacy saved stoves seed new fields without resetting progress or consumin
   assert.equal(f.inventory.getItem(0).amount, 1);
   assert.equal(f.inventory.getItem(4).amount, 4);
   assert.equal(f.inventory.getItem(3).amount, 2);
-  assert.equal(f.dimension.spawnCount, 0);
+  assert.equal(f.dimension.getEntities({ type: 'ordertocook:storage' }).length, 0);
+  assert.equal(f.dimension.getEntities({ type: 'ordertocook:stove_visual' }).length, 1);
 });
 
 test('breaking a stove drops all seven real stacks once and leaves no helper to recover twice', () => {

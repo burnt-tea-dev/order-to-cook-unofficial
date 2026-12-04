@@ -36,6 +36,7 @@ function boardFixture(env) {
 async function addHeld(env, block, stack) {
   env.player.selectedSlotIndex = 0; env.player.isSneaking = false;
   env.player.container.setItem(0, stack);
+  env.formResponses.push(24, 26, 0);
   await env.hooks.boardForm(env.player, block);
 }
 function acceptOrder(env, delivery = false) {
@@ -116,7 +117,7 @@ test('a real Grilling food enters the menu without commands and mixed presentati
   assert.equal(order.status, 'packed'); assert.equal(shelf.supplies, 2);
   assert.equal(env.player.container.getItem(0), undefined); assert.equal(env.player.container.getItem(1), undefined);
   assert.deepEqual(env.player.container.getItem(2), unrelated);
-  assert.match(deliverOnce(env, counter, order).getLore().join('\n'), /烤羊肉串/);
+  assert.match(JSON.stringify(deliverOnce(env, counter, order).getRawLore()), /烤羊肉串/);
   assert.equal([...env.properties.keys()].some(key => key.startsWith('ordertocook:food_override:')), false);
 });
 
@@ -126,12 +127,15 @@ test('provider declarations supply distinct same-ID variants in the backpack pic
   env.player.container.setItem(0, new PublicFoodStack('test:meal_in_hand', 7, 64));
   env.player.container.setItem(1, new PublicFoodStack('test:meal_in_hand', 8, 64));
   env.player.isSneaking = true;
-  env.formResponses.push(0, (_player, _title, _body, buttons) => {
-    assert.equal(buttons.length, 2); assert.match(buttons[0], /供應料理甲.*變體 7.*營養 6/);
-    assert.match(buttons[1], /供應料理乙.*變體 8.*營養 9/); return 0;
+  env.formResponses.push(24, 26, (_player, _title, _body, buttons) => {
+    assert.equal(buttons.length, 2);
+    const [first, second] = buttons.map(button => JSON.stringify(button));
+    assert.match(first, /供應料理甲.*otc.food.variant.*"7".*otc.food.nutrition.*"6"/);
+    assert.match(second, /供應料理乙.*otc.food.variant.*"8".*otc.food.nutrition.*"9"/);
+    return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  env.formResponses.push(0, 0); await env.hooks.boardForm(env.player, block);
+  env.formResponses.push(24, 26, 0); await env.hooks.boardForm(env.player, block);
   assert.deepEqual(station.menu.map(food => food.foodIdentity.nativeVariant), [7, 8]);
   assert.equal(env.core.getMenuNutrition(station.menu), 15);
   assert.equal(env.player.container.getItem(0).amount, 64); assert.equal(env.player.container.getItem(1).amount, 64);
@@ -150,7 +154,7 @@ test('provider order snapshots survive updates, consume the quoted variants from
   env.hooks.prepareOrderAtCountertop(env.player, counter, env.restaurant, order);
   assert.equal(order.status, 'accepted'); assert.equal(shelf.supplies, 3);
   assert.deepEqual(structuredClone(env.player.container.slots), wrongVariant, 'enough of the wrong variant must not be consumed');
-  assert.match(env.player.messages.at(-1), /供應料理甲.*變體 7/);
+  assert.match(JSON.stringify(env.player.messages.at(-1)), /供應料理甲.*otc\.food\.variant.*"7"/);
   publish(env, variantFoods.map(food => ({ ...food, label: '改名料理', nutrition: 100, aliases: ['test:meal_new_hand'] })));
   env.hooks.syncMenu(env.restaurant);
   assert.deepEqual(station.menu, menuBefore); assert.deepEqual(order, quoted);
@@ -160,7 +164,7 @@ test('provider order snapshots survive updates, consume the quoted variants from
   env.hooks.prepareOrderAtCountertop(env.player, counter, env.restaurant, order);
   assert.equal(order.status, 'accepted'); assert.equal(shelf.supplies, 3); assert.equal(counter.above().isAir, true);
   assert.deepEqual(structuredClone(env.player.container.slots), beforeRejected, 'a new alias cannot rewrite an accepted requirement');
-  assert.match(env.player.messages.at(-1), /供應料理甲.*變體 7/);
+  assert.match(JSON.stringify(env.player.messages.at(-1)), /供應料理甲.*otc\.food\.variant.*"7"/);
 
   const fridge = env.store.getStation(place(env, 'ordertocook:refrigerator', { x: 3, y: 0, z: 0 }));
   const storage = new FakeContainer(27);
@@ -174,8 +178,8 @@ test('provider order snapshots survive updates, consume the quoted variants from
   publish(env, []);
   assert.equal(env.hooks.foodFromStack(new PublicFoodStack('test:meal', 7)), undefined);
   const parcel = deliverOnce(env, counter, order);
-  assert.match(parcel.getLore().join('\n'), /供應料理甲.*變體 7/);
-  assert.doesNotMatch(parcel.getLore().join('\n'), /改名料理/);
+  assert.match(JSON.stringify(parcel.getRawLore()), /供應料理甲.*otc\.food\.variant.*"7"/);
+  assert.doesNotMatch(JSON.stringify(parcel.getRawLore()), /改名料理/);
 });
 
 test('old alias-only menu/order data stays exact-ID and is not silently converted by the new catalog', async () => {
@@ -216,11 +220,12 @@ test('changing only provider aliases while the picker is open rejects the stale 
   const food = { typeId: 'test:meal', nutrition: 6, label: '料理', aliases: ['test:meal_old_hand'] };
   publish(env, [food]);
   env.player.container.setItem(0, new FakeItem('test:meal')); env.player.isSneaking = true;
-  env.formResponses.push(0, () => {
+  env.formResponses.push(24, 26, () => {
     publish(env, [{ ...food, aliases: ['test:meal_new_hand'] }]); return 0;
   });
   await env.hooks.boardForm(env.player, block);
-  assert.deepEqual(station.menu, []); assert.match(env.player.messages.at(-1), /已改變/);
+  assert.deepEqual(station.menu, []);
+  assert.deepEqual(env.player.messages.at(-1), { translate: 'otc.menu.food_changed' });
   assert.equal(env.player.container.getItem(0).amount, 1);
 });
 

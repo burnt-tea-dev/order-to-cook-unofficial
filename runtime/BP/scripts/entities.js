@@ -10,6 +10,7 @@ const NS = "ordertocook:";
 const CUSTOMER = `${NS}customer`;
 const CUSTOMER_SKIN_PROFILES = new Map(EASTER_EGG_CUSTOMERS.map((profile, index) => [profile[2].replaceAll("-", ""), index + 1]));
 const MOTORCYCLE = `${NS}motorcycle`;
+const RIDING_MOTORCYCLE = `query.is_riding_any_entity_of_type('${MOTORCYCLE}')`;
 const CONTROLLER = `${NS}controller`;
 const SEAT = `${NS}seat`;
 const CHAIR = `${NS}chair`;
@@ -23,7 +24,9 @@ const DYES = Object.freeze({ "minecraft:white_dye": 0, "minecraft:red_dye": 1, "
 const ACTION_TICKS = Object.freeze({ 1: 12, 2: 12, 3: 40, 4: 60, 5: 120, 6: 110, 7: 10 });
 const COMPLETION_ACTIONS = new Set([3, 4, 5, 6, 7]);
 const EATING_ACTIONS = new Set([5, 6, 7]);
-function needsCustomer(order) { return !!order && (LIVE_ORDER.has(order.status) || (order.status === "offered" && !!order.walkIn)); }
+function needsCustomer(order) {
+  return !!order && !order.customerRemoved && (LIVE_ORDER.has(order.status) || (order.status === "offered" && !!order.walkIn));
+}
 
 function dist2(a, b) { return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2; }
 function horizontalDist2(a, b) { return (a.x - b.x) ** 2 + (a.z - b.z) ** 2; }
@@ -664,6 +667,27 @@ export function createEntityService(ctx) {
     }
   }
 
+  function removeNearbyCustomers(player) {
+    const { x, y, z } = player.location;
+    const location = { x: Math.floor(x) - 12, y: Math.floor(y) - 12, z: Math.floor(z) - 12 };
+    const customers = player.dimension.getEntities({ type: CUSTOMER, location, volume: { x: 25, y: 25, z: 25 } });
+    let removed = 0;
+    for (const customer of customers) {
+      if (!customer.isValid) continue;
+      const { restaurantId, orderId } = customerOrder(customer);
+      const restaurant = ctx.getRestaurant(restaurantId);
+      const order = restaurant?.orders.find(entry => entry.id === orderId);
+      if (needsCustomer(order)) {
+        order.customerRemoved = true;
+        ctx.saveRestaurant(restaurant);
+      }
+      playEffects(customer.dimension, customerUnsuccessfulEffects(customer.location), MolangVariableMap);
+      removeCustomer(customer);
+      removed++;
+    }
+    return removed;
+  }
+
   function nearbyBike(player) {
     const riding = player.getComponent("minecraft:riding")?.entityRidingOn;
     if (riding?.typeId === MOTORCYCLE) return riding;
@@ -676,19 +700,28 @@ export function createEntityService(ctx) {
 
   function trackMotorcycleRider(player) {
     const bike = player.getComponent("minecraft:riding")?.entityRidingOn;
-    if (bike?.typeId !== MOTORCYCLE) {
-      motorcycleRiders.delete(player.id);
-      property(player, "drive_action", 0);
-      return undefined;
-    }
+    if (bike?.typeId !== MOTORCYCLE) return undefined;
     let session = motorcycleRiders.get(player.id);
     if (session?.bike.id !== bike.id || session.player !== player) {
-      session = { player, bike, phase: 0, firstHorn: -100, hornUntil: -1,
-        hornMode: 2, lightFrom: Infinity, lightUntil: -1 };
+      session = { player, bike, lastClip: undefined, firstHorn: -100, hornUntil: -1,
+        hornClip: "drive_didi", lightFrom: Infinity, lightUntil: -1 };
       motorcycleRiders.set(player.id, session);
-      property(player, "drive_action", 0);
     }
     return session;
+  }
+
+  function playMotorcyclePose(player, clip) {
+    const stopping = clip === "drive_stop";
+    const stopExpression = stopping ? `${RIDING_MOTORCYCLE} || query.all_animations_finished` : `!${RIDING_MOTORCYCLE}`;
+    for (const part of ["", ".look", ".right_arm", ".left_arm"]) {
+      try {
+        player.playAnimation(`animation.ordertocook.player.${clip}${stopping ? "" : part}`, {
+          controller: "ordertocook_motorcycle_rider" + part,
+          blendOutTime: 0.1,
+          stopExpression,
+        });
+      } catch { /* The cosmetic pose cannot affect the ride or horn. */ }
+    }
   }
 
   function updateMotorcyclePresentation(session) {
@@ -696,18 +729,19 @@ export function createEntityService(ctx) {
     if (!player.isValid || !bike.isValid ||
         player.getComponent("minecraft:riding")?.entityRidingOn?.id !== bike.id) {
       motorcycleRiders.delete(player.id);
-      if (player.isValid) property(player, "drive_action", 0);
+      if (player.isValid) playMotorcyclePose(player, "drive_stop");
       return;
     }
     // Read the actual vehicle, not the rider's freely turning head/body yaw.
     const velocity = bike.getVelocity(), yaw = bike.getRotation().y * Math.PI / 180;
     const forwardSpeed = -Math.sin(yaw) * velocity.x + Math.cos(yaw) * velocity.z;
     const now = gameSystem.currentTick;
-    const mode = forwardSpeed < -0.01 ? 1 :
-      now >= session.lightFrom && now < session.lightUntil ? 4 :
-      now < session.hornUntil ? session.hornMode : 0;
-    const action = mode + session.phase * 8;
-    if (currentProperty(player, "drive_action", -1) !== action) property(player, "drive_action", action);
+    const clip = forwardSpeed < -0.01 ? "drive_back" :
+      now >= session.lightFrom && now < session.lightUntil ? "drive_didi_light" :
+      now < session.hornUntil ? session.hornClip : "drive_idle";
+    if (session.lastClip === clip) return;
+    session.lastClip = clip;
+    playMotorcyclePose(player, clip);
   }
 
   function motorcycleGesture(bike, kind) {
@@ -716,11 +750,11 @@ export function createEntityService(ctx) {
       const session = trackMotorcycleRider(player);
       if (!session) continue;
       const now = gameSystem.currentTick;
-      session.phase ^= 1; // Repeated same gestures must restart the client clip.
+      session.lastClip = undefined; // Repeated same gestures request a fresh clip.
       if (kind === "horn") {
         const repeat = now < session.hornUntil || now - session.firstHorn <= 27;
         if (!repeat) session.firstHorn = now;
-        session.hornMode = repeat ? 3 : 2;
+        session.hornClip = repeat ? "drive_didi_repeat" : "drive_didi";
         session.hornUntil = now + (repeat ? 21 : 27);
         gameSystem.runTimeout(() => {
           if (motorcycleRiders.get(player.id) === session) updateMotorcyclePresentation(session);
@@ -750,7 +784,9 @@ export function createEntityService(ctx) {
     for (const suffix of ['', '_first_person']) {
       try {
         player.playAnimation(`animation.ordertocook.player.${stop ? 'chair_clap_stop' : 'chair_clap' + suffix}`, {
-          controller: 'ordertocook_chair_clap' + suffix, blendOutTime: 0.1
+          controller: 'ordertocook_chair_clap' + suffix, blendOutTime: 0.1,
+          stopExpression: stop ? 'query.all_animations_finished' :
+            "!query.is_riding_any_entity_of_type('ordertocook:seat') || query.all_animations_finished"
         });
       } catch { /* Each view is cosmetic; rejection cannot change seating or orders. */ }
     }
@@ -775,7 +811,8 @@ export function createEntityService(ctx) {
     if (!session?.player.isValid) return;
     try {
       session.player.playAnimation('animation.ordertocook.player.chair_idle_stop', {
-        controller: 'ordertocook_chair_idle', blendOutTime: 0.1
+        controller: 'ordertocook_chair_idle', blendOutTime: 0.1,
+        stopExpression: 'query.all_animations_finished'
       });
     } catch { /* Cosmetic only. */ }
   }
@@ -1224,7 +1261,7 @@ export function createEntityService(ctx) {
         if (!entity.isValid || reactionAction(entity) !== action) return;
         try { finishReaction(entity); } catch (error) { console.warn(`[OrderToCook] Customer reaction: ${String(error)}`); }
       }, 1);
-    });
+    }, { namespaces: ['ordertocook'] });
     gameWorld.beforeEvents.playerInteractWithEntity.subscribe(event => {
       if (![CUSTOMER, MOTORCYCLE, SEAT].includes(event.target.typeId)) return;
       event.cancel = true;
@@ -1284,7 +1321,7 @@ export function createEntityService(ctx) {
   }
 
   return {
-    init, tick, spawnCustomer, resolveDeliveryDestination, finishCustomer, resumeCustomerMeal, interruptCustomerMeal, cleanupOrder, getCustomerSeat, spawnMotorcycle, openMotorcycle,
+    init, tick, spawnCustomer, removeNearbyCustomers, resolveDeliveryDestination, finishCustomer, resumeCustomerMeal, interruptCustomerMeal, cleanupOrder, getCustomerSeat, spawnMotorcycle, openMotorcycle,
     onItemUse, onEntityInteract, onBlockInteract, onBlockBreak, sitOnChair, clapOnChair,
   };
 }

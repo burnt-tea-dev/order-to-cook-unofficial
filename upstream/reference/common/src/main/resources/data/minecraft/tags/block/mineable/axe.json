@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "ordertocook:chair",
+    "ordertocook:shelf",
+    "ordertocook:plate_shelf",
+    "ordertocook:washingtable",
+    "ordertocook:takeout_bag",
+    "ordertocook:food_plate_display",
+    "ordertocook:countertop",
+    "ordertocook:stove"
+  ]
+}

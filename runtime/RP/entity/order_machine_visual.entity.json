@@ -1,0 +1,38 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ordertocook:order_machine_visual",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/ordertocook/block/order_machine_geo"
+      },
+      "geometry": {
+        "default": "geometry.ordertocook.order_machine_visual"
+      },
+      "animations": {
+        "neworder": "animation.ordertocook.order_machine.neworder",
+        "placed": "controller.animation.ordertocook.order_machine"
+      },
+      "scripts": {
+        "initialize": [
+          "v.phase = -1;",
+          "v.pose_time = 0;"
+        ],
+        "pre_animation": [
+          "t.phase = q.property('ordertocook:pose_revision');",
+          "v.pose_time = v.phase == t.phase ? v.pose_time + q.delta_time : q.property('ordertocook:pose_age') / 20;",
+          "v.phase = t.phase;"
+        ],
+        "animate": [
+          "placed"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.ordertocook.order_machine"
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Production registered interaction -> machine/settings/modal -> payment/store.
+// Production registered interaction -> machine naming modal -> payment/store.
 // Native GUI, inventory IO and disk persistence are doubled, not client evidence.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ async function fresh() {
   return env;
 }
 async function rename(env, name) {
-  env.system.currentTick += 4; env.formResponses.push(6, 0); env.textResponses.push(name);
+  env.system.currentTick += 4; env.formResponses.push(8); env.textResponses.push(name);
   const event = { player: env.player, block: env.machine, isFirstEvent: true, cancel: false };
   for (const fn of env.world.beforeEvents.playerInteractWithBlock.subscriptions) fn(event);
   for (const fn of env.system.callbacks.splice(0)) fn();
@@ -73,7 +73,6 @@ test('explicit default/custom state persists in JSON and fresh/clear modal quote
   assert.match(env.forms.filter(row => row[1] === '餐廳名稱').at(-1)[2], /本次免費/);
   coins(env); await rename(env, ''); assert.equal(saved(env).nameIsDefault, true);
   assert.match(env.forms.filter(row => row[1] === '餐廳名稱').at(-1)[2], /本次費用 1 oTc 幣/);
-  assert.match(env.forms.find(row => row[1] === '餐廳設定')[2], /保留名稱、店主、員工、等級與統計/);
   const loaded = await mainFixture(env.properties); assert.equal(loaded.restaurant.nameIsDefault, true);
   assert.equal(loaded.restaurant.name, current(env).name);
 });

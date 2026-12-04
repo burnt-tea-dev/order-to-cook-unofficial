@@ -7,15 +7,6 @@
       "is_summonable": true,
       "is_experimental": false,
       "properties": {
-        "ordertocook:stage": {
-          "type": "int",
-          "range": [
-            0,
-            40
-          ],
-          "default": 0,
-          "client_sync": true
-        },
         "ordertocook:placement_age": {
           "type": "float",
           "range": [
@@ -60,6 +51,14 @@
       },
       "minecraft:loot": {
         "table": "loot_tables/empty.json"
+      },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 0.5,
+        "time_down_event": {
+          "event": "ordertocook:despawn",
+          "target": "self"
+        }
       }
     },
     "component_groups": {

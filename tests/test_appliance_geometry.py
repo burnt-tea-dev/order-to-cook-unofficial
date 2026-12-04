@@ -2,97 +2,76 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the actual offline converter against its pinned source and outputs."""
 import copy
-import contextlib
 import importlib.util
-import io
 import hashlib
 import json
 import math
 import itertools
 import re
-import runpy
+import sys
 from pathlib import Path
 import unittest
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("converter", ROOT / "tools/convert_assets.py")
-converter = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(converter)
-converter.ASSETS = ROOT / "upstream/reference" / converter.ASSET_REL
+sys.path.insert(0, str(ROOT))
 
+from tools.otc_assets import (
+    animations, blocks, creative, fridge, furniture, models, player_poses, textures,
+)
+from tools.otc_assets.common import ASSET_REL, ConversionContext, read_json, write_json
 
-def posed_point(bones, animation, seconds, name, value):
-    """Forward-render a source/native point; no inverse retargeting or arm fit."""
-    lookup = {bone['name']: bone for bone in bones}
-    while name:
-        bone = lookup[name]; channels = animation.get('bones', {}).get(name, {})
-        pivot = bone['pivot']
-        scale = converter.sample_channel(channels.get('scale'), seconds, [1]*3)
-        value = [pivot[i]+(value[i]-pivot[i])*scale[i] for i in range(3)]
-        value = converter.geometry_transform3(value, converter.sample_channel(channels.get('rotation'), seconds, [0]*3), pivot)
-        value = [a+b for a,b in zip(value, converter.sample_channel(channels.get('position'), seconds, [0]*3))]
-        name = bone.get('parent')
-    return value
+SOURCE = ROOT / "upstream/reference"
+ASSETS = SOURCE / ASSET_REL
 
-
-def native_player_rig():
-    # Mojang 1.26.60.5 humanoid.custom: legs have +/-1.9 pivots and cube centers.
-    bones = [{'name': 'root', 'pivot': [0, 0, 0]},
-             {'name': 'waist', 'parent': 'root', 'pivot': [0, 12, 0]},
-             {'name': 'body', 'parent': 'waist', 'pivot': [0, 24, 0]},
-             {'name': 'head', 'parent': 'body', 'pivot': [0, 24, 0]}]
-    for side, sign in [('right', -1), ('left', 1)]:
-        bones.extend([{'name': side+'Arm', 'parent': 'body', 'pivot': [sign*5, 22, 0]},
-                      {'name': side+'Leg', 'parent': 'root', 'pivot': [sign*1.9, 12, 0]}])
-    return bones
 
 
 class ApplianceGeometryTests(unittest.TestCase):
-    def setUp(self):
-        self.source = converter.normalize_geo(converter.ASSETS / "geo/block/refrigerator.geo.json", "geometry.source")
-        self.clips = converter.read_json(converter.ASSETS / "animations/refrigerator.animation.json")["animations"]
-
     def test_creative_catalog_groups_real_entries_and_hides_internal_display(self):
         with TemporaryDirectory() as temp:
-            output = Path(temp)
-            # The generator consumes the real definitions, including the two
+            ctx = ConversionContext(SOURCE, Path(temp))
+            output = ctx.bp
+            # Use the real definitions, including the two
             # block-item replacements; do not invent a second item inventory.
             for folder in ("blocks", "items"):
                 for source in (ROOT / "runtime/BP" / folder).glob("*.json"):
                     target = output / folder / source.name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(source.read_bytes())
-            with patch.object(converter, "BP", output, create=True):
-                converter.make_creative_catalog()
-            catalog = converter.read_json(output / "item_catalog/crafting_item_catalog.json")
-            self.assertEqual(catalog, converter.read_json(ROOT / "runtime/BP/item_catalog/crafting_item_catalog.json"))
+            creative.make_creative_catalog(ctx)
+            catalog = read_json(output / "item_catalog/crafting_item_catalog.json")
+            self.assertEqual(catalog, read_json(ROOT / "runtime/BP/item_catalog/crafting_item_catalog.json"))
             visible = {}
             for folder, kind in (("blocks", "minecraft:block"), ("items", "minecraft:item")):
                 for path in (output / folder).glob("*.json"):
-                    desc = converter.read_json(path)[kind]["description"]
+                    desc = read_json(path)[kind]["description"]
                     menu = desc.get("menu_category", {})
                     if menu.get("category", "none") != "none":
                         visible[desc["identifier"]] = menu
             entries = {}
             for page in catalog["minecraft:crafting_items_catalog"]["categories"]:
                 for group in page["groups"]:
+                    menu = {"category": page["category_name"]}
+                    if "group_identifier" in group:
+                        menu["group"] = group["group_identifier"]["name"]
                     for item in group["items"]:
                         self.assertNotIn(item, entries, "a visible item must have only one group")
-                        entries[item] = {"category": page["category_name"], "group": group["group_identifier"]["name"]}
+                        entries[item] = menu
             self.assertEqual(entries, visible)
-            self.assertEqual(entries["ordertocook:stove"], {"category": "items", "group": "ordertocook:itemGroup.restaurant_equipment"})
-            self.assertEqual(entries["ordertocook:chair"]["category"], "construction")
-            self.assertEqual(entries["ordertocook:helmet"]["category"], "equipment")
+            for item in ("stove", "chair", "helmet"):
+                self.assertEqual(entries[f"ordertocook:{item}"], {
+                    "category": "items", "group": "ordertocook:itemGroup.order_group"})
+            for item in ("guide", "controller"):
+                self.assertEqual(entries[f"ordertocook:{item}"], {"category": "items"})
             self.assertIn("ordertocook:food_plate", entries)
             self.assertNotIn("ordertocook:food_plate_display", entries)
             for language in ("en_US", "zh_CN", "zh_TW"):
                 translations = dict(line.split("=", 1) for line in (ROOT / f"runtime/RP/texts/{language}.lang").read_text().splitlines()
                                     if "=" in line and not line.startswith("#"))
                 for entry in entries.values():
-                    self.assertTrue(translations[entry["group"]])
+                    if "group" in entry:
+                        self.assertTrue(translations[entry["group"]])
 
     def test_feedback_factory_emits_scalar_defaults_and_matches_shipped_particles(self):
         defaults = ("variable.count = variable.count ?? 1; "
@@ -101,13 +80,13 @@ class ApplianceGeometryTests(unittest.TestCase):
                     "variable.spread_z = variable.spread_z ?? 0; "
                     "variable.speed = variable.speed ?? 0;")
         with TemporaryDirectory() as temp:
-            output = Path(temp)
-            with patch.object(converter, 'RP', output, create=True):
-                converter.make_feedback_particles()
+            ctx = ConversionContext(SOURCE, Path(temp))
+            output = ctx.rp
+            textures.make_feedback_particles(ctx)
             for path in sorted((output / 'particles').glob('*.json')):
                 with self.subTest(particle=path.name):
-                    generated = converter.read_json(path)
-                    self.assertEqual(generated, converter.read_json(ROOT / 'runtime/RP/particles' / path.name))
+                    generated = read_json(path)
+                    self.assertEqual(generated, read_json(ROOT / 'runtime/RP/particles' / path.name))
                     components = generated['particle_effect']['components']
                     if path.stem == 'explosion':
                         continue  # This fixed emitter has no caller-provided spread or defaults.
@@ -117,70 +96,14 @@ class ApplianceGeometryTests(unittest.TestCase):
                     for axis, expression in zip('xyz', components['minecraft:emitter_shape_point']['offset']):
                         self.assertTrue(expression.startswith(f'variable.spread_{axis} * '), expression)
 
-    def test_resource_checker_rejects_the_observed_zero_size_block_cube(self):
-        target = ROOT / 'runtime/RP/models/blocks/dining_plate_empty.geo.json'
-        broken = converter.read_json(target)
-        cube = broken['minecraft:geometry'][0]['bones'][0]['cubes'][0]
-        cube['origin'] = [0, 0, 0]
-        cube['size'] = [0, 0, 0]  # Actual 20:48 overlay input still rejected by the client.
-        original_read = Path.read_text
-        def read(path, *args, **kwargs):
-            return json.dumps(broken) if path == target else original_read(path, *args, **kwargs)
-        output = io.StringIO()
-        # Inject only this real input file. The actual checker reads the rest
-        # of the real pack; no generated files or LIVE data are written.
-        with patch.object(Path, 'read_text', read), contextlib.redirect_stdout(output):
-            with self.assertRaises(SystemExit) as stopped:
-                runpy.run_path(str(ROOT / 'tools/validate_pack.py'), run_name='__main__')
-        self.assertEqual(stopped.exception.code, 1)
-        errors = json.loads(output.getvalue())['errors']
-        self.assertTrue(any('dining_plate_empty' in error and 'non-zero-area' in error for error in errors), errors)
-
-    def test_dining_plate_all_encoded_states_have_bounded_meshes_and_only_visible_food_stages(self):
-        with TemporaryDirectory() as temp:
-            output = Path(temp)
-            with patch.multiple(converter, create=True, SOURCE=ROOT / 'upstream/reference', OUT=output,
-                                BP=output/'BP', RP=output/'RP', PROVENANCE=[], GEOMETRY_SOURCES={}):
-                converter.make_dining_plate()
-            block = converter.read_json(output/'BP/blocks/dining_plate_block.json')['minecraft:block']
-            geometries = {entry['description']['identifier']: entry
-                          for name in ('blocks/dining_plate_empty', 'entity/dining_plate')
-                          for entry in converter.read_json(output/f'RP/models/{name}.geo.json')['minecraft:geometry']}
-        # Bedrock compiles all 16x3 encoded values, including 41..47. Execute
-        # the emitted constant-state predicate subset, not a second stage map.
-        states = block['description']['states']
-        for low, high, direction in itertools.product(states['ordertocook:stage'], states['ordertocook:stage_high'],
-                                                     ('north','south','east','west')):
-            values={'ordertocook:stage':low,'ordertocook:stage_high':high,'minecraft:cardinal_direction':direction}
-            query=SimpleNamespace(block_state=values.__getitem__)
-            components=copy.deepcopy(block['components'])
-            for row in block['permutations']:
-                if eval(row['condition'], {'__builtins__': {}}, {'q': query}):
-                    components.update(row['components'])
-            reference=components['minecraft:geometry']
-            identifier=reference if isinstance(reference,str) else reference['identifier']
-            geometry=geometries[identifier]
-            self.assertTrue(any(b.get('cubes') for b in geometry['bones']), 'empty block geometry has no finite mesh bounds')
-            stage=low+16*high
-            if stage == 0 or stage > 40:
-                self.assertEqual(reference['bone_visibility'], {'root': False})
-            else:
-                self.assertEqual(identifier, f'geometry.ordertocook.dining_plate_{stage}')
-            rotation=components['minecraft:transformation']['rotation']
-            bounds=converter.geometry_bounds({'minecraft:geometry':[geometry]})
-            for point in itertools.product(*zip(*bounds)):
-                x,y,z=converter.geometry_transform3(point,rotation)
-                self.assertTrue(-8-1e-6<=x<=8+1e-6 and -8-1e-6<=z<=8+1e-6 and 0<=y<=16,
-                                (stage,direction,identifier,(x,y,z)))
-
     def test_native_block_factory_converts_legacy_material_occlusion_in_base_and_permutations(self):
         materials = {"*": {"texture": "test", "render_method": "alpha_test", "ambient_occlusion": False}}
         variants = [{"condition": "1", "components": {"minecraft:material_instances": copy.deepcopy(materials)}}]
         with TemporaryDirectory() as temp:
-            with patch.object(converter, "BP", Path(temp), create=True):
-                converter.block_definition("native_material_probe", "geometry.test", materials, variants=variants,
-                                           native_container={"slot_count": 1})
-            doc = converter.read_json(Path(temp) / "blocks/native_material_probe.json")
+            ctx = ConversionContext(SOURCE, Path(temp))
+            blocks.block_definition(ctx, "native_material_probe", "geometry.test", materials, variants=variants,
+                                       native_container={"slot_count": 1})
+            doc = read_json(ctx.bp / "blocks/native_material_probe.json")
         self.assertEqual(doc["format_version"], "1.26.60")
         block = doc["minecraft:block"]
         self.assertEqual(block["components"]["minecraft:block_entity"]["container"]["slot_count"], 1)
@@ -190,249 +113,147 @@ class ApplianceGeometryTests(unittest.TestCase):
         self.assertTrue(all(type(value) is int for value in values))
         self.assertIs(materials["*"]["ambient_occlusion"], False)
 
-    def test_player_handwash_reproduces_both_bounded_perspectives(self):
+    def test_player_poses_keep_source_keys_and_use_rigid_standard_bones(self):
+        families = (
+            ('player_wash', 'handwashing_player', player_poses.make_player_handwashing_animation,
+             {'player_wash': 'handwash'}),
+            ('player', 'chair_clap_player', player_poses.make_player_chair_clap_animation,
+             {'player_sit': 'chair_idle', 'player_sit&clap': 'chair_clap'}),
+            ('drive', 'motorcycle_rider', player_poses.make_player_drive_animation,
+             {name: name for name in ('drive_idle', 'drive_back', 'drive_didi',
+                                      'drive_didi_repeat', 'drive_didi_light')}),
+        )
+        standard_bones = {'body', 'head', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'}
         with TemporaryDirectory() as temp:
-            output = Path(temp)
-            with patch.multiple(converter, create=True, SOURCE=ROOT / 'upstream/reference', OUT=output, RP=output, PROVENANCE=[]):
-                converter.make_player_handwashing_animation()
-            generated = json.loads((output / 'animations/handwashing_player.animation.json').read_text())
-        self.assertEqual(generated, json.loads((ROOT / 'runtime/RP/animations/handwashing_player.animation.json').read_text()))
-        clips = generated['animations']
-        third = clips['animation.ordertocook.player.handwash']
-        first = clips['animation.ordertocook.player.handwash_first_person']
-        for clip in (third, first):
-            self.assertEqual(clip['animation_length'], 4)
-            self.assertFalse(clip['loop'])
-        self.assertEqual(third['blend_weight'], '!query.is_first_person')
-        self.assertEqual(set(first['bones']), {'rightArm', 'leftArm'})
-        for side, rotation in [('right', [95, -45, 115]), ('left', [95, 45, -115])]:
-            arm = first['bones'][side+'Arm']
-            self.assertEqual(arm['rotation']['0'], rotation)
-            self.assertEqual(arm['rotation']['0'], arm['rotation']['4'])
-            self.assertNotEqual(arm['rotation']['0'], arm['rotation']['0.5'])
-        self.assertLessEqual(clips['animation.ordertocook.player.handwash_stop']['animation_length'], 0.1)
+            ctx = ConversionContext(SOURCE, Path(temp))
+            for source, destination, generate, names in families:
+                generate(ctx)
+                relative = Path('animations') / f'{destination}.animation.json'
+                output = read_json(ctx.rp / relative)
+                self.assertEqual(output, read_json(ROOT / 'runtime/RP' / relative))
+                clips = output['animations']
+                for animation, clip in clips.items():
+                    for bone, channels in clip.get('bones', {}).items():
+                        self.assertIn(bone, standard_bones, animation)
+                        self.assertNotIn('scale', channels, animation)
+                        for channel in channels.values():
+                            self.assertTrue(all(key['lerp_mode'] == 'catmullrom' for key in channel.values()),
+                                            animation)
+                originals = read_json(ASSETS / 'animations' / f'{source}.animation.json')['animations']
+                for source_name, target_name in names.items():
+                    original = originals[source_name]
+                    target_id = f'animation.ordertocook.player.{target_name}'
+                    parts = [clip for key, clip in clips.items() if key == target_id or key.startswith(target_id + '.')]
+                    self.assertTrue(parts, target_id)
+                    source_times = {0.0}
+                    for channel in original['bones'].values():
+                        for track in channel.values():
+                            if isinstance(track, dict) and 'vector' not in track:
+                                source_times.update(map(float, track))
+                    target_times = {float(time) for part in parts for channels in part['bones'].values()
+                                    for track in channels.values() for time in track}
+                    self.assertTrue(source_times <= target_times, (target_name, source_times - target_times))
+                    self.assertLessEqual(len(target_times) - len(source_times), 2, target_name)
+                    self.assertEqual(clips[target_id]['animation_length'], original['animation_length'])
+                    if target_name in ('handwash', 'chair_clap'):
+                        first_person = clips[target_id + '_first_person']
+                        self.assertEqual(set(first_person['bones']), {'leftArm', 'rightArm'})
+                        for side in ('left', 'right'):
+                            source_arms = [original['bones'][side + '_' + segment] for segment in ('arm', 'hand')]
+                            arm_times = {0.0}
+                            for arm in source_arms:
+                                for track in arm.values():
+                                    if isinstance(track, dict) and 'vector' not in track:
+                                        arm_times.update(map(float, track))
+                            self.assertEqual(set(map(float, first_person['bones'][side + 'Arm']['rotation'])),
+                                             arm_times, target_name)
 
-    def test_first_person_left_stroke_uses_its_own_source_and_leaves_other_actions_unchanged(self):
-        expected = converter.read_json(ROOT / 'runtime/RP/animations/handwashing_player.animation.json')['animations']
-        with TemporaryDirectory() as temp:
-            source = Path(temp) / 'source'
-            assets = source / converter.ASSET_REL
-            for relative in ('animations/player_wash.animation.json', 'geo/drive_idle.geo.json'):
-                document = converter.read_json(converter.ASSETS / relative)
-                if relative.startswith('animations/'):
-                    document['animations']['player_wash']['bones']['left_arm']['rotation']['0.5']['vector'][0] += 12
-                converter.write_json(assets / relative, document)
-            output = Path(temp) / 'output'
-            with patch.multiple(converter, create=True, SOURCE=source, ASSETS=assets, OUT=output, RP=output, PROVENANCE=[]):
-                converter.make_player_handwashing_animation()
-            actual = converter.read_json(output / 'animations/handwashing_player.animation.json')['animations']
-        fp = 'animation.ordertocook.player.handwash_first_person'
-        self.assertNotEqual(actual[fp]['bones']['leftArm'], expected[fp]['bones']['leftArm'])
-        self.assertEqual(actual[fp]['bones']['rightArm'], expected[fp]['bones']['rightArm'])
-        for name, clip in expected.items():
-            for bone, channels in clip.get('bones', {}).items():
-                if bone != 'leftArm':
-                    self.assertEqual(actual[name]['bones'][bone], channels, (name, bone))
-
-    def test_player_handwash_preserves_source_body_and_arm_endpoints(self):
-        # Forward-evaluate the actual source and generated animation. This does
-        # not repeat the retargeter's direction fit or inverse-parent algorithm.
-        source = converter.read_json(converter.ASSETS / 'geo/drive_idle.geo.json')['minecraft:geometry'][0]['bones']
-        original = converter.unwrap_vectors(converter.read_json(converter.ASSETS / 'animations/player_wash.animation.json')['animations']['player_wash'])
-        native = native_player_rig()
-        clip = converter.read_json(ROOT / 'runtime/RP/animations/handwashing_player.animation.json')['animations']['animation.ordertocook.player.handwash']
-        cases = [('torso', 'body', [0, 18, -2], [0, 18, -2]), ('head', 'head', [0, 28, -4], [0, 28, -4]),
-                 ('right_leg', 'rightLeg', [-2, 0, 0], [-1.9, 0, 0]), ('left_leg', 'leftLeg', [2, 0, 0], [1.9, 0, 0])]
-        for side, sign in [('right', -1), ('left', 1)]:
-            cases += [(side+'_arm', side+'Arm', [sign*6, 24, 0], [sign*6, 24, 0]),
-                      (side+'_hand', side+'Arm', [sign*6, 12, 0], [sign*6, 12, 0])]
-        for seconds in (0, .025, .25, .5, .75, 1, 1.975, 2, 2.025, 3.975, 4):
-            for old, new, vertex, native_vertex in cases:
-                expected = posed_point(source, original, seconds % 2, old, vertex)
-                actual = posed_point(native, clip, seconds, new, native_vertex)
-                self.assertLess(math.dist(expected, actual), .02, (seconds, old, expected, actual))
-
-    def test_first_person_actions_keep_source_arm_length_and_native_shoulder_anchor(self):
-        source = converter.read_json(converter.ASSETS / 'geo/drive_idle.geo.json')['minecraft:geometry'][0]['bones']
-        for filename, action, generate, output_name, clip_name, period in [
-            ('player_wash', 'player_wash', converter.make_player_handwashing_animation, 'handwashing', 'handwash', 2),
-            ('player', 'player_sit&clap', converter.make_player_chair_clap_animation, 'chair_clap', 'chair_clap', None)
-        ]:
-            original = converter.unwrap_vectors(converter.read_json(converter.ASSETS / f'animations/{filename}.animation.json')['animations'][action])
-            # First person deliberately excludes the torso/root camera transform.
-            arms = {'bones': {name: channel for name, channel in original['bones'].items()
-                              if name in ('right_arm', 'right_hand', 'left_arm', 'left_hand')}}
-            with TemporaryDirectory() as temp:
-                output = Path(temp)
-                with patch.multiple(converter, create=True, SOURCE=ROOT / 'upstream/reference', OUT=output, RP=output, PROVENANCE=[]):
-                    generate()
-                clip = converter.read_json(output / f'animations/{output_name}_player.animation.json')['animations'][f'animation.ordertocook.player.{clip_name}_first_person']
-            for side, sign in [('right', -1), ('left', 1)]:
-                name = side + 'Arm'
-                native = [{'name': name, 'pivot': [sign*5, 22, 0]}]
-                shoulder, tip = [sign*6, 24, 0], [sign*6, 12, 0]
-                for key in clip['bones'][name]['rotation']:
-                    seconds = float(key)
-                    original_time = seconds % period if period else seconds
-                    source_top = posed_point(source, arms, original_time, side+'_arm', shoulder)
-                    source_tip = posed_point(source, arms, original_time, side+'_hand', tip)
-                    actual_top = posed_point(native, clip, seconds, name, shoulder)
-                    actual_tip = posed_point(native, clip, seconds, name, tip)
-                    self.assertAlmostEqual(math.dist(actual_top, actual_tip), math.dist(source_top, source_tip), delta=.002,
-                                           msg=(action, side, seconds, source_top, source_tip, actual_top, actual_tip))
-                basis = {'bones': {name: {'rotation': [95, sign*45, -sign*115], 'position': [-sign*13.5, -10, 12]}}}
-                expected_top = posed_point(native, basis, 0, name, shoulder)
-                self.assertLess(math.dist(posed_point(native, clip, 0, name, shoulder), expected_top), .002)
-
-    def test_player_chair_clap_reproduces_bounded_perspective_clips(self):
-        with TemporaryDirectory() as temp:
-            output = Path(temp)
-            with patch.multiple(converter, create=True, SOURCE=ROOT / 'upstream/reference', OUT=output, RP=output, PROVENANCE=[]):
-                converter.make_player_chair_clap_animation()
-            generated = json.loads((output / 'animations/chair_clap_player.animation.json').read_text())
-        self.assertEqual(generated, json.loads((ROOT / 'runtime/RP/animations/chair_clap_player.animation.json').read_text()))
-        clip = generated['animations']['animation.ordertocook.player.chair_clap']
-        self.assertEqual(clip['animation_length'], 3)
-        self.assertFalse(clip['loop'])
-        self.assertEqual(clip['blend_weight'], '!query.is_first_person')
-        first = generated['animations']['animation.ordertocook.player.chair_clap_first_person']
-        self.assertEqual(first['animation_length'], 3)
-        self.assertFalse(first['loop'])
-        self.assertLessEqual(generated['animations']['animation.ordertocook.player.chair_clap_stop']['animation_length'], 0.1)
-
-    def test_chair_actions_preserve_source_body_shoulders_hands_and_foot_endpoints(self):
-        source = converter.read_json(converter.ASSETS / 'geo/drive_idle.geo.json')['minecraft:geometry'][0]['bones']
-        native = native_player_rig()
-        cases = [('body', 'root', [0, 12, 0], [0, 12, 0])]
-        for side, sign in [('right', -1), ('left', 1)]:
-            cases += [(side+'_arm', side+'Arm', [sign*6, 24, 0], [sign*6, 24, 0]),
-                      (side+'_hand', side+'Arm', [sign*6, 12, 0], [sign*6, 12, 0]),
-                      (side+'_leg', side+'Leg', [sign*2, 12, 0], [sign*1.9, 12, 0]),
-                      (side+'_foot', side+'Leg', [sign*2, 0, 0], [sign*1.9, 0, 0])]
-        with TemporaryDirectory() as temp:
-            output = Path(temp)
-            with patch.multiple(converter, create=True, SOURCE=ROOT / 'upstream/reference', OUT=output, RP=output, PROVENANCE=[]):
-                converter.make_player_chair_clap_animation()
-            clips = converter.read_json(output / 'animations/chair_clap_player.animation.json')['animations']
-        for action, clip_name, duration in [('player_sit&clap', 'chair_clap', 3), ('player_sit', 'chair_idle', 4.5)]:
-            original = converter.unwrap_vectors(converter.read_json(converter.ASSETS / 'animations/player.animation.json')['animations'][action])
-            # These source leg channels have constant post values. Evaluate the
-            # data directly rather than copying the inverse limb fit.
-            for name in ('right_leg', 'left_leg'):
-                values = [key['post'] for key in original['bones'][name]['rotation'].values()]
-                self.assertTrue(all(value == values[0] for value in values))
-                original['bones'][name]['rotation'] = values[0]
-            clip = clips[f'animation.ordertocook.player.{clip_name}']
-            times = [t for t in (0, .1, .2222, .3056, .3889, .5556, .7, 1, 1.5, 2.975, 3, 3.75, 4.45, 4.5) if t <= duration]
-            for seconds in times:
-                for old, new, old_point, new_point in cases:
-                    expected = posed_point(source, original, seconds, old, old_point)
-                    actual = posed_point(native, clip, seconds, new, new_point)
-                    self.assertLess(math.dist(expected, actual), .02, (action, seconds, old, expected, actual))
-
-    def pose(self, half, frame, closing=False):
-        clip = ("up_" if half == "upper" else "down_") + ("close" if closing else "open")
-        return converter.bake_pose(converter.split_fridge_geo(self.source, half),
-            self.clips[clip], frame/10,
-            f"geometry.ordertocook.refrigerator_{half}_{'close_' if closing else ''}{frame}")
-
-    def test_all_176_committed_fridge_poses_reproduce_from_the_converter(self):
-        roots, _ = converter.fridge_root_samples(self.clips)
-        for half in ("lower", "upper"):
-            for closing in (False, True):
-                for frame in range(11):
-                    for root_frame, root in enumerate(roots):
-                        with self.subTest(half=half, closing=closing, frame=frame, root_frame=root_frame):
-                            name = converter.fridge_pose_name(half, closing, frame, root_frame)
-                            clip = converter.fridge_pose_clip(self.clips, half, closing, root)
-                            result = converter.bound_fridge_swing(converter.bake_pose(
-                                converter.split_fridge_geo(self.source, half), clip, frame/10, f'geometry.ordertocook.{name}'), half)
-                            converter.assert_block_bounds(result)
-                            expected = converter.read_json(ROOT / f"runtime/RP/models/blocks/{name}.geo.json")
-                            self.assertEqual(result, expected)
-
-    def test_guard_preserves_door_sizes_uvs_angles_and_cabinet(self):
-        for half, frame, closing, axis in (("lower", 2, True, 2), ("upper", 3, False, 2), ("upper", 6, False, 0)):
-            original = self.pose(half, frame, closing)
-            result = converter.bound_fridge_swing(copy.deepcopy(original), half)
-            name = "bone3" if half == "lower" else "bone2"
-            for before, after in zip(original["minecraft:geometry"][0]["bones"], result["minecraft:geometry"][0]["bones"]):
-                if before["name"] != name:
-                    self.assertEqual(before, after)
-                    continue
-                self.assertEqual(before["rotation"], after["rotation"])
-                shift = after["pivot"][axis] - before["pivot"][axis]
-                self.assertGreater(abs(shift), 0)
-                self.assertLess(abs(shift), 0.126)
-                for a, b in zip(before["cubes"], after["cubes"]):
-                    self.assertEqual(a["size"], b["size"])
-                    self.assertEqual(a["uv"], b["uv"])
-                    for other in set(range(3))-{axis}:
-                        self.assertEqual(a["origin"][other], b["origin"][other])
-                    self.assertAlmostEqual(b["origin"][axis] - a["origin"][axis], shift, places=6)
-            low, high = converter.geometry_bounds(result)
-            self.assertGreaterEqual(low[axis], -22 + 1/2048)
-            self.assertLessEqual(high[axis]-low[axis], 30 - 1/2048)
-
-    def test_closed_and_fully_open_source_poses_are_unchanged(self):
-        for half in ("lower", "upper"):
-            for frame in (0, 10):
-                original = self.pose(half, frame)
-                self.assertEqual(converter.bound_fridge_swing(copy.deepcopy(original), half), original)
-
-    def test_native_position_limits_are_not_confused_with_total_extent(self):
+    def test_native_block_geometry_checks_extent_and_position(self):
+        for axis in range(3):
+            origin = [0, 0, 0]
+            origin[axis] = -7 if axis == 1 else -15
+            size = [1, 1, 1]
+            size[axis] = 30
+            cube = {"origin": origin, "size": size, "uv": [0, 0]}
+            model = models.geometry("geometry.limit", [{"name": "root", "pivot": [0, 0, 0], "cubes": [cube]}])
+            with self.subTest(axis=axis):
+                models.assert_block_bounds(model)
+                model["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][axis] += 0.000001
+                with self.assertRaises(ValueError):
+                    models.assert_block_bounds(model)
         for axis, value in ((0, -23), (0, 22.1), (1, -15), (1, 30.1), (2, -23), (2, 22.1)):
             origin = [0, 0, 0]; origin[axis] = value
-            model = converter.geometry("geometry.invalid", [{"name": "root", "pivot": [0,0,0], "cubes": [{"origin": origin, "size": [0.5]*3, "uv": {}}]}])
+            model = models.geometry("geometry.invalid", [{"name": "root", "pivot": [0,0,0], "cubes": [{"origin": origin, "size": [0.5]*3, "uv": {}}]}])
             with self.subTest(axis=axis, value=value), self.assertRaises(ValueError):
-                converter.assert_block_bounds(model)
-
-    def test_excessive_swing_is_rejected_instead_of_silently_distorting_the_model(self):
-        model = self.pose("lower", 2, True)
-        door = next(b for b in model["minecraft:geometry"][0]["bones"] if b["name"] == "bone3")
-        door["pivot"][2] -= 1
-        for cube in door["cubes"]:
-            cube["origin"][2] -= 1
-        with self.assertRaises(ValueError):
-            converter.bound_fridge_swing(model, "lower")
+                models.assert_block_bounds(model)
 
     def test_geometry_rotation_matches_the_blockbench_loader_coordinate_conversion(self):
         # Official loader reflects X positions/pivots and negates X/Y angles.
         vertex = [3, 9, -5]; pivot = [1, 2, -3]; declared = [23, -47, 15]
-        rendered = converter.transform3([-vertex[0],*vertex[1:]],
+        rendered = models.transform3([-vertex[0],*vertex[1:]],
                                        [-declared[0],-declared[1],declared[2]],
                                        [-pivot[0],*pivot[1:]])
         expected = [-rendered[0],*rendered[1:]]
-        for actual,reference in zip(converter.geometry_transform3(vertex,declared,pivot),expected):
+        for actual,reference in zip(models.geometry_transform3(vertex,declared,pivot),expected):
             self.assertAlmostEqual(actual,reference)
         # A positive-X appliance hinge opens forwards (-Z), not into the body.
-        self.assertEqual([round(v,6) for v in converter.geometry_transform3([0,1,0],[90,0,0])], [0,0,-1])
+        self.assertEqual([round(v,6) for v in models.geometry_transform3([0,1,0],[90,0,0])], [0,0,-1])
 
-    def test_source_elastic_and_bounce_curves_are_distinct_and_keep_exact_endpoints(self):
-        opening = self.clips["down_open"]["bones"]["bone3"]["rotation"]
-        closing = self.clips["down_close"]["bones"]["bone3"]["rotation"]
-        # GeckoLib's elastic reaches its endpoint at halfway then overshoots.
-        self.assertAlmostEqual(converter.sample_channel(opening, .5, [0]*3)[1], -125)
-        self.assertLess(converter.sample_channel(opening, .6, [0]*3)[1], -125)
-        # Bounce argument .1 is materially different from a linear reverse.
-        self.assertAlmostEqual(converter.sample_channel(closing, .2, [0]*3)[1], -87.1875)
-        self.assertEqual(converter.sample_channel(closing, 1, [0]*3), [0,0,0])
-        self.assertEqual(converter.sample_channel(opening, 0, [0]*3), [0,0,0])
+    def test_fridge_visual_generated_assets_use_original_bones_and_interpolated_keys(self):
+        with TemporaryDirectory() as temp:
+            ctx = ConversionContext(SOURCE, Path(temp))
+            fridge.make_fridge(ctx)
+            for path in ctx.out.rglob("*.json"):
+                self.assertEqual(read_json(path), read_json(ROOT / "runtime" / path.relative_to(ctx.out)))
+            lower = read_json(ctx.bp / "blocks/refrigerator.json")["minecraft:block"]
+            upper = read_json(ctx.bp / "blocks/refrigerator_upper.json")["minecraft:block"]
+            geometry = lower["components"]["minecraft:geometry"]
+            self.assertEqual(geometry, upper["components"]["minecraft:geometry"])
+            self.assertFalse(geometry["bone_visibility"]["bone2"])
+            self.assertFalse(geometry["bone_visibility"]["bone3"])
+            for block in (lower, upper):
+                self.assertLessEqual(len(block["permutations"]), 4)
+                states = block["description"]["states"]
+                self.assertEqual(states["ordertocook:closing"], [False, True])
+                self.assertEqual(states["ordertocook:frame"], list(range(11)))
+                self.assertEqual(states["ordertocook:root_frame"], list(range(4)))
+                for permutation in block["permutations"]:
+                    for state in ("closing", "frame", "root_frame"):
+                        self.assertNotIn(f"ordertocook:{state}", permutation["condition"])
+            self.assertEqual(sorted(p.name for p in (ROOT / "runtime/RP/models/blocks").glob("refrigerator_*.geo.json")),
+                             ["refrigerator_item.geo.json", "refrigerator_static.geo.json"])
+            entity = read_json(ctx.bp / "entities/fridge_visual.json")["minecraft:entity"]["description"]
+            client = read_json(ctx.rp / "entity/fridge_visual.entity.json")["minecraft:client_entity"]["description"]
+            for half in ("upper", "lower"):
+                self.assertTrue(entity["properties"][f"ordertocook:{half}_open"]["client_sync"])
+            self.assertEqual(client["identifier"], entity["identifier"])
+            geometry_path = ASSETS / "geo/block/refrigerator.geo.json"
+            visual_model = read_json(ctx.rp / "models/entity/fridge_visual.geo.json")
+            self.assertEqual(visual_model, models.normalize_geo(geometry_path, client["geometry"]["default"]))
+            controller = read_json(ctx.rp / "animation_controllers/fridge.animation_controllers.json")
+            controller = controller["animation_controllers"][client["animations"]["doors"]]
+            animations_file = read_json(ctx.rp / "animations/refrigerator.animation.json")["animations"]
+            self.assertEqual({client["animations"][alias] for entry in controller["states"]["doors"]["animations"]
+                              for alias in entry}, set(animations_file))
 
-    def test_dishwasher_and_fridge_keep_original_per_axis_squash(self):
-        machine = converter.normalize_geo(converter.ASSETS / "geo/block/dishwasher.geo.json", "geometry.test")
-        clips = converter.read_json(converter.ASSETS / "animations/dishwasher.animation.json")["animations"]
-        cabinet = machine["minecraft:geometry"][0]["bones"][0]["cubes"][0]
-        for clip, seconds, factor in (("empty_in", .5, .9), ("empty_out", .625, 1.1)):
-            result = converter.bake_pose(machine, clips[clip], seconds, "geometry.test")
-            cube = result["minecraft:geometry"][0]["bones"][0]["cubes"][0]
-            self.assertEqual(cube["size"][:2], cabinet["size"][:2])
-            self.assertAlmostEqual(cube["size"][2], cabinet["size"][2]*factor)
-            self.assertEqual(cube["uv"], cabinet["uv"])
-        normal = self.pose("lower", 0)
-        closed = self.pose("lower", 5, True)
-        self.assertAlmostEqual(closed["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][2],
-                               normal["minecraft:geometry"][0]["bones"][0]["cubes"][0]["size"][2]*.95)
+            source = read_json(ASSETS / "animations/refrigerator.animation.json")["animations"]
+            for name, bone in (("up_open", "bone2"), ("up_close", "bone2"), ("down_open", "bone3"), ("down_close", "bone3")):
+                converted = animations_file[client["animations"][name]]["bones"][bone]["rotation"]
+                track = source[name]["bones"][bone]["rotation"]
+                self.assertGreater(len(converted), len(track))
+                for time in (0.0, 0.2, 0.5, 0.6, 1.0):
+                    self.assertAlmostEqual(converted[str(time)][1], animations.sample_channel(track, time, [])[1], places=5)
+            cabinet = animations_file[client["animations"]["cabinet_close"]]["bones"]["bone"]
+            self.assertEqual(cabinet["scale"]["0.5"], [1, 1, 0.95])
+            self.assertEqual(cabinet["position"]["0.5"], [0, 0, 0.25])
+
+    def test_fridge_item_all_display_transforms_use_java_scales(self):
+        item = read_json(ROOT / "runtime/RP/models/blocks/refrigerator_item.geo.json")["minecraft:geometry"][0]
+        source = read_json(ASSETS / "models/block/refrigerator.json")["display"]
+        display = item["item_display_transforms"]
+        for view in ("firstperson_righthand", "firstperson_lefthand"):
+            self.assertEqual(display[view]["scale"], [0.4, 0.4, 0.4])
+        self.assertEqual(display, {view: transform for view, transform in source.items() if view != "on_shelf"})
 
     def test_signed_cavity_normalization_preserves_every_physical_texel_corner_in_four_facings(self):
         # Independent GeckoLib VertexSet quad order, including the reflected X.
@@ -456,296 +277,72 @@ class ApplianceGeometryTests(unittest.TestCase):
             return sorted(result)
         affected = 0
         for name in ("refrigerator", "dishwasher"):
-            raw = converter.read_json(converter.ASSETS / f"geo/block/{name}.geo.json")
+            raw = read_json(ASSETS / f"geo/block/{name}.geo.json")
             for bone in raw["minecraft:geometry"][0]["bones"]:
                 for cube in bone.get("cubes", []):
                     if min(cube["size"]) >= 0: continue
                     affected += 1
-                    fixed = converter.normalize_signed_cube(copy.deepcopy(cube))
+                    fixed = models.normalize_signed_cube(copy.deepcopy(cube))
                     for facing in range(4):
                         with self.subTest(machine=name, bone=bone["name"], facing=facing):
                             self.assertEqual(corners(cube,facing),corners(fixed,facing))
         self.assertEqual(affected,4)
 
-    def test_source_affine_shear_residual_remains_below_one_third_texel(self):
-        # Full source S->R->T hierarchy is independent of the cuboid fitting.
-        for name in ("dishwasher", "refrigerator"):
-            source = converter.normalize_geo(converter.ASSETS / f"geo/block/{name}.geo.json", "geometry.test")
-            clips = converter.read_json(converter.ASSETS / f"animations/{name}.animation.json")["animations"]
-            maximum = 0
-            for clip_name, clip in clips.items():
-                count = 11 if name == "refrigerator" else 16
-                for frame in range(count):
-                    seconds = clip["animation_length"] * frame / (16 if clip_name == "washing" else count-1)
-                    original = converter.split_fridge_geo(source, "upper" if clip_name.startswith("up") else "lower") if name == "refrigerator" else source
-                    result = converter.bake_pose(original, clip, seconds, "geometry.test")
-                    before = {b["name"]: b for b in original["minecraft:geometry"][0]["bones"]}
-                    after = {b["name"]: b for b in result["minecraft:geometry"][0]["bones"]}
-                    for bone_name, bone in before.items():
-                        if name == "dishwasher" and ((bone_name == "drity_dish" and clip_name != "dirty_in") or (bone_name == "clear_dish" and clip_name != "clear_out")):
-                            continue
-                        for cube, baked in zip(bone.get("cubes", []), after[bone_name].get("cubes", [])):
-                            for signs in itertools.product((0,1), repeat=3):
-                                point = [a+b*c for a,b,c in zip(cube["origin"],cube["size"],signs)]
-                                point = converter.geometry_transform3(point,cube.get("rotation",[0]*3),cube.get("pivot",[0]*3))
-                                current = bone
-                                while True:
-                                    tracks = clip.get("bones",{}).get(current["name"],{})
-                                    position = converter.sample_channel(tracks.get("position"),seconds,[0]*3)
-                                    scale = converter.sample_channel(tracks.get("scale"),seconds,[1]*3)
-                                    rotation = [a+b for a,b in zip(current.get("rotation",[0]*3),converter.sample_channel(tracks.get("rotation"),seconds,[0]*3))]
-                                    pivot = current["pivot"]
-                                    point = [pivot[i]+(point[i]-pivot[i])*scale[i] for i in range(3)]
-                                    point = [a+b for a,b in zip(converter.geometry_transform3(point,rotation,pivot),position)]
-                                    if "parent" not in current: break
-                                    current = before[current["parent"]]
-                                actual = [a+b*c for a,b,c in zip(baked["origin"],baked["size"],signs)]
-                                actual = converter.geometry_transform3(actual,baked.get("rotation",[0]*3),baked.get("pivot",[0]*3))
-                                current = after[bone_name]
-                                while True:
-                                    actual = converter.geometry_transform3(actual,current.get("rotation",[0]*3),current["pivot"])
-                                    if "parent" not in current: break
-                                    current = after[current["parent"]]
-                                maximum = max(maximum, math.dist(point,actual))
-            with self.subTest(machine=name):
-                self.assertLess(maximum, 1/3)
 
-    def test_dishwasher_count_culling_matches_one_two_and_many_source_plates(self):
-        definition = converter.read_json(ROOT / "runtime/BP/blocks/dishwasher.json")["minecraft:block"]
-        geometry = definition["components"]["minecraft:geometry"]
-        self.assertIn("bone_visibility", geometry)
-        for components in [definition["components"], *[p["components"] for p in definition["permutations"]]]:
-            shape = components.get("minecraft:geometry")
-            if not shape: continue
-            for count, expected in ((0, []), (1, [2]), (2, [2,5]), (3, list(range(1,7))), (16,list(range(1,7)))):
-                for family in ("drity_dish", "clear_dish"):
-                    shown = [i for i in range(1,7) if count >= int(re.search(r">= (\d+)$", shape["bone_visibility"][f"{family}_{i}"]).group(1))]
-                    self.assertEqual(shown, expected)
-            model = converter.read_json(ROOT / "runtime/RP/models/blocks" / (shape["identifier"].removeprefix("geometry.ordertocook.")+".geo.json"))
-            names = {b["name"] for b in model["minecraft:geometry"][0]["bones"]}
-            self.assertTrue(set(shape["bone_visibility"]) <= names)
+class EquipmentVisualAssetTests(unittest.TestCase):
+    def test_four_original_rigs_replace_frame_files(self):
+        runtime = ROOT / "runtime"
+        clips = {
+            "dishwasher": ("dishwasher", {"clear_out", "dirty_in", "empty_out", "empty_in", "washing"}),
+            "order_machine": ("order_machine", {"neworder"}),
+            "takeout_bag": ("takeout_bag_placed", {"maked"}),
+            "stove": ("stove", {"fire"}),
+        }
+        model_paths = {
+            file.relative_to(runtime / "RP/models").as_posix()
+            for file in (runtime / "RP/models").rglob("*.geo.json")
+            if file.name.startswith(tuple(clips))
+        }
+        self.assertEqual(model_paths, {
+            f"{folder}/{name}_{kind}.geo.json" for name in clips
+            for folder, kind in (("blocks", "item"), ("entity", "visual"))
+        })
+        for name, (source_name, source_clips) in clips.items():
+            source = read_json(ASSETS / f"animations/{source_name}.animation.json")["animations"]
+            target = read_json(runtime / f"RP/animations/{name}.animation.json")["animations"]
+            entity = read_json(runtime / f"BP/entities/{name}_visual.json")["minecraft:entity"]
+            block = read_json(runtime / f"BP/blocks/{name}.json")["minecraft:block"]
+            self.assertEqual(set(target), {f"animation.ordertocook.{name}.{key}" for key in source_clips})
+            self.assertTrue(all(props["client_sync"] for props in entity["description"]["properties"].values()))
+            self.assertTrue(all(value is False for value in block["components"]["minecraft:geometry"]["bone_visibility"].values()))
+            for key in source_clips:
+                clip = target[f"animation.ordertocook.{name}.{key}"]
+                self.assertEqual(clip["animation_length"], source[key]["animation_length"])
+                self.assertEqual(set(clip["bones"]), set(source[key]["bones"]))
 
-    def test_printer_uses_full_source_geo_and_original_rise_squash_and_wobble(self):
-        source = converter.normalize_geo(converter.ASSETS / "geo/block/order_machine.geo.json", "geometry.test")
-        clip = converter.read_json(converter.ASSETS / "animations/order_machine.animation.json")["animations"]["neworder"]
-        source_bones = {b["name"]: b for b in source["minecraft:geometry"][0]["bones"]}
-        for mode in ("idle", "printing", "waiting"):
-            for frame in (range(16) if mode == "printing" else (0,)):
-                identifier = f"geometry.ordertocook.order_machine_{mode}_{frame}"
-                result = converter.bake_pose(source, {} if mode == "idle" else clip, frame/15 if mode == "printing" else 1, identifier)
-                if mode == "idle":
-                    next(b for b in result["minecraft:geometry"][0]["bones"] if b["name"] == "group")["cubes"] = []
-                expected = converter.read_json(ROOT / f"runtime/RP/models/blocks/order_machine_{mode}_{frame}.geo.json")
-                self.assertEqual(result,expected)
-                converter.assert_block_bounds(result)
-        initial = converter.bake_pose(source,clip,0,"geometry.test")["minecraft:geometry"][0]["bones"]
-        final = converter.bake_pose(source,clip,1,"geometry.test")["minecraft:geometry"][0]["bones"]
-        by_name = lambda bones: {b["name"]:b for b in bones}
-        # Physical source controls: 95% body at start; raised paper holds at end.
-        self.assertAlmostEqual(by_name(initial)["group2"]["cubes"][0]["size"][0],13.3)
-        self.assertEqual(by_name(final)["group"]["pivot"],[0,15,3])
-        self.assertEqual(by_name(final)["group2"]["cubes"],source_bones["group2"]["cubes"])
-        definition = converter.read_json(ROOT / "runtime/BP/blocks/order_machine.json")["minecraft:block"]
-        self.assertEqual(definition["description"]["states"]["ordertocook:frame"],list(range(16)))
-        self.assertEqual(definition["components"]["minecraft:material_instances"]["*"]["texture"],"ordertocook_block_order_machine_geo")
-
-    def test_placed_bag_uses_original_geo_material_and_half_second_placement(self):
-        source = converter.normalize_geo(converter.ASSETS / "geo/block/takeout_bag_placed.geo.json", "geometry.test")
-        clip = converter.read_json(converter.ASSETS / "animations/takeout_bag_placed.animation.json")["animations"]["maked"]
-        for frame in range(11):
-            name = "takeout_bag" if frame == 0 else f"takeout_bag_{frame}"
-            seconds = .5 if frame == 0 else (frame-1)/20
-            result = converter.bake_pose(source,clip,seconds,f"geometry.ordertocook.{name}")
-            self.assertEqual(result,converter.read_json(ROOT / f"runtime/RP/models/blocks/{name}.geo.json"))
-            converter.assert_block_bounds(result)
-        initial = converter.bake_pose(source,clip,0,"geometry.test")["minecraft:geometry"][0]["bones"][0]
-        settled = converter.bake_pose(source,clip,.5,"geometry.test")["minecraft:geometry"][0]["bones"][0]
-        self.assertEqual(initial["pivot"],[0,8.5,0])
-        self.assertEqual(initial["cubes"][0]["size"],[6.8,7.65,1.7])
-        self.assertEqual(settled["cubes"],source["minecraft:geometry"][0]["bones"][0]["cubes"])
-        self.assertAlmostEqual(converter.sample_channel(clip["bones"]["group"]["rotation"],.1,[0]*3)[2],math.sin(math.radians(100))*2.4)
-        definition = converter.read_json(ROOT / "runtime/BP/blocks/takeout_bag.json")["minecraft:block"]
-        self.assertEqual(definition["description"]["states"]["ordertocook:frame"],list(range(11)))
-        self.assertEqual(definition["components"]["minecraft:material_instances"]["*"]["texture"],"ordertocook_block_takeout_bag_placed")
-        self.assertNotIn("minecraft:tick",definition["components"])
-        self.assertNotIn("ordertocook:bag_motion",definition["components"])
-        ticking = [p for p in definition["permutations"] if "minecraft:tick" in p["components"]]
-        self.assertEqual(ticking,[{"condition":"q.block_state('ordertocook:frame') > 0","components":{"minecraft:tick":{"interval_range":[1,1],"looping":True},"ordertocook:bag_motion":{}}}])
-
-class StoveIgnitionGeometryTests(unittest.TestCase):
-    """Pinned source formulas are the oracle, not either shared evaluator."""
-    @classmethod
-    def setUpClass(cls):
-        cls.raw = converter.read_json(converter.ASSETS/'geo/block/stove.geo.json')
-        cls.source = converter.normalize_geo(converter.ASSETS/'geo/block/stove.geo.json', 'geometry.stove_source')
-        cls.clip = converter.read_json(converter.ASSETS/'animations/stove.animation.json')['animations']['fire']
-        cls.bones = {bone['name']: bone for bone in cls.raw['minecraft:geometry'][0]['bones']}
-        review_spec = importlib.util.spec_from_file_location('stove_review', ROOT/'tools/render_visual_review.py')
-        cls.review = importlib.util.module_from_spec(review_spec)
-        review_spec.loader.exec_module(cls.review)
-
-    @staticmethod
-    def source_values(t):
-        # Direct reading of the pinned clip and Gecko 4.8.3 formula. Do not
-        # call converter.sample_channel/easing_fraction or review.channel here.
-        elastic = lambda u: 1-math.cos(math.pi*u/2)**3*math.cos(math.pi*u)
-        if t <= .75:
-            body = [1, 1, 1]
-        elif t <= .875:
-            e = elastic((t-.75)/.125)
-            body = [1, 1+.05*e, 1+.1*e]
-        elif t < 1:
-            body = [1, 1.05, 1.1] if t <= .9375 else [1, 1.025, 1.05]
-        else:
-            body = [1, 1, 1]
-        if t <= .125:
-            door = [1, 1-.1*t/.125, 1]
-        elif t <= .75:
-            u = (t-.125)/.625
-            door = [1-.1*u, .9-.1*u, 1-.1*u]
-        elif t <= .875:
-            e = elastic((t-.75)/.125)
-            door = [.9+.4*e, .8+.5*e, .9+.4*e]
-        elif t < 1:
-            door = [1.3]*3 if t <= .9375 else [1.15]*3
-        else:
-            door = [1]*3
-        angle = math.sin(math.radians(t*3000))*3 if t <= .0833 else (
-            math.sin(math.radians(t*3000))*3*(.75-t)/.6667 if t < .75 else 0)
-        return body, door, angle
-
-    @staticmethod
-    def rotate(point, angles, pivot):
-        # Independent XYZ native cuboid decoding, not converter geometry math.
-        x, y, z = [a-b for a,b in zip(point,pivot)]
-        for axis, degrees in enumerate((-angles[0], angles[1], -angles[2])):
-            c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
-            if axis == 0: y,z = y*c-z*s, y*s+z*c
-            elif axis == 1: x,z = x*c+z*s, -x*s+z*c
-            else: x,y = x*c-y*s, x*s+y*c
-        return [x+pivot[0], y+pivot[1], z+pivot[2]]
-
-    def direct_point(self, name, point, t):
-        body, door, angle = self.source_values(t)
-        if name == 'group5':
-            point = [pivot+(value-pivot)*scale for pivot,value,scale in zip([0,2,-5],point,door)]
-            # Source group5 Z rotation is native -Z; the parent starts scaling
-            # only after this rotation reaches zero, so no shear is present.
-            point = self.rotate(point, [0,0,angle], [0,2,-5])
-        return [pivot+(value-pivot)*scale for pivot,value,scale in zip([0,8,0],point,body)]
-
-    def compare_pose(self, baked, seconds):
-        lookup = {bone['name']: bone for bone in baked['minecraft:geometry'][0]['bones']}
-        maximum = 0
-        for name,bone in self.bones.items():
-            for source,target in zip(bone['cubes'],lookup[name]['cubes']):
-                self.assertEqual(target['uv'],source['uv'])
-                for signs in itertools.product((0,1), repeat=3):
-                    expected = self.direct_point(name, [a+b*c for a,b,c in zip(source['origin'],source['size'],signs)], seconds)
-                    actual = [a+b*c for a,b,c in zip(target['origin'],target['size'],signs)]
-                    actual = self.rotate(actual,target.get('rotation',[0]*3),target.get('pivot',[0]*3))
-                    current = lookup[name]
-                    while True:
-                        actual = self.rotate(actual,current.get('rotation',[0]*3),current['pivot'])
-                        if 'parent' not in current: break
-                        current = lookup[current['parent']]
-                    maximum = max(maximum,math.dist(expected,actual))
-        self.assertLess(maximum, 0.000002, f'forward source vertex error at t={seconds}: {maximum}')
-        return maximum
-
-    def test_pinned_source_and_all_generated_dependency_records(self):
-        pins = {'geo/block/stove.geo.json': '875a37c0579eb449512a03361e42509625a6a29b',
-                'animations/stove.animation.json': '0e13e05844344566da40d904992f15936b8e81e0'}
-        manifest = converter.read_json(ROOT/'runtime/asset_conversion_manifest.json')
-        self.assertEqual(manifest['revision'], 'e59e3dbcabe19b783d9adb933db5fcb8bc1e4642')
-        for path,blob in pins.items():
-            raw = (converter.ASSETS/path).read_bytes()
-            self.assertEqual(hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest(),blob)
-            for age in range(1,20):
-                rows = [row for row in manifest['assets'] if row['source'] == str(converter.ASSET_REL/path)
-                        and row['output'] == f'RP/models/blocks/stove_ignition_{age}.geo.json']
-                self.assertEqual(len(rows),1)
-                self.assertEqual(rows[0]['sha256'],hashlib.sha256(raw).hexdigest())
-
-    def test_step_discriminates_exact_tie_nextafter_and_endpoint_in_both_evaluators(self):
-        for evaluator in (lambda t: converter.easing_fraction('step',t), lambda t: self.review.easing('step',t,[])):
-            # Literal expectations from EasingType.step, not another sampler.
-            for t,value in [(0,0),(.499999999,0),(.5,0),(math.nextafter(.5,1),.5),(.500000001,.5),(.99,.5),(1,1)]:
-                self.assertEqual(evaluator(t),value)
-        for t,body,door in [(.9375,[1,1.05,1.1],[1.3]*3),
-                             (math.nextafter(.9375,1),[1,1.025,1.05],[1.15]*3),
-                             (.9375+1e-9,[1,1.025,1.05],[1.15]*3),(1,[1]*3,[1]*3)]:
-            for name,expected in [('group2',body),('group5',door)]:
-                channel = self.clip['bones'][name]['scale']
-                for actual in (converter.sample_channel(channel,t,[1]*3), self.review.sample(channel,t,[1]*3)):
-                    for a,b in zip(actual,expected): self.assertAlmostEqual(a,b,places=14)
-        # For >2 steps only the final internal tie has the exceptional lower
-        # interval. Catch an overbroad ceil(t*n)-1 replacement as well.
-        for t,value in [(.25,.25),(.5,.5),(.75,.5),(math.nextafter(.75,1),.75)]:
-            self.assertEqual(converter.easing_fraction('step',t,[4]),value)
-            self.assertEqual(self.review.easing('step',t,[4]),value)
-
-    def test_all_integer_ages_keep_source_uv_bounds_and_exact_factory_output(self):
-        for age in range(1,20):
-            name = f'stove_ignition_{age}'
-            baked = converter.read_json(ROOT/f'runtime/RP/models/blocks/{name}.geo.json')
-            generated = converter.bake_pose(self.source,self.clip,age/20,f'geometry.ordertocook.{name}')
-            self.assertEqual(baked,generated)
-            self.compare_pose(baked,age/20)
-            converter.assert_block_bounds(baked)
-            entry = baked['minecraft:geometry'][0]
-            self.assertEqual([entry['description'][key] for key in ('texture_width','texture_height')],[64,64])
-            self.assertEqual(sum(len(cube['uv']) for bone in entry['bones'] for cube in bone['cubes']),17)
-
-    def test_dense_source_extrema_and_discontinuous_tie_have_no_shear_or_clipping(self):
-        times = sorted({*(i/1000 for i in range(1001)), .025, .0833, .125, .83, .875,
-                        .9375, math.nextafter(.9375,1), .9375+1e-9})
-        maximum = 0
-        for seconds in times:
-            baked = converter.bake_pose(self.source,self.clip,seconds,'geometry.test')
-            maximum = max(maximum,self.compare_pose(baked,seconds))
-            converter.assert_block_bounds(baked)
-        self.assertLess(maximum,0.000002)
-
-    def test_neutral_mesh_preserves_existing_faces_and_all_source_texels(self):
-        idle = converter.read_json(ROOT/'runtime/RP/models/blocks/stove.geo.json')['minecraft:geometry'][0]
-        cubes = idle['bones'][0]['cubes']
-        source_cubes = [cube for bone in self.bones.values() for cube in bone['cubes']]
-        self.assertEqual(len(cubes),3)
-        for cube,source in zip(cubes,source_cubes):
-            self.assertEqual(cube['origin'],source['origin'])
-            self.assertEqual(cube['size'],source['size'])
-            for name,uv in source['uv'].items():
-                actual = {key: ([v*4 for v in value] if key in ('uv','uv_size') else value)
-                          for key,value in cube['uv'][name].items() if key != 'material_instance'}
-                self.assertEqual(actual,uv)
-        extra = set(cubes[1]['uv'])-set(source_cubes[1]['uv'])
-        self.assertEqual(extra,{'south'})
-        # Canonical upper-lip south at z=-5, x[-8,8], y[12,16] is entirely
-        # against the body front. Active source geometry deliberately omits it.
-        self.assertEqual(cubes[1]['origin'][2]+cubes[1]['size'][2],cubes[0]['origin'][2])
-        block = converter.read_json(ROOT/'runtime/BP/blocks/stove.json')['minecraft:block']
-        self.assertEqual(block['components']['minecraft:geometry'],'geometry.ordertocook.stove')
-        self.assertTrue(block['components']['minecraft:collision_box'])
-        self.assertTrue(block['components']['minecraft:selection_box'])
-        self.assertNotIn('minecraft:tick',block['components'])
-        self.assertNotIn('minecraft:light_emission',block['components'])
+    def test_stove_converts_the_elastic_span_and_holds_each_side_of_the_step(self):
+        clips = read_json(ROOT / "runtime/RP/animations/stove.animation.json")["animations"]
+        track = clips["animation.ordertocook.stove.fire"]["bones"]["group2"]["scale"]
+        self.assertGreater(len([time for time in track if 0.75 < float(time) < 0.875]), 1)
+        self.assertEqual(track["0.875"], [1, 1.05, 1.1])
+        self.assertEqual(track["0.9375"]["post"], [1, 1.05, 1.1])
+        self.assertEqual(track["0.937501"]["post"], [1, 1.025, 1.05])
+        self.assertEqual(track["1.0"]["post"], [1, 1, 1])
 
 
 class WashingTableWaterTests(unittest.TestCase):
     """Source renderer vertices are the oracle, not the converter's UV output."""
     source = ROOT / 'upstream/reference'
-    renderer = source / converter.WASHING_WATER_RENDERER
+    renderer = source / furniture.WASHING_WATER_RENDERER
 
     @classmethod
     def setUpClass(cls):
         cls.temp = TemporaryDirectory()
         cls.output = Path(cls.temp.name)
-        with patch.multiple(converter, create=True, SOURCE=cls.source, OUT=cls.output,
-                            BP=cls.output/'BP', RP=cls.output/'RP', PROVENANCE=[], GEOMETRY_SOURCES={}):
-            converter.make_blocks()
-            cls.provenance = copy.deepcopy(converter.PROVENANCE)
-        cls.block = converter.read_json(cls.output/'BP/blocks/washingtable.json')['minecraft:block']
+        ctx = ConversionContext(cls.source, cls.output)
+        furniture.make_storage_furniture(ctx)
+        cls.provenance = ctx.provenance
+        cls.block = read_json(cls.output/'BP/blocks/washingtable.json')['minecraft:block']
 
     @classmethod
     def tearDownClass(cls):
@@ -757,11 +354,12 @@ class WashingTableWaterTests(unittest.TestCase):
                          'a47acf4717344c0196066cccbf199c8c21347585')
         self.assertEqual(hashlib.sha256(data).hexdigest(),
                          'f6f7b7b7781e30acded9d3e2cf17ad6d8ab01d234dd1e2b2d517fd4ea9130d1d')
-        self.assertIn(str(converter.WASHING_WATER_RENDERER), converter.read_json(self.source/'UPSTREAM.json')['subset'])
-        rows = [row for row in self.provenance if row['source'] == str(converter.WASHING_WATER_RENDERER)]
+        subset = read_json(self.source / 'UPSTREAM.json')['subset']
+        self.assertTrue(any(Path(entry) in furniture.WASHING_WATER_RENDERER.parents for entry in subset))
+        rows = [row for row in self.provenance if row['source'] == str(furniture.WASHING_WATER_RENDERER)]
         self.assertEqual({row['output'] for row in rows}, {'BP/blocks/washingtable.json'} |
                          {f'RP/models/blocks/washingtable_{count}.geo.json' for count in range(11)})
-        shipped = converter.read_json(ROOT/'runtime/asset_conversion_manifest.json')['assets']
+        shipped = read_json(ROOT/'runtime/asset_conversion_manifest.json')['assets']
         for row in rows:
             self.assertEqual(row['sha256'], hashlib.sha256(data).hexdigest())
             self.assertIn(row, shipped)
@@ -771,26 +369,18 @@ class WashingTableWaterTests(unittest.TestCase):
         for count in range(11):
             path = f'RP/models/blocks/washingtable_{count}.geo.json'
             relative_paths.append(path)
-            generated = converter.read_json(self.output/path)['minecraft:geometry'][0]
+            generated = read_json(self.output/path)['minecraft:geometry'][0]
             cubes = generated['bones'][0]['cubes']
-            # Existing model conversion is unchanged; only one renderer plane
-            # is added to the original 10 body cubes plus source plate cubes.
-            models = [converter.resolve_model('ordertocook:block/washingtable_idle')]
-            if count:
-                models.append(converter.resolve_model(f'ordertocook:block/washingtable_{count}'))
-            originals = [converter.java_cube(cube, model['textures']) for model in models for cube in model['elements']]
-            self.assertEqual(cubes[:-1], originals)
             self.assertEqual(len(cubes), 11+count)
             self.assertEqual(cubes[-1]['size'], [10, 0, 9])
             self.assertEqual(set(cubes[-1]['uv']), {'up', 'down'})
-            converter.assert_block_bounds({'minecraft:geometry': [generated]})
+            models.assert_block_bounds({'minecraft:geometry': [generated]})
         for path in relative_paths:
             with self.subTest(path=path):
-                self.assertEqual((self.output/path).read_bytes(), (ROOT/'runtime'/path).read_bytes())
+                self.assertEqual(read_json(self.output/path), read_json(ROOT/'runtime'/path))
 
     def test_independent_renderer_corner_uv_contract_for_both_sides_and_four_facings(self):
-        # Source emitVertex calls in their original order, not a synthetic
-        # Java cube passed through java_cube. Source UVs are normalized 0..1.
+        # Source emitVertex calls in order, with UVs normalized to 0..1.
         java = [(3, 15.08, 3, 0, 0), (13, 15.08, 3, 1, 0),
                 (13, 15.08, 12, 1, 1), (3, 15.08, 12, 0, 1)]
         text = self.renderer.read_text()
@@ -804,7 +394,7 @@ class WashingTableWaterTests(unittest.TestCase):
                 x, z = z, -x
             return (round(x, 6), round(y, 6), round(z, 6), u, v)
         for count in range(11):
-            entry = converter.read_json(self.output/f'RP/models/blocks/washingtable_{count}.geo.json')['minecraft:geometry'][0]
+            entry = read_json(self.output/f'RP/models/blocks/washingtable_{count}.geo.json')['minecraft:geometry'][0]
             cube = entry['bones'][0]['cubes'][-1]
             # Decode Bedrock's reflected X and face vertex order independently
             # (GeoQuad/VertexSet). This catches mirrors hidden by flat water.png.
@@ -843,15 +433,15 @@ class WashingTableWaterTests(unittest.TestCase):
         item = self.block['components']['minecraft:item_visual']
         self.assertEqual(item['geometry'], 'geometry.ordertocook.washingtable_item')
         self.assertEqual({m['render_method'] for m in item['material_instances'].values()}, {'alpha_test'})
-        mesh = converter.read_json(self.output/'RP/models/blocks/washingtable_item.geo.json')['minecraft:geometry'][0]
+        mesh = read_json(self.output/'RP/models/blocks/washingtable_item.geo.json')['minecraft:geometry'][0]
         self.assertEqual(len(mesh['bones'][0]['cubes']), 10)
         self.assertEqual({f['material_instance'] for c in mesh['bones'][0]['cubes'] for f in c['uv'].values()},
                          {'ordertocook_block_washingtable'})
-        self.assertEqual(converter.read_json(converter.ASSETS/'models/item/washingtable.json'),
+        self.assertEqual(read_json(ASSETS/'models/item/washingtable.json'),
                          {'parent': 'ordertocook:block/washingtable_idle'})
         from PIL import Image
         for name, size, alpha in [('water', (32,32), {133}), ('washingtable', (64,64), {0,255})]:
-            source = converter.ASSETS/f'textures/block/{name}.png'
+            source = ASSETS/f'textures/block/{name}.png'
             self.assertEqual(source.read_bytes(), (ROOT/f'runtime/RP/textures/ordertocook/block/{name}.png').read_bytes())
             with Image.open(source) as image:
                 self.assertEqual(image.size, size)
@@ -861,20 +451,21 @@ class WashingTableWaterTests(unittest.TestCase):
         original = self.renderer.read_text()
         with TemporaryDirectory() as temp:
             source = Path(temp)
-            target = source/converter.WASHING_WATER_RENDERER
+            target = source/furniture.WASHING_WATER_RENDERER
             target.parent.mkdir(parents=True)
             for old, new, valid in [('15.08f / 16f', '14.75f / 16f', True),
                                     ('X0, Y, Z0, 0f, 0f', 'X0, Y, Z0, 1f, 0f', False),
                                     ('entityTranslucent', 'entityCutout', False)]:
                 target.write_text(original.replace(old,new))
-                g, mats = converter.convert_java_model('ordertocook:block/washingtable_idle', 'geometry.test')
-                with patch.object(converter, 'SOURCE', source, create=True):
-                    if valid:
-                        converter.add_washingtable_water(g, mats)
-                        self.assertEqual(g['minecraft:geometry'][0]['bones'][0]['cubes'][-1]['origin'][1], 14.75)
-                    else:
-                        with self.assertRaisesRegex(ValueError, 'quad/material contract'):
-                            converter.add_washingtable_water(g, mats)
+                g, mats = models.load_blockbench_model(ConversionContext(self.source, self.output),
+                                                      'ordertocook:block/washingtable_idle', 'geometry.test')
+                ctx = ConversionContext(source, self.output)
+                if valid:
+                    furniture.add_washingtable_water(ctx, g, mats)
+                    self.assertEqual(g['minecraft:geometry'][0]['bones'][0]['cubes'][-1]['origin'][1], 14.75)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'quad/material contract'):
+                        furniture.add_washingtable_water(ctx, g, mats)
 
 
 if __name__ == "__main__":

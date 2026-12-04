@@ -51,7 +51,7 @@ test('saved unloaded inventory is never replaced by a new empty helper', () => {
   assert.equal(service.getStorage(station), undefined); assert.equal(env.dimension.spawnCount, 0); assert.equal(station.storageId, 'not-loaded-yet');
 });
 
-test('double fridge initialization preserves the 27/54 native inventories without creating helpers', () => {
+test('double fridge initialization preserves the 27/54 native inventories without creating a storage helper', () => {
   const env = makeEnvironment(), service = appliances.createApplianceService(env.ctx);
   const block = place(env, 'ordertocook:refrigerator', undefined, { 'ordertocook:half': 'lower' });
   service.onPlace(block); const station = env.ctx.getStation(block);
@@ -62,7 +62,7 @@ test('double fridge initialization preserves the 27/54 native inventories withou
   assert.equal(upper.permutation.getState('ordertocook:half'), 'upper');
   assert.equal(lowerInventory.size, 54); assert.equal(upperInventory.size, 27);
   assert.equal(block.getComponent('minecraft:inventory').container, lowerInventory); assert.equal(upper.getComponent('minecraft:inventory').container, upperInventory);
-  assert.equal(station.storageId, undefined); assert.equal(env.dimension.spawnCount, 0); assert.equal(service.getStorage(station).getItem(0).amount, 4); assert.equal(env.dimension.drops.length, 0);
+  assert.equal(station.storageId, undefined); assert.equal(env.dimension.getEntities({ type: "ordertocook:storage" }).length, 0); assert.equal(service.getStorage(station).getItem(0).amount, 4); assert.equal(env.dimension.drops.length, 0);
 });
 
 test('three stove lanes cook together after 200 ticks using one fuel supply', () => {
@@ -87,7 +87,8 @@ test('sixteen-plate washer follows 30+80+24 ticks and produces plates once', () 
   const block = place(env, 'ordertocook:dishwasher'); service.onPlace(block); const station = env.ctx.getStation(block);
   player.container.setItem(0, new FakeItem('ordertocook:dirty_plate', 20)); service.onInteract(player, block); service.tick();
   assert.equal(player.container.getItem(0).amount, 4); assert.equal(station.appliance.phase, 2); assert.equal(station.appliance.plates, 16);
-  assert.equal(block.permutation.getState('ordertocook:plates'), 3); assert.equal(block.permutation.getState('ordertocook:plates_high'), undefined);
+  const [actor] = env.dimension.getEntities({ type: 'ordertocook:dishwasher_visual' });
+  assert.equal(actor.getProperty('ordertocook:plates'), 3);
   advance(service, env, 30); assert.equal(station.appliance.phase, 3); advance(service, env, 80); assert.equal(station.appliance.phase, 4);
   advance(service, env, 24); assert.equal(station.appliance.phase, 5);
   player.selectedSlotIndex = 1; // Empty main hand; the four excess dirty plates remain in slot 0.
@@ -140,6 +141,11 @@ test('looking away cancels sink washing without deleting the dirty plate', () =>
   service.onInteract(player, block); player.viewedBlock = block; service.onInteract(player, block); service.tick(); advance(service, env, 40);
   player.viewedBlock = undefined; advance(service, env, 100);
   assert.equal(env.ctx.getStation(block).appliance.plates, 1); assert.equal(player.container.emptySlotsCount, 36);
+  assert.deepEqual(player.animations.map(animation => animation.name), [
+    'handwash', 'handwash_first_person', 'handwash_stop', 'handwash_stop',
+  ].map(clip => 'animation.ordertocook.player.' + clip));
+  assert.deepEqual(player.animations.slice(0, 2).map(animation => animation.options.controller),
+    player.animations.slice(2).map(animation => animation.options.controller));
 });
 
 test('native fridge entry rechecks permission and revocation clears visual viewers without moving cargo', () => {
