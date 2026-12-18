@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Select existing Node tests; production logic stays in the original suites.
 import { readdirSync, statSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -15,6 +16,8 @@ const core = [
   'appliances', 'stove', 'native-fridge', 'portable-runtime', 'entities', 'delivery-recovery',
 ].map(name => `tests/${name}.test.js`);
 const args = process.argv.slice(2);
+// One file per CPU exhausted a 24-thread, 15 GB host. Two at once peak near 1.8 GB for --full.
+const concurrency = Math.max(1, Math.min(2, availableParallelism() - 1));
 
 try {
   if (args.length === 1 && args[0] === '--help') {
@@ -34,7 +37,7 @@ try {
       throw new Error('Choose existing .test.js files');
     }
     console.log(`Running ${full ? 'full' : args.length ? 'selected' : 'core'} gameplay: ${files.length} test files`);
-    const result = spawnSync(process.execPath, ['--test', ...files], { cwd: root, stdio: 'inherit' });
+    const result = spawnSync(process.execPath, ['--test', `--test-concurrency=${concurrency}`, ...files], { cwd: root, stdio: 'inherit' });
     if (result.error) throw result.error;
     process.exitCode = result.status ?? 1;
   }
