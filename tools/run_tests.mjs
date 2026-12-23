@@ -16,8 +16,8 @@ const core = [
   'appliances', 'stove', 'native-fridge', 'portable-runtime', 'entities', 'delivery-recovery',
 ].map(name => `tests/${name}.test.js`);
 const args = process.argv.slice(2);
-// One file per CPU exhausted a 24-thread, 15 GB host. Two at once peak near 1.8 GB for --full.
-const concurrency = Math.max(1, Math.min(2, availableParallelism() - 1));
+// One file per CPU exhausted a 24-thread, 15 GB host. Five at once peak near 3 GB for --full.
+const concurrency = Math.max(1, Math.min(5, availableParallelism() - 1));
 
 try {
   if (args.length === 1 && args[0] === '--help') {
